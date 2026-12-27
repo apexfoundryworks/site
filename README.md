@@ -19,16 +19,12 @@ Source for https://apexfoundryworks.com: free game, golf and 3D printing apps. G
 | `boltforge/` | BoltForge: bolt, nut and washer generator for 3D printing (STL and 3MF). Web app at `/boltforge/` with a how-to video at `/boltforge/howtouseapp.html`. The Mac app runs the web version in a native window; see its README and VERSIONS.md |
 | `CNAME` | Custom domain. Don't delete it |
 
-Pinochle and Euchre each get their own folder when they're built.
-
 ## Products and names
 
 | Family | Product | Status | What it does |
 |---|---|---|---|
 | Table games | Mahjong Hand Finder (MJ Finder) | Live, `/mahjong/` | Tap in your tiles and see which hands on the card fit |
-| Table games | Zamboni Race | Live, [centerlinesports.app/zamboni-race](https://centerlinesports.app/zamboni-race/) | Party game: everyone steers a Zamboni from their phone while the big screen shows the race. Its code lives in the centerlinesports/platform repo; this site links to it |
-| Table games | Pinochle | Coming soon | Count meld and keep score |
-| Table games | Euchre | Coming soon | Keep score and track who called trump |
+| Table games | Rink Rally | Live, [centerlinesports.app/rink-rally](https://centerlinesports.app/rink-rally/) | Party game: everyone steers an ice resurfacer from their phone while the big screen shows the race. Its code lives in the centerlinesports/platform repo; this site links to it |
 | 3D printing | BoltForge | Live, `/boltforge/` | Bolts, nuts and washers to print (STL and 3MF) |
 | 3D printing | ShopForge | Coming soon | Wood jigs, fixtures and shop tools to print |
 | Golf | FairwayWorks | Coming soon | The golf family name. Its tools are listed below |
