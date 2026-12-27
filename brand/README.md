@@ -15,7 +15,7 @@ Same layout, size and print files as the Centerline Sports card.
 | `business-card-avery-8371.pdf` | Print at home on Avery 8371 (Letter, 10 cards per sheet): page 1 fronts, page 2 backs. Print at 100% / Actual size, double-sided, flip on long edge |
 | `business-card-front.png`, `business-card-back.png` | 2100 × 1200 (600 dpi) previews |
 
-The product icons are the same SVGs as the homepage, in its order: Mahjong, Zamboni Race, Pinochle, Euchre, FairwayWorks, BoltForge, ShopForge. The logo is the site's "A" mark (`assets/favicon.svg`) with the wordmark.
+The product icons are the same SVGs as the homepage, in its order: Mahjong, Rink Rally, FairwayWorks, BoltForge, ShopForge. The logo is the site's "A" mark (`assets/favicon.svg`) with the wordmark.
 
 To rebuild after editing `card.html`:
 
