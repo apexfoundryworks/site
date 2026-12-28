@@ -1,0 +1,17 @@
+{
+  "id": "./",
+  "name": "Golf Stats · Apex Foundry Works",
+  "short_name": "Golf Stats",
+  "description": "Track every hole: score, fairways, greens in regulation, putts and trends.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#edf2ed",
+  "theme_color": "#24603f",
+  "icons": [
+    { "src": "apple-touch-icon.png", "sizes": "180x180", "type": "image/png" },
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

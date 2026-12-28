@@ -1,0 +1,46 @@
+name: Golf smoke tests
+on:
+  pull_request:
+    paths: ['golf/**', '!golf/README.md', 'assets/back-to-apps.js', '.github/workflows/golf-tests.yml']
+  push:
+    branches: [main]
+    paths: ['golf/**', '!golf/README.md', 'assets/back-to-apps.js', '.github/workflows/golf-tests.yml']
+  workflow_dispatch:
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+        android: ['']
+        include:
+          - browser: chromium
+            android: '1'
+    name: smoke (${{ matrix.browser }}${{ matrix.android && ', Android phones + tablet' || '' }})
+    defaults:
+      run:
+        working-directory: golf/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: how-to.html is up to date
+        run: node ../build.mjs --check
+      - run: npm install
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node smoke.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+          ANDROID: ${{ matrix.android }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: golf-screenshots-${{ matrix.browser }}${{ matrix.android && '-android' || '' }}
+          path: golf/tests/out/
+          if-no-files-found: ignore
