@@ -1,8 +1,8 @@
 # Golf Stats
 
-**Address:** https://apexfoundryworks.com/golf/ · **Guide:** [HOW-TO-USE.md](HOW-TO-USE.md) (also built into `how-to.html`, opened from ⋯ → How to use)
+**Live:** https://apexfoundryworks.com/golf/ · **Guide:** [HOW-TO-USE.md](HOW-TO-USE.md) (also built into `how-to.html`, opened from ⋯ → How to use)
 
-Copied in December 2026 from `golf/` in [centerlinesports/platform](https://github.com/centerlinesports/platform) (commit c62d5ea, version 1.23). While this copy is being tested the pages have a `noindex` tag, and the homepage and `sitemap.xml` don't link here. See [Kept from the first home](#kept-from-the-first-home) before renaming anything.
+Copied in December 2026 from `golf/` in [centerlinesports/platform](https://github.com/centerlinesports/platform) (commit c62d5ea, version 1.23). See [Kept from the first home](#kept-from-the-first-home) before renaming anything.
 
 A free, phone-first golf stat tracker. Pick your course from a shared course list (Near me and search) or add it by hand. Enter each hole in two quick steps (score and fairway, then putts), and the app works out greens in regulation, scrambling, sand saves and the rest. It has a full scorecard for each round (Classic, Hole by hole or Picture style), trends over time, a handicap estimate, export/import, optional sync between devices and a printable scorecard. Works on iPhone, iPad and Mac, online or offline.
 

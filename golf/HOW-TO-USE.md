@@ -239,12 +239,12 @@ Your rounds and courses are saved **in this browser on this device**. Unless you
 
 Golf Stats used to live at centerlinesports.app/golf. Browsers keep saved data per address, so rounds you entered there don't show up here by themselves. Bring them over once:
 
-1. Open the old app the way you always do (the same Home Screen icon or browser) and tap **⋯ → Export backup**. On iPhone or iPad choose **Save to Files**.
+1. Open the old address the way you always do (the same Home Screen icon or browser) and save a backup: tap **⋯ → Export backup**, or follow the steps on the page if the old app has closed. On iPhone or iPad choose **Save to Files**.
 2. Open Golf Stats at apexfoundryworks.com/golf. If you want it on your Home Screen, add it first and open it from the new icon, because the icon keeps its own data.
 3. Tap **⋯ → Import backup** and pick the file. All your rounds and courses are added.
 4. Set your name, bag and goals again in **⋯ → Settings**. A backup doesn't carry settings.
 
-**If you use sync,** you can skip the file: in the old app tap **⋯ → Sync between devices → Copy setup link**, then paste the link in this app under **⋯ → Sync between devices → Setup link**. Paste it rather than opening it, because the link itself opens the old app. Both apps then stay the same while sync is on in both, so deleting a round in one deletes it in the other.
+**If you use sync,** you can skip the file: on a device where the old app still opens, tap **⋯ → Sync between devices → Copy setup link**, then paste the link in this app under **⋯ → Sync between devices → Setup link**. Paste it rather than opening it, because the link itself opens the old app. Both apps then stay the same while sync is on in both, so deleting a round in one deletes it in the other.
 
 ### Sync between devices (optional)
 
