@@ -17,6 +17,7 @@ Source for https://apexfoundryworks.com: free game, golf and 3D printing apps. G
 | `404.html` | Page-not-found page |
 | `mahjong/` | Mahjong Hand Finder, see its README |
 | `boltforge/` | BoltForge: bolt, nut and washer generator for 3D printing (STL and 3MF). Web app at `/boltforge/` with a how-to video at `/boltforge/howtouseapp.html`. The Mac app runs the web version in a native window; see its README and VERSIONS.md |
+| `golf/` | Golf Stats: golf scorecard and stats, copied from centerlinesports/platform. In testing at `/golf/`, so the homepage and sitemap don't link to it yet; see its README |
 | `CNAME` | Custom domain. Don't delete it |
 
 ## Products and names
