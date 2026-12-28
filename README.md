@@ -17,7 +17,7 @@ Source for https://apexfoundryworks.com: free game, golf and 3D printing apps. G
 | `404.html` | Page-not-found page |
 | `mahjong/` | Mahjong Hand Finder, see its README |
 | `boltforge/` | BoltForge: bolt, nut and washer generator for 3D printing (STL and 3MF). Web app at `/boltforge/` with a how-to video at `/boltforge/howtouseapp.html`. The Mac app runs the web version in a native window; see its README and VERSIONS.md |
-| `golf/` | Golf Stats: golf scorecard and stats, copied from centerlinesports/platform. In testing at `/golf/`, so the homepage and sitemap don't link to it yet; see its README |
+| `golf/` | Golf Stats: golf scorecard and stats, moved here from centerlinesports/platform in December 2026; see its README. After a release, change its `data-version` in the homepage app folder too |
 | `CNAME` | Custom domain. Don't delete it |
 
 ## Products and names
@@ -28,12 +28,11 @@ Source for https://apexfoundryworks.com: free game, golf and 3D printing apps. G
 | Table games | Rink Rally | Live, [centerlinesports.app/rink-rally](https://centerlinesports.app/rink-rally/) | Party game: everyone steers an ice resurfacer from their phone while the big screen shows the race. Its code lives in the centerlinesports/platform repo; this site links to it |
 | 3D printing | BoltForge | Live, `/boltforge/` | Bolts, nuts and washers to print (STL and 3MF) |
 | 3D printing | ShopForge | Coming soon | Wood jigs, fixtures and shop tools to print |
-| Golf | FairwayWorks | Coming soon | The golf family name. Its tools are listed below |
-| Golf | FairwayWorks Scorecard | Planned | Track fairways, greens, putts and more |
+| Golf | Golf Stats | Live, `/golf/` | Track score, fairways, greens, putts and trends, with courses near you |
+| Golf | FairwayWorks | Coming soon | The family name for golf gear to 3D print |
 | Golf | FairwayWorks Tee Maker | Planned | 3D-printed golf mat tees in different heights |
-| Golf | FairwayWorks Course Finder | Planned | Golf courses near you, by location (latitude and longitude) |
 
-Naming: 3D printing tools end in "Forge" (BoltForge, ShopForge). Golf tools share the FairwayWorks name, written as "FairwayWorks" plus what the tool does.
+Naming: 3D printing tools end in "Forge" (BoltForge, ShopForge). 3D-printed golf gear shares the FairwayWorks name, written as "FairwayWorks" plus what it is. The golf app is Golf Stats.
 
 ## Where everything lives
 
