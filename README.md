@@ -1,59 +1,21 @@
 # Apex Foundry Works
 
-Source for https://apexfoundryworks.com: free game, golf and 3D printing apps. GitHub Pages serves this repo from `main`, folder `/`.
+**Live site:** https://apexfoundryworks.com
 
-| Path | What it is |
+Free game, golf and 3D printing apps that run in the browser.
+
+| App | Open it |
 |---|---|
-| `index.html` | Homepage. Opened from the Home Screen on iPhone or iPad it shows the app view instead: an iPhone-style folder of app icons (`assets/app-folder.css` and `.js`). Apps opened from the folder show a "‹ Apex apps" bar at the top to get back (`assets/back-to-apps.js`; Mahjong loads it, BoltForge inlines it, so rebuild BoltForge after changing it). Anyone can switch views with the link at the bottom; for testing, add `?view=app` or `?view=site`, and `?dots=1` shows the new-version dots |
-| `blog/` | Blog posts, one folder each, plus `feed.xml` (RSS). Add new posts to `blog/index.html` and `feed.xml` too |
-| `about/` | About page |
-| `faq/` | FAQ page |
-| `terms/` | Terms of Use, in plain English and in Kurt's own name. Every page footer links to it. If an app or the site ever shuts down, post a notice in the app and on the site a few weeks ahead reminding people to Export |
-| `contact/` | Contact form (Web3Forms, using the Apex Foundry Works key). The public email is hello@apexfoundryworks.com (About page and business card) |
-| `assets/` | Shared icon, `site.css`, `install.js` (the 📲 Add to Home Screen button and its iPhone, iPad and Mac guide; BoltForge inlines it, so rebuild BoltForge after changing it), `icons/` (Home Screen icons), homepage preview images, and `share.png` (the 1200 × 630 picture shown when a link to the site is shared) |
-| `brand/` | Business card source and print files, see its README |
-| `manifest.webmanifest` | Makes the site installable (Home Screen app). BoltForge has its own in `boltforge/` |
-| `sitemap.xml`, `robots.txt` | For search engines. Add new pages to `sitemap.xml` |
-| `404.html` | Page-not-found page |
-| `mahjong/` | Mahjong Hand Finder, see its README |
-| `boltforge/` | BoltForge: bolt, nut and washer generator for 3D printing (STL and 3MF). Web app at `/boltforge/` with a how-to video at `/boltforge/howtouseapp.html`. The Mac app runs the web version in a native window; see its README and VERSIONS.md |
-| `golf/` | Golf Stats: golf scorecard and stats, moved here from centerlinesports/platform in December 2026; see its README. After a release, change its `data-version` in the homepage app folder too |
-| `CNAME` | Custom domain. Don't delete it |
+| Mahjong Hand Finder | https://apexfoundryworks.com/mahjong/ |
+| BoltForge (bolts, nuts and washers to 3D print) | https://apexfoundryworks.com/boltforge/ |
+| Golf Stats | https://apexfoundryworks.com/golf/ |
 
-## Products and names
+The site also has a [blog](https://apexfoundryworks.com/blog/), [FAQ](https://apexfoundryworks.com/faq/), [About page](https://apexfoundryworks.com/about/) and [contact form](https://apexfoundryworks.com/contact/).
 
-| Family | Product | Status | What it does |
-|---|---|---|---|
-| Table games | Mahjong Hand Finder (MJ Finder) | Live, `/mahjong/` | Tap in your tiles and see which hands on the card fit |
-| Table games | Rink Rally | [Live](https://centerlinesports.app/rink-rally/) | Party game: everyone steers an ice resurfacer from their phone while the big screen shows the race. Its code lives in the centerlinesports/site repo; this site links to it |
-| 3D printing | BoltForge | Live, `/boltforge/` | Bolts, nuts and washers to print (STL and 3MF) |
-| 3D printing | ShopForge | Coming soon | Wood jigs, fixtures and shop tools to print |
-| Golf | Golf Stats | Live, `/golf/` | Track score, fairways, greens, putts and trends, with courses near you |
-| Golf | FairwayWorks | Coming soon | The family name for golf gear to 3D print |
-| Golf | FairwayWorks Tee Maker | Planned | 3D-printed golf mat tees in different heights |
+## For anyone changing this repo
 
-Naming: 3D printing tools end in "Forge" (BoltForge, ShopForge). 3D-printed golf gear shares the FairwayWorks name, written as "FairwayWorks" plus what it is. The golf app is Golf Stats.
-
-## Where everything lives
-
-GitHub is the source of truth. The Mac folders are copies, so pull before you start work.
-
-| GitHub (source of truth) | Mac folder | Notes |
-|---|---|---|
-| [apexfoundryworks/site](https://github.com/apexfoundryworks/site) | `~/Developer/apexfoundryworks/platform` | Main site, https://apexfoundryworks.com |
-| [apexfoundryworks/platform-old](https://github.com/apexfoundryworks/platform-old) | none | Old Apex backup, no longer updated. To be deleted once the move has settled |
-| [apexfoundryworks-old/platform](https://github.com/apexfoundryworks-old/platform) | none | Apex repo before the December 2026 move, with the old pull requests. Don't edit it |
-| [centerlinesports/site](https://github.com/centerlinesports/site) | `~/Developer/centerlinesports/site` | Main site, https://centerlinesports.app |
-
-## Making a change
-
-1. `git switch main && git pull`, then `git switch -c mahjong/short-description`
-2. Preview: `python3 -m http.server 8000`, then open http://localhost:8000
-3. Commit, push the branch and merge it with a pull request. Merging to `main` publishes the site.
-4. Tag releases per app, for example `mahjong-v2.6.0`.
-
-This repo is public. Never commit an unlocked card file or card photos.
+Merging to `main` publishes the site. Everything here is public, including the `.md` files, so never commit an unlocked card file, card photos or private notes. Don't delete `CNAME`; it holds the site's domain.
 
 ## License
 
-Copyright (c) 2026 Kurt Crockett (Apex Foundry Works). All rights reserved. The code is public so the site can be hosted, but it is not open source. See [LICENSE](LICENSE).
+Copyright (c) 2026 Kurt Crockett (Apex Foundry Works). All rights reserved. The code is public so the site can be hosted, but it is not open source. See [LICENSE](LICENSE) and the [Terms](https://apexfoundryworks.com/terms/).
