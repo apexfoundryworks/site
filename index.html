@@ -32,12 +32,12 @@
   <meta property="og:url" content="https://apexfoundryworks.com/">
   <meta property="og:title" content="Apex Foundry Works">
   <meta property="og:description" content="Free apps for game night, the golf course and the workshop, with no ads and every feature included: Mahjong Hand Finder, the Rink Rally party game, Golf Stats, and BoltForge for 3D printing.">
-  <meta property="og:image" content="https://apexfoundryworks.com/assets/share.png">
+  <meta property="og:image" content="https://apexfoundryworks.com/assets/share.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
-  <meta property="og:image:alt" content="Apex Foundry Works: Mahjong, Rink Rally and BoltForge">
+  <meta property="og:image:alt" content="Apex Foundry Works: Mahjong, Rink Rally, Golf Stats and BoltForge">
   <meta name="twitter:card" content="summary_large_image">
-  <meta name="twitter:image" content="https://apexfoundryworks.com/assets/share.png">
+  <meta name="twitter:image" content="https://apexfoundryworks.com/assets/share.png?v=2">
   <style>
     :root {
       color-scheme: light;
@@ -76,73 +76,68 @@
     main { max-width: 1120px; margin: 0 auto; padding: 64px 24px 80px; }
     .hero {
       display: grid;
-      grid-template-columns: 1fr 1.05fr;
+      grid-template-columns: 1.15fr 1fr;
+      grid-template-areas: "text quick" "notes quick";
       align-items: center;
-      gap: 52px;
-      padding: clamp(28px, 6vw, 64px);
+      gap: 20px 48px;
+      padding: clamp(24px, 4vw, 44px);
       border-radius: 24px;
       background: white;
       box-shadow: 0 18px 50px rgba(11, 31, 58, .08);
     }
-    .logo { display: block; width: min(100%, 260px); height: auto; margin: 0 auto; }
-    .eyebrow { color: var(--red); font-size: .78rem; font-weight: 800; letter-spacing: .18em; text-transform: uppercase; }
-    h1 { margin: 12px 0 16px; color: var(--navy); font-size: clamp(2.4rem, 5vw, 4.2rem); line-height: .98; letter-spacing: -.045em; }
-    .intro { max-width: 38ch; color: var(--muted); font-size: 1.08rem; line-height: 1.65; }
-    .free-note { display: inline-block; margin: 4px 0 0; padding: 8px 14px; border-radius: 12px; background: #eef7ee; color: #1f5f2e; font-size: .92rem; line-height: 1.45; }
+    .hero-text { grid-area: text; }
+    .hero-notes { grid-area: notes; }
+    .hero-top { display: flex; align-items: center; gap: 14px; }
+    .logo { display: block; flex: none; width: 48px; height: 48px; }
+    .eyebrow { color: var(--red); font-size: .78rem; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+    h1 { margin: 16px 0 12px; color: var(--navy); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.04; letter-spacing: -.035em; }
+    .intro { max-width: 42ch; margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
+    .quick { grid-area: quick; }
+    .quick ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .quick a { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 8px 14px; border: 1px solid #e1e8ef; border-radius: 18px; color: var(--navy); font-weight: 700; text-align: center; text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+    .quick a:hover, .quick a:focus-visible { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 12px 28px rgba(11,31,58,.1); }
+    .app-icon { display: grid; place-items: center; flex: none; width: 80px; height: 80px; overflow: hidden; border-radius: 23%; }
+    .app-icon img { display: block; width: 100%; height: 100%; }
+    .app-icon svg { width: 78%; height: 78%; }
+    .app-icon.ice { border: 1px solid #cfe0ee; background: linear-gradient(180deg, #ffffff, #dceefb); }
+    .free-note { display: inline-block; margin: 0; padding: 8px 14px; border-radius: 12px; background: #eef7ee; color: #1f5f2e; font-size: .92rem; line-height: 1.45; }
     .app-view-link { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; margin: 16px 0 0; color: var(--muted); font-size: .88rem; }
     .app-view-link a { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border: 1px solid #d5dee8; border-radius: 999px; background: white; color: var(--navy); font-size: .92rem; font-weight: 700; text-decoration: none; transition: border-color .16s ease, transform .16s ease; }
     .app-view-link a:hover, .app-view-link a:focus-visible { border-color: var(--blue); transform: translateY(-1px); }
     .app-view-link svg { width: 28px; height: 28px; flex: none; }
-    .sports { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 18px; }
-    .sport {
-      position: relative;
-      min-height: 178px;
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 24px;
-      border: 1px solid #e1e8ef;
-      border-radius: 18px;
-      background: white;
-      color: var(--navy);
-      text-decoration: none;
-      transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease;
-    }
-    .sport:hover, .sport:focus-visible { transform: translateY(-3px); border-color: var(--blue); box-shadow: 0 12px 28px rgba(11,31,58,.1); }
-    .sport-icon { position: absolute; top: 20px; right: 20px; width: 88px; height: 88px; }
-    /* keep the top lines clear of the corner icon: the title gets a 20px gap, the small label just clears it */
-    .sport strong { padding-right: 104px; }
-    .sport .number { padding-right: 84px; }
-    .sport .number { color: var(--red); font-size: .78rem; font-weight: 800; letter-spacing: .12em; }
-    .sport strong { font-size: 1.5rem; }
-    .sport .app { align-self: flex-start; margin: 6px 0 14px; padding: 4px 11px; border-radius: 999px; background: #fdecef; color: var(--red); font-style: normal; font-size: .74rem; font-weight: 800; letter-spacing: .1em; text-transform: uppercase; }
-    .sport span:last-child { color: var(--muted); font-size: .92rem; }
-    .group-head { margin: 52px 0 0; }
-    .sports.two { grid-template-columns: repeat(2, 1fr); }
-    .sports .soon-card { justify-content: center; }
-    .sports .soon-card svg { width: 76px; height: 76px; }
-    .soon { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; margin-top: 18px; }
-    .soon-card { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px 12px 18px; border: 1px dashed #cfd9e3; border-radius: 16px; background: rgba(255,255,255,.6); text-align: center; color: var(--navy); }
-    .soon-card svg { width: 56px; height: 56px; }
-    a.soon-card { text-decoration: none; transition: border-color .16s ease, background .16s ease, transform .16s ease; }
-    a.soon-card:hover, a.soon-card:focus-visible { border-color: var(--blue); border-style: solid; background: white; transform: translateY(-2px); }
-    .soon-card .notify { color: var(--muted); font-size: .78rem; }
-    a.soon-card:hover .notify, a.soon-card:focus-visible .notify { color: var(--red); text-decoration: underline; text-underline-offset: 3px; }
-    .soon-card strong { font-size: 1.05rem; }
-    .soon-card .soon-desc { max-width: 26ch; color: var(--muted); font-size: .82rem; line-height: 1.45; }
-    .soon-card .tag { padding: 3px 10px; border-radius: 999px; background: #e8f3fa; color: #1f6f99; font-size: .7rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase; }
-    .shots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-top: 18px; }
-    @media (max-width: 1000px) { .shots { grid-template-columns: repeat(2, 1fr); } }
-    .shot { display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e1e8ef; border-radius: 18px; background: white; color: var(--navy); text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
-    .shot:hover, .shot:focus-visible { transform: translateY(-3px); border-color: var(--blue); box-shadow: 0 12px 28px rgba(11,31,58,.1); }
-    .shot img { display: block; width: 100%; height: 200px; object-fit: cover; object-position: center; border-bottom: 1px solid #e1e8ef; }
-    .shot img.top { object-position: top; }
-    .shot span { display: flex; flex-direction: column; gap: 4px; padding: 16px 18px; }
-    .shot em { color: var(--red); font-style: normal; font-size: .88rem; font-weight: 700; }
-    .help-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; margin-top: 56px; }
+    .group-head { margin: 48px 0 0; color: var(--navy); font-size: 1.5rem; letter-spacing: -.02em; }
+    .apps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 16px; }
+    /* The app's name is the link and covers the whole card; "Watch how it works" sits above it. */
+    .app-card { position: relative; display: flex; flex-direction: column; overflow: hidden; border: 1px solid #e1e8ef; border-radius: 18px; background: white; color: var(--navy); transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
+    .app-card:hover, .app-card:focus-within { transform: translateY(-3px); border-color: var(--blue); box-shadow: 0 12px 28px rgba(11,31,58,.1); }
+    .app-card .shot { display: block; width: 100%; height: 230px; object-fit: cover; object-position: center; border-bottom: 1px solid #e1e8ef; }
+    .app-card .shot.top { object-position: top; }
+    .app-card .shot.stats { object-position: 50% 78%; }
+    .app-body { flex: 1; display: flex; flex-direction: column; padding: 18px 20px 10px; }
+    .app-name { display: flex; align-items: center; gap: 14px; }
+    .app-name .app-icon { width: 52px; height: 52px; }
+    .app-name .eyebrow { font-size: .72rem; }
+    .app-card h3 { margin: 3px 0 0; font-size: 1.35rem; letter-spacing: -.02em; }
+    .app-card h3 a { color: inherit; text-decoration: none; }
+    .app-card h3 a::after { content: ""; position: absolute; inset: 0; border-radius: 18px; }
+    .app-card h3 a:focus-visible { outline: none; }
+    .app-card h3 a:focus-visible::after { outline: 3px solid var(--blue); outline-offset: -3px; }
+    .app-card p { margin: 12px 0 6px; color: var(--muted); font-size: .95rem; line-height: 1.5; }
+    .app-links { display: flex; flex-wrap: wrap; align-items: center; gap: 0 14px; margin-top: auto; font-size: .92rem; font-weight: 700; }
+    .app-links .go { margin: 6px 0; padding: 9px 16px; border-radius: 999px; background: var(--navy); color: white; }
+    .app-links .watch { position: relative; z-index: 1; padding: 13px 0; color: var(--red); text-decoration: none; }
+    .app-links .watch:hover, .app-links .watch:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+    .soon { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 16px; }
+    .soon-card { display: flex; align-items: center; gap: 16px; padding: 14px 18px; border: 1px dashed #b9c7d5; border-radius: 16px; background: rgba(255,255,255,.6); color: var(--navy); text-decoration: none; transition: border-color .16s ease, background .16s ease; }
+    .soon-card:hover, .soon-card:focus-visible { border-color: var(--blue); border-style: solid; background: white; }
+    .soon-card svg { flex: none; width: 48px; height: 48px; }
+    .soon-text { display: flex; flex-direction: column; gap: 3px; color: var(--muted); font-size: .88rem; line-height: 1.4; }
+    .soon-text strong { color: var(--navy); font-size: 1.05rem; }
+    .soon-text .notify { color: var(--red); font-weight: 700; }
+    .help-strip { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 48px; }
     .help-card { display: flex; flex-direction: column; gap: 6px; padding: 28px; border: 1px solid #e1e8ef; border-radius: 20px; background: white; color: var(--navy); text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
     .help-card:hover, .help-card:focus-visible { transform: translateY(-3px); border-color: var(--blue); box-shadow: 0 12px 28px rgba(11,31,58,.1); }
-    .help-card strong { font-size: 1.4rem; letter-spacing: -.02em; }
+    .help-card h2 { margin: 0; font-size: 1.4rem; letter-spacing: -.02em; }
     .help-card span:not(.eyebrow) { color: var(--muted); line-height: 1.6; }
     .help-card em { margin-top: 8px; color: var(--red); font-style: normal; font-weight: 700; }
     .help-card.dark { background: var(--navy); border-color: var(--navy); color: white; }
@@ -150,29 +145,27 @@
     .help-card.dark span:not(.eyebrow) { color: #c9d6e4; }
     .help-card.dark em { color: #ff8094; }
     footer { padding: 24px; text-align: center; color: var(--muted); font-size: .9rem; }
-    @media (max-width: 1100px) {
-      .sport-icon { width: 64px; height: 64px; }
-      .sport strong { padding-right: 80px; }
-      .sport .number { padding-right: 60px; }
-    }
     @media (max-width: 760px) {
-      header { align-items: flex-start; flex-direction: column; gap: 12px; }
-      .site-nav { gap: 6px 12px; }
-      .site-nav a { font-size: .82rem; }
-      .site-nav .wide-only, h1 .wide-only { display: none; }
-      h1 { font-size: 2.3rem; }
-      .hero { grid-template-columns: 1fr; gap: 16px; padding: 24px; }
-      .logo { width: 72px; margin: 0; }
-      main { padding-top: 24px; }
-      .sports { grid-template-columns: 1fr; }
-      .sport { min-height: 140px; }
-      .sport-icon { width: 68px; height: 68px; }
-      .sport strong { padding-right: 84px; }
-      .sport .number { padding-right: 64px; }
-      .soon { grid-template-columns: repeat(2, 1fr); }
-      .shots { grid-template-columns: 1fr; }
-      .sports.two, .sports.games { grid-template-columns: 1fr; }
-      .help-strip { grid-template-columns: 1fr; }
+      header { align-items: flex-start; flex-direction: column; gap: 4px; padding-top: 14px; padding-bottom: 6px; }
+      /* 44px tall links, so they are easy to tap */
+      .site-nav { gap: 0 18px; }
+      .site-nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: .9rem; }
+      .site-nav .wide-only { display: none; }
+      main { padding: 16px 16px 48px; }
+      .hero { grid-template-columns: minmax(0, 1fr); grid-template-areas: "text" "quick" "notes"; gap: 18px; padding: 20px; }
+      .logo { width: 36px; height: 36px; }
+      .hero .eyebrow { font-size: .7rem; letter-spacing: .1em; }
+      h1 { margin: 12px 0 8px; font-size: 1.75rem; }
+      .intro { font-size: 1rem; line-height: 1.45; }
+      .quick ul { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; }
+      .quick a { gap: 7px; padding: 4px 0; border: 0; font-size: .78rem; }
+      .quick a:hover, .quick a:focus-visible { box-shadow: none; }
+      .quick .app-icon { width: 60px; height: 60px; }
+      .group-head { margin-top: 32px; }
+      .apps, .soon, .help-strip { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+      .app-card .shot { height: 170px; }
+      .help-strip { margin-top: 32px; }
+      .help-card { padding: 20px; }
     }
   </style>
 </head>
@@ -208,7 +201,7 @@
     <a class="wordmark" href="/">APEX FOUNDRY WORKS</a>
     <nav class="site-nav" aria-label="Site">
       <a href="#games">Games</a>
-      <a class="wide-only" href="#golf">Golf</a>
+      <a href="#golf">Golf</a>
       <a href="#tools">3D Printing</a>
       <a class="wide-only" href="#see-apps">Apps</a>
       <a href="/blog/">Blog</a>
@@ -219,52 +212,67 @@
   </header>
   <main>
     <section class="hero" aria-labelledby="welcome">
-      <svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Apex Foundry Works logo"><rect width="64" height="64" rx="14" fill="#0b1f3a"/><path d="M11 50 L32 13 L53 50" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M23 42 H41" stroke="#c8102e" stroke-width="6" stroke-linecap="round"/></svg>
-      <div>
-        <div class="eyebrow">Games, golf and 3D printing</div>
-        <h1 id="welcome">Made for the table<br class="wide-only"> and the workshop.</h1>
-        <p class="intro">Free apps for game night, the golf course, and the workshop. Find your best Mahjong hand, race ice resurfacers on the big screen, track your golf round, or make a bolt, nut, or washer to 3D print.</p>
+      <div class="hero-text">
+        <div class="hero-top"><svg class="logo" viewBox="0 0 64 64" role="img" aria-label="Apex Foundry Works logo"><rect width="64" height="64" rx="14" fill="#0b1f3a"/><path d="M11 50 L32 13 L53 50" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M23 42 H41" stroke="#c8102e" stroke-width="6" stroke-linecap="round"/></svg><div class="eyebrow">Games, golf and 3D printing</div></div>
+        <h1 id="welcome">Made for the table and the workshop.</h1>
+        <p class="intro">Free apps for game night, the golf course, and the workshop. Pick one to open it.</p>
+      </div>
+      <nav class="quick" aria-label="Open an app">
+        <ul>
+          <li><a href="/mahjong/"><span class="app-icon"><img src="/mahjong/icons/icon-192.png" alt="" width="192" height="192"></span><span>Mahjong</span></a></li>
+          <li><a href="https://centerlinesports.app/rink-rally/"><span class="app-icon ice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="50" width="56" height="6" rx="3" fill="#dceefb" stroke="#0b1f3a" stroke-width="2.5"/><path d="M8 44 V28 H26 V16 H44 L50 28 H56 V44 Z" fill="#f9f6ee" stroke="#0b1f3a" stroke-width="3" stroke-linejoin="round"/><path d="M30 19 H42 L46 27 H30 Z" fill="#9cc7f0" stroke="#0b1f3a" stroke-width="2"/><rect x="8" y="34" width="48" height="5" fill="#c8102e"/><text x="17" y="33" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" fill="#0b1f3a">7</text><circle cx="18" cy="46" r="5" fill="#0b1f3a"/><circle cx="46" cy="46" r="5" fill="#0b1f3a"/></svg></span><span>Rink Rally</span></a></li>
+          <li><a href="/golf/"><span class="app-icon"><img src="/golf/icon-192.png" alt="" width="192" height="192"></span><span>Golf Stats</span></a></li>
+          <li><a href="/boltforge/"><span class="app-icon"><img src="/boltforge/icons/icon-192.png" alt="" width="192" height="192"></span><span>BoltForge</span></a></li>
+        </ul>
+      </nav>
+      <div class="hero-notes">
         <p class="free-note"><strong>Free means free:</strong> no ads, no sign-up, and every feature included. There's no paid version.</p>
         <p class="app-view-link"><a href="/?view=app" data-view="app"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#dfe8f1"/><rect x="5" y="5" width="8" height="8" rx="2.2" fill="#10603e"/><rect x="15" y="5" width="8" height="8" rx="2.2" fill="#f29a3a"/><rect x="5" y="15" width="8" height="8" rx="2.2" fill="#4fa8d8"/><rect x="15" y="15" width="8" height="8" rx="2.2" fill="#c8102e"/></svg>Switch to app view</a> <span>All the apps as icons, like a folder on your iPhone.</span></p>
       </div>
     </section>
-    <div class="eyebrow group-head" id="games">Table games</div>
-    <nav class="sports games" aria-label="Table games">
-      <a class="sport" href="/mahjong/">
-        <svg class="sport-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="14" y="5" width="36" height="54" rx="6" fill="#f9f6ee" stroke="#0b1f3a" stroke-width="3"/><g stroke="#c8102e" stroke-width="3.5" fill="none"><rect x="21" y="23" width="22" height="14" rx="1"/><path d="M32 14 V50"/></g></svg>
-        <span class="number">01 / AT THE TABLE</span><strong>Mahjong</strong><em class="app">Hand Finder</em><span>Tap in your tiles and see which hands fit.</span>
-      </a>
-      <a class="sport" href="https://centerlinesports.app/rink-rally/">
-        <svg class="sport-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="50" width="56" height="6" rx="3" fill="#dceefb" stroke="#0b1f3a" stroke-width="2.5"/><path d="M8 44 V28 H26 V16 H44 L50 28 H56 V44 Z" fill="#f9f6ee" stroke="#0b1f3a" stroke-width="3" stroke-linejoin="round"/><path d="M30 19 H42 L46 27 H30 Z" fill="#9cc7f0" stroke="#0b1f3a" stroke-width="2"/><rect x="8" y="34" width="48" height="5" fill="#c8102e"/><text x="17" y="33" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" fill="#0b1f3a">7</text><circle cx="18" cy="46" r="5" fill="#0b1f3a"/><circle cx="46" cy="46" r="5" fill="#0b1f3a"/></svg>
-        <span class="number">02 / ON THE BIG SCREEN</span><strong>Rink Rally</strong><em class="app">Party game</em><span>Everyone steers an ice resurfacer from their phone while the big screen shows the race.</span>
-      </a>
-    </nav>
-    <div class="eyebrow group-head" id="golf">Golf</div>
-    <nav class="sports games" aria-label="Golf">
-      <a class="sport" href="/golf/">
-        <svg class="sport-icon" viewBox="0 0 64 64" aria-hidden="true"><path d="M4 54 C16 42 48 42 60 54 Z" fill="#2e7d4f" stroke="#0b1f3a" stroke-width="2.5" stroke-linejoin="round"/><path d="M30 48 V8" stroke="#0b1f3a" stroke-width="3" stroke-linecap="round"/><path d="M31 9 L50 17 L31 25 Z" fill="#c8102e" stroke="#0b1f3a" stroke-width="2.5" stroke-linejoin="round"/><circle cx="43" cy="46" r="5" fill="#fff" stroke="#0b1f3a" stroke-width="2.5"/></svg>
-        <span class="number">01 / ON THE COURSE</span><strong>Golf Stats</strong><em class="app">Scorecard and stats</em><span>Track score, fairways, greens, and putts on every hole, and see your trends.</span>
-      </a>
-      <a class="soon-card" href="/contact/?topic=Coming%20soon&amp;sport=FairwayWorks" data-sport="FairwayWorks" aria-label="FairwayWorks, coming soon. Email to be notified"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="46" width="52" height="10" rx="3" fill="#2e7d4f" stroke="#0b1f3a" stroke-width="2.5"/><path d="M26 30 H38 L34 35 V46 H30 V35 Z" fill="#c8102e" stroke="#0b1f3a" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="20" r="10" fill="#fff" stroke="#0b1f3a" stroke-width="2.5"/><g fill="#9aa8b8"><circle cx="28" cy="17" r="1.3"/><circle cx="33" cy="15" r="1.3"/><circle cx="36" cy="20" r="1.3"/><circle cx="30" cy="22" r="1.3"/></g></svg><strong>FairwayWorks</strong><span class="soon-desc">Golf gear to 3D print, starting with mat tees at any height.</span><span class="tag">Coming soon</span><span class="notify">Notify me</span></a>
-    </nav>
-    <div class="eyebrow group-head" id="tools">3D printing tools</div>
-    <nav class="sports games" aria-label="3D printing tools">
-      <a class="sport" href="/boltforge/">
-        <svg class="sport-icon" viewBox="0 0 64 64" aria-hidden="true"><rect x="12" y="6" width="40" height="14" rx="3" fill="#f9f6ee" stroke="#0b1f3a" stroke-width="3"/><rect x="22" y="20" width="20" height="38" fill="#f9f6ee" stroke="#0b1f3a" stroke-width="3"/><g stroke="#c8102e" stroke-width="3" stroke-linecap="round"><path d="M22 29 L42 25"/><path d="M22 37 L42 33"/><path d="M22 45 L42 41"/><path d="M22 53 L42 49"/></g></svg>
-        <span class="number">01 / ON THE PRINTER</span><strong>BoltForge</strong><em class="app">Fastener maker</em><span>Pick a size, see it in 3D, and download an STL or 3MF to print.</span>
-      </a>
-      <a class="soon-card" href="/contact/?topic=Coming%20soon&amp;sport=ShopForge" data-sport="ShopForge" aria-label="ShopForge, coming soon. Email to be notified"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14 H22 V42 H50 V54 H10 Z" fill="#e8c9a0" stroke="#0b1f3a" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#8a5a2b" stroke-width="1.6" stroke-linecap="round"><path d="M14 20 V48"/><path d="M18 24 V50"/><path d="M28 46 H46"/></g><g transform="rotate(-35 42 22)"><rect x="34" y="18" width="20" height="8" rx="2" fill="#c8102e" stroke="#0b1f3a" stroke-width="2"/><rect x="28" y="20" width="7" height="4" fill="#9aa8b8" stroke="#0b1f3a" stroke-width="1.5"/></g></svg><strong>ShopForge</strong><span class="soon-desc">Design wood jigs, fixtures, and shop tools to 3D print.</span><span class="tag">Coming soon</span><span class="notify">Notify me</span></a>
-    </nav>
-    <div class="eyebrow group-head" id="see-apps">See the apps</div>
-    <section class="shots" aria-label="App screenshots">
-      <a class="shot" href="/mahjong/howtouseapp.html"><img class="top" src="assets/mahjong-preview.jpg" alt="Mahjong Hand Finder with tiles entered on the rack" loading="lazy" width="556" height="820"><span><strong>Mahjong Hand Finder</strong><em>Watch how it works →</em></span></a>
-      <a class="shot" href="/boltforge/howtouseapp.html"><img src="assets/boltforge-preview.jpg" alt="BoltForge showing a 3D bolt with size and thread settings" loading="lazy" width="960" height="540"><span><strong>BoltForge</strong><em>Watch how it works →</em></span></a>
-      <a class="shot" href="https://centerlinesports.app/rink-rally/"><img src="assets/rink-rally-preview.jpg" alt="Rink Rally on the big screen: three numbered ice resurfacers racing around an ice rink with live standings" loading="lazy" width="960" height="600"><span><strong>Rink Rally</strong><em>Play it now →</em></span></a>
-      <a class="shot" href="/golf/"><img class="top" src="assets/golf-preview.jpg" alt="Golf Stats trends page for sample rounds" loading="lazy" width="780" height="1000"><span><strong>Golf Stats</strong><em>Start a round →</em></span></a>
+    <h2 class="group-head" id="see-apps">The apps</h2>
+    <section class="apps" aria-labelledby="see-apps">
+      <article class="app-card" id="games">
+        <img class="shot top" src="assets/mahjong-preview.jpg" alt="Mahjong Hand Finder with tiles entered on the rack" loading="lazy" width="556" height="820">
+        <div class="app-body">
+          <div class="app-name"><span class="app-icon"><img src="/mahjong/icons/icon-192.png" alt="" width="192" height="192"></span><div><div class="eyebrow">At the table</div><h3><a href="/mahjong/">Mahjong Hand Finder</a></h3></div></div>
+          <p>Tap in your tiles and see which hands fit.</p>
+          <div class="app-links"><span class="go" aria-hidden="true">Open the app</span><a class="watch" href="/mahjong/howtouseapp.html" aria-label="Watch how Mahjong Hand Finder works">Watch how it works →</a></div>
+        </div>
+      </article>
+      <article class="app-card" id="rink-rally">
+        <img class="shot" src="assets/rink-rally-preview.jpg" alt="Rink Rally on the big screen: three numbered ice resurfacers racing around an ice rink with live standings" loading="lazy" width="960" height="600">
+        <div class="app-body">
+          <div class="app-name"><span class="app-icon ice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="50" width="56" height="6" rx="3" fill="#dceefb" stroke="#0b1f3a" stroke-width="2.5"/><path d="M8 44 V28 H26 V16 H44 L50 28 H56 V44 Z" fill="#f9f6ee" stroke="#0b1f3a" stroke-width="3" stroke-linejoin="round"/><path d="M30 19 H42 L46 27 H30 Z" fill="#9cc7f0" stroke="#0b1f3a" stroke-width="2"/><rect x="8" y="34" width="48" height="5" fill="#c8102e"/><text x="17" y="33" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" fill="#0b1f3a">7</text><circle cx="18" cy="46" r="5" fill="#0b1f3a"/><circle cx="46" cy="46" r="5" fill="#0b1f3a"/></svg></span><div><div class="eyebrow">On the big screen</div><h3><a href="https://centerlinesports.app/rink-rally/">Rink Rally</a></h3></div></div>
+          <p>A party game. Everyone steers an ice resurfacer from their phone while the big screen shows the race.</p>
+          <div class="app-links"><span class="go" aria-hidden="true">Play it now</span></div>
+        </div>
+      </article>
+      <article class="app-card" id="golf">
+        <img class="shot stats" src="assets/golf-preview.jpg" alt="Golf Stats showing the scoring average and handicap estimate for sample rounds" loading="lazy" width="780" height="1000">
+        <div class="app-body">
+          <div class="app-name"><span class="app-icon"><img src="/golf/icon-192.png" alt="" width="192" height="192"></span><div><div class="eyebrow">On the course</div><h3><a href="/golf/">Golf Stats</a></h3></div></div>
+          <p>Track score, fairways, greens, and putts on every hole, and see your trends.</p>
+          <div class="app-links"><span class="go" aria-hidden="true">Start a round</span></div>
+        </div>
+      </article>
+      <article class="app-card" id="tools">
+        <img class="shot" src="assets/boltforge-preview.jpg" alt="BoltForge showing a 3D bolt with size and thread settings" loading="lazy" width="960" height="540">
+        <div class="app-body">
+          <div class="app-name"><span class="app-icon"><img src="/boltforge/icons/icon-192.png" alt="" width="192" height="192"></span><div><div class="eyebrow">On the 3D printer</div><h3><a href="/boltforge/">BoltForge</a></h3></div></div>
+          <p>Make a bolt, nut, or washer. Pick a size, see it in 3D, and download an STL or 3MF to print.</p>
+          <div class="app-links"><span class="go" aria-hidden="true">Open the app</span><a class="watch" href="/boltforge/howtouseapp.html" aria-label="Watch how BoltForge works">Watch how it works →</a></div>
+        </div>
+      </article>
     </section>
-    <section class="help-strip" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr))" aria-label="Help">
-      <a class="help-card" href="/mahjong/flyer.pdf"><span class="eyebrow">Mahjong group?</span><strong>Print the flyer</strong><span>A front-and-back flyer with a QR code to share at your table.</span><em>Open the flyer (PDF) →</em></a>
-      <a class="help-card dark" href="/contact/"><span class="eyebrow">Get in touch</span><strong>Send us a message</strong><span>Ask a question, report a problem, or suggest the next game.</span><em>Contact us →</em></a>
+    <h2 class="group-head" id="coming-soon">Coming soon</h2>
+    <section class="soon" aria-labelledby="coming-soon">
+      <a class="soon-card" href="/contact/?topic=Coming%20soon&amp;sport=FairwayWorks"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="6" y="46" width="52" height="10" rx="3" fill="#2e7d4f" stroke="#0b1f3a" stroke-width="2.5"/><path d="M26 30 H38 L34 35 V46 H30 V35 Z" fill="#c8102e" stroke="#0b1f3a" stroke-width="2" stroke-linejoin="round"/><circle cx="32" cy="20" r="10" fill="#fff" stroke="#0b1f3a" stroke-width="2.5"/><g fill="#9aa8b8"><circle cx="28" cy="17" r="1.3"/><circle cx="33" cy="15" r="1.3"/><circle cx="36" cy="20" r="1.3"/><circle cx="30" cy="22" r="1.3"/></g></svg><span class="soon-text"><strong>FairwayWorks</strong><span>Golf gear to 3D print, starting with mat tees at any height.</span><span class="notify">Notify me →</span></span></a>
+      <a class="soon-card" href="/contact/?topic=Coming%20soon&amp;sport=ShopForge"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14 H22 V42 H50 V54 H10 Z" fill="#e8c9a0" stroke="#0b1f3a" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#8a5a2b" stroke-width="1.6" stroke-linecap="round"><path d="M14 20 V48"/><path d="M18 24 V50"/><path d="M28 46 H46"/></g><g transform="rotate(-35 42 22)"><rect x="34" y="18" width="20" height="8" rx="2" fill="#c8102e" stroke="#0b1f3a" stroke-width="2"/><rect x="28" y="20" width="7" height="4" fill="#9aa8b8" stroke="#0b1f3a" stroke-width="1.5"/></g></svg><span class="soon-text"><strong>ShopForge</strong><span>Design wood jigs, fixtures, and shop tools to 3D print.</span><span class="notify">Notify me →</span></span></a>
+    </section>
+    <section class="help-strip" aria-label="Help">
+      <a class="help-card" href="/mahjong/flyer.pdf"><span class="eyebrow">Mahjong group?</span><h2>Print the flyer</h2><span>A front-and-back flyer with a QR code to share at your table.</span><em>Open the flyer (PDF) →</em></a>
+      <a class="help-card dark" href="/contact/"><span class="eyebrow">Get in touch</span><h2>Send us a message</h2><span>Ask a question, report a problem, or suggest the next game.</span><em>Contact us →</em></a>
     </section>
   </main>
   <footer>© <span id="year">2026</span> Apex Foundry Works. All rights reserved. · <a href="/mahjong/" style="color:inherit">Mahjong</a> · <a href="/golf/" style="color:inherit">Golf Stats</a> · <a href="/boltforge/" style="color:inherit">BoltForge</a> · <a href="/blog/" style="color:inherit">Blog</a> · <a href="/about/" style="color:inherit">About</a> · <a href="/faq/" style="color:inherit">FAQ</a> · <a href="/contact/" style="color:inherit">Contact</a> · <a href="/terms/" style="color:inherit">Terms</a> · <a href="/?view=app" data-view="app" style="color:inherit">Switch to app view</a></footer>

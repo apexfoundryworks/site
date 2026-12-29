@@ -12,7 +12,7 @@
 
 - **QR code:** `qr.png` in this folder opens https://apexfoundryworks.com/mahjong/
 - **Flyer:** `flyer.pdf` in this folder (https://apexfoundryworks.com/mahjong/flyer.pdf), a two-sided Letter flyer for the Mahjong group.
-  - **Front:** "Find your best hand. Fast.", an app screenshot, How it works (tap in your tiles, see your best hands, pick one and play), the QR code and "Ask the Mahjong Guru for the password."
+  - **Front:** "Find your best hand. Fast.", an app screenshot, How it works (tap in your tiles, see your best hands, pick one and play), the QR code and "Free, with no password and no sign-up."
   - **Back:** 12 reasons players love it (decide faster, great for learning, easy to use anywhere, built for your group), plus a practice-tool note and an official-card note.
 - **Edit the flyer:** change `flyer-source/flyer.html`, then rebuild the PDF and QR code with the steps in [flyer-source/README.md](flyer-source/README.md). The older copies in the MahjongHandFinder folder on the Mac still have the Center Line Sports QR code, and the old Claude design canvas (claude.ai/artifact/T6cCXkQEerWWPVScQV3wgR) probably does too, so don't print from them.
 - **Printing:** two-sided, flip on long edge. Use color on heavier paper or cardstock so the QR code scans easily.
