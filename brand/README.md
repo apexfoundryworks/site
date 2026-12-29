@@ -4,8 +4,6 @@
 
 <img src="business-card/business-card-front.png" width="350"> <img src="business-card/business-card-back.png" width="350">
 
-Same layout, size and print files as the Centerline Sports card.
-
 | File | What it is |
 |---|---|
 | `card.html` | The source. Card details (name, title, phone, email, address, website) are in the `CARD` block near the top. Leave a value `""` to drop that line. |

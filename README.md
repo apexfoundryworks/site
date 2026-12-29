@@ -25,7 +25,7 @@ Source for https://apexfoundryworks.com: free game, golf and 3D printing apps. G
 | Family | Product | Status | What it does |
 |---|---|---|---|
 | Table games | Mahjong Hand Finder (MJ Finder) | Live, `/mahjong/` | Tap in your tiles and see which hands on the card fit |
-| Table games | Rink Rally | Live, [centerlinesports.app/rink-rally](https://centerlinesports.app/rink-rally/) | Party game: everyone steers an ice resurfacer from their phone while the big screen shows the race. Its code lives in the centerlinesports/platform repo; this site links to it |
+| Table games | Rink Rally | [Live](https://centerlinesports.app/rink-rally/) | Party game: everyone steers an ice resurfacer from their phone while the big screen shows the race. Its code lives in the centerlinesports/platform repo; this site links to it |
 | 3D printing | BoltForge | Live, `/boltforge/` | Bolts, nuts and washers to print (STL and 3MF) |
 | 3D printing | ShopForge | Coming soon | Wood jigs, fixtures and shop tools to print |
 | Golf | Golf Stats | Live, `/golf/` | Track score, fairways, greens, putts and trends, with courses near you |
