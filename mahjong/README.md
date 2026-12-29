@@ -7,9 +7,6 @@
 - **How to use (video):** https://apexfoundryworks.com/mahjong/howtouseapp.html
 - **Printable flyer (front and back, with QR code):** https://apexfoundryworks.com/mahjong/flyer.pdf
 - **Feature guide and pattern format:** [mahjong.md](mahjong.md)
-- **Editing, publishing and backing up the card (admin):** [mahjong_updating_hands.md](mahjong_updating_hands.md)
-- **2-minute iPhone check after big updates:** [mahjong_iphone_checklist.md](mahjong_iphone_checklist.md)
-- **Technical architecture (how it's built):** [ARCHITECTURE.md](ARCHITECTURE.md)
 - **Version history:** [VERSIONS.md](VERSIONS.md) (the version and card year are shown at the bottom of Settings)
 
 ## Features
@@ -107,8 +104,7 @@ Open the app link in Safari, tap **Share → Add to Home Screen**. It appears as
 | `mahjong_icon.png`, `mahjong_guru_*`, `mahjong_guru_voice.mp3` | Icon, Mahjong Guru pictures and sound |
 | `manifest.webmanifest`, `icons/` | Makes the app installable, with 192 px and maskable 512 px icons. The 📲 Add to Home Screen button comes from `/assets/install.js` |
 | `tests/` | Automatic checks (see below) |
-| `mahjong.md`, `mahjong_updating_hands.md`, `mahjong_iphone_checklist.md` | Guides |
-| `ARCHITECTURE.md` | Technical architecture: data formats, reading and writing the card, ranking engine, offline, tests |
+| `mahjong.md` | Feature guide and pattern format |
 
 ## Tests
 
