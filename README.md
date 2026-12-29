@@ -25,7 +25,7 @@ Source for https://apexfoundryworks.com: free game, golf and 3D printing apps. G
 | Family | Product | Status | What it does |
 |---|---|---|---|
 | Table games | Mahjong Hand Finder (MJ Finder) | Live, `/mahjong/` | Tap in your tiles and see which hands on the card fit |
-| Table games | Rink Rally | [Live](https://centerlinesports.app/rink-rally/) | Party game: everyone steers an ice resurfacer from their phone while the big screen shows the race. Its code lives in the centerlinesports/platform repo; this site links to it |
+| Table games | Rink Rally | [Live](https://centerlinesports.app/rink-rally/) | Party game: everyone steers an ice resurfacer from their phone while the big screen shows the race. Its code lives in the centerlinesports/site repo; this site links to it |
 | 3D printing | BoltForge | Live, `/boltforge/` | Bolts, nuts and washers to print (STL and 3MF) |
 | 3D printing | ShopForge | Coming soon | Wood jigs, fixtures and shop tools to print |
 | Golf | Golf Stats | Live, `/golf/` | Track score, fairways, greens, putts and trends, with courses near you |
@@ -40,10 +40,10 @@ GitHub is the source of truth. The Mac folders are copies, so pull before you st
 
 | GitHub (source of truth) | Mac folder | Notes |
 |---|---|---|
-| [apexfoundryworks/platform](https://github.com/apexfoundryworks/platform) | `~/Developer/apexfoundryworks/platform` | Main site, https://apexfoundryworks.com |
-| [apexfoundryworksapp/platform](https://github.com/apexfoundryworksapp/platform) | none | Apex backup, https://apexfoundryworksapp.github.io/platform/, no longer updated (automatic copy removed December 2026) |
-| [centerlinesports/platform](https://github.com/centerlinesports/platform) | `~/Developer/centerlinesports/platform` | Main site, https://centerlinesports.app |
-| [centerlinesportsapp/platform](https://github.com/centerlinesportsapp/platform) | none | Centerline backup, https://centerlinesportsapp.github.io/platform/, copied automatically. Don't edit it |
+| [apexfoundryworks/site](https://github.com/apexfoundryworks/site) | `~/Developer/apexfoundryworks/platform` | Main site, https://apexfoundryworks.com |
+| [apexfoundryworks/platform-old](https://github.com/apexfoundryworks/platform-old) | none | Old Apex backup, no longer updated. To be deleted once the move has settled |
+| [apexfoundryworks-old/platform](https://github.com/apexfoundryworks-old/platform) | none | Apex repo before the December 2026 move, with the old pull requests. Don't edit it |
+| [centerlinesports/site](https://github.com/centerlinesports/site) | `~/Developer/centerlinesports/site` | Main site, https://centerlinesports.app |
 
 ## Making a change
 

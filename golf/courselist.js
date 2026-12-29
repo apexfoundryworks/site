@@ -8,7 +8,7 @@
 (function (root) {
   'use strict';
 
-  const REPO = { owner: 'apexfoundryworks', repo: 'platform', branch: 'main', path: 'golf/courses.json', backups: 'golf/backups' };
+  const REPO = { owner: 'apexfoundryworks', repo: 'site', branch: 'main', path: 'golf/courses.json', backups: 'golf/backups' };
   const KEEP_BACKUPS = 20;
   const TEE_NAMES = ['Black', 'Blue', 'Gold', 'Copper', 'White', 'Red', 'Silver', 'Bronze', 'Green', 'Yellow', 'Orange', 'Purple', 'Tips', 'Championship', 'Back', 'Middle', 'Forward'];
 
@@ -205,8 +205,8 @@
     const e = new Error(
       status === 401 ? 'GitHub turned down the token. It may have expired: make a new one and paste it in Settings.' :
       status === 403 && /rate limit/i.test(m) ? 'GitHub says too many requests. Wait a minute and try again.' :
-      status === 403 ? 'The token can\'t write to apexfoundryworks/platform. It needs Contents: Read and write on that repository.' :
-      status === 404 ? 'GitHub can\'t see apexfoundryworks/platform with this token. Check the token\'s repository access.' :
+      status === 403 ? 'The token can\'t write to apexfoundryworks/site. It needs Contents: Read and write on that repository.' :
+      status === 404 ? 'GitHub can\'t see apexfoundryworks/site with this token. Check the token\'s repository access.' :
       status === 409 || status === 422 ? 'The course list changed on GitHub while publishing. Try again.' :
       `GitHub error ${status}${m ? ': ' + m : ''}`);
     e.status = status; return e;

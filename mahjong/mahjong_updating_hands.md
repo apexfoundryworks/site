@@ -95,7 +95,7 @@ Pick one. **A** is the easiest.
 **A. Publish to GitHub button (in the app)**
 One-time setup, on each device you publish from:
 1. On github.com: your picture → **Settings** → **Developer settings** → **Personal access tokens** → **Fine-grained tokens** → **Generate new token**.
-2. Name it **MJ Finder**, pick an expiration, choose **Only select repositories** → **apexfoundryworks/platform**.
+2. Name it **MJ Finder**, pick an expiration, choose **Only select repositories** → **apexfoundryworks/site**.
 3. Permissions → Repository permissions → **Contents: Read and write**. Tap **Generate token** and copy it.
 4. In the app: admin mode → **Publish** tab → paste the token → **Save token**. It's saved only on that device.
 
@@ -122,16 +122,16 @@ If the password doesn't match the file on GitHub, the app stops and asks you to 
 If the device is lost, or the token expires, delete it on the same GitHub token page and make a new one. **Forget token on this device** removes it from the app.
 
 **B. Send it to Claude**
-Paste the copied text in the chat. Claude saves it as `mahjong_hands.json` and pushes it to the `mahjong/` folder of `apexfoundryworks/platform`.
+Paste the copied text in the chat. Claude saves it as `mahjong_hands.json` and pushes it to the `mahjong/` folder of `apexfoundryworks/site`.
 
 **C. Edit on github.com**
-1. Open `mahjong/mahjong_hands.json` in `apexfoundryworks/platform` on github.com.
+1. Open `mahjong/mahjong_hands.json` in `apexfoundryworks/site` on github.com.
 2. Tap the **pencil** (Edit).
 3. Select all, paste the new contents.
 4. Tap **Commit changes**.
 
 **D. Upload the downloaded file**
-Upload the `mahjong_hands.json` you downloaded to the `mahjong/` folder of `apexfoundryworks/platform` on GitHub, replacing the old one.
+Upload the `mahjong_hands.json` you downloaded to the `mahjong/` folder of `apexfoundryworks/site` on GitHub, replacing the old one.
 
 After a minute or two, everyone gets the new card the next time they open the app. A phone that already saved an older card may need a reload.
 

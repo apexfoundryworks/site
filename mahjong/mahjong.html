@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261220-2030">
+<meta name="app-build" content="20261229-1310">
 <meta name="theme-color" content="#0f5a3c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -390,7 +390,7 @@ body:not(.admin) .admin-only{display:none!important}
       <details class="ghhow"><summary>How to make a token</summary><ol>
         <li>On github.com, tap your picture → <b>Settings</b> → <b>Developer settings</b> → <b>Personal access tokens</b> → <b>Fine-grained tokens</b> → <b>Generate new token</b>.</li>
         <li>Name it <b>MJ Finder</b> and pick an expiration (for example 1 year).</li>
-        <li>Repository access: <b>Only select repositories</b> → <b>apexfoundryworks/platform</b>.</li>
+        <li>Repository access: <b>Only select repositories</b> → <b>apexfoundryworks/site</b>.</li>
         <li>Permissions → Repository permissions → <b>Contents</b>: <b>Read and write</b>.</li>
         <li>Tap <b>Generate token</b>, copy it, and paste it above.</li></ol>
         <p class="bhint">If this device is lost, delete the token on that same GitHub page.</p></details>
@@ -1590,12 +1590,12 @@ $('ldl').onclick=()=>{try{const a=document.createElement('a');a.href=URL.createO
 $('lockbtn').onclick=()=>lockDlg('lock');
 
 /* ---------- GitHub publish, backups and restore (admin; token kept only in this browser) ---------- */
-const GH={owner:'apexfoundryworks',repo:'platform',dir:'mahjong',get file(){return repoName(cardFile)},branch:'main'};
+const GH={owner:'apexfoundryworks',repo:'site',dir:'mahjong',get file(){return repoName(cardFile)},branch:'main'};
 const ghTok=()=>store.get('mj.ghtoken')||'';
 const ghUrl=path=>`https://api.github.com/repos/${GH.owner}/${GH.repo}/contents/${path}`;
 async function ghApi(path,opt={}){const h={Accept:'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'};if(ghTok())h.Authorization='Bearer '+ghTok();
   const r=await fetch(ghUrl(path)+(opt.method?'':`?ref=${GH.branch}&t=${Date.now()}`),{cache:'no-store',...opt,headers:{...h,...(opt.headers||{})}});
-  if(!r.ok){const e=Error({401:'GitHub did not accept the token. It may have expired; paste a new one.',403:'The token is not allowed to change apexfoundryworks/platform. Check it has Contents: Read and write.',404:'GitHub could not find that file, or the token cannot see the repo.',409:'GitHub was busy with another change. Try again.',422:'GitHub rejected the upload. Try again.'}[r.status]||('GitHub error '+r.status));e.status=r.status;throw e}
+  if(!r.ok){const e=Error({401:'GitHub did not accept the token. It may have expired; paste a new one.',403:'The token is not allowed to change apexfoundryworks/site. Check it has Contents: Read and write.',404:'GitHub could not find that file, or the token cannot see the repo.',409:'GitHub was busy with another change. Try again.',422:'GitHub rejected the upload. Try again.'}[r.status]||('GitHub error '+r.status));e.status=r.status;throw e}
   return r.json()}
 const txt64=t=>b64(new TextEncoder().encode(t)),un64=s=>new TextDecoder().decode(ub64(s.replace(/\s/g,'')));
 async function ghGetFile(){const f=await ghApi(`${GH.dir}/${GH.file}`);return{sha:f.sha,b64:f.content.replace(/\s/g,''),json:JSON.parse(un64(f.content))}}
@@ -1885,7 +1885,7 @@ if(store.get('mj.game')==='1'&&hand.length&&!PR.on&&!GM.on)setView('game');else 
 </script>
 <div id="updbar" class="updbar" role="status" hidden><span>A new version is ready.</span><button type="button" id="updbtn">Update</button></div>
 <script>{/* App version: bump with each release and add a line to VERSIONS.md. */
-const APP_VERSION='2.23';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
+const APP_VERSION='2.24';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
 window.setVer=()=>{const v=document.getElementById('setver');if(!v)return;const y=window.mjCardYear||'';v.textContent='Mahjong Hand Finder v'+APP_VERSION+(y?' · '+y+' card':'')+(bs?' · build '+bs:'')};setVer();window.APP_VERSION=APP_VERSION}</script>
 <script>{/* Update check: Home Screen apps keep the old page; this fetches the page fresh and reloads when the build stamp changes. */
 const cur=(document.querySelector('meta[name=app-build]')||{}).content||'';let busy=false,nb='';
