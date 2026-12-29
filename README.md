@@ -41,7 +41,7 @@ GitHub is the source of truth. The Mac folders are copies, so pull before you st
 | GitHub (source of truth) | Mac folder | Notes |
 |---|---|---|
 | [apexfoundryworks/platform](https://github.com/apexfoundryworks/platform) | `~/Developer/apexfoundryworks/platform` | Main site, https://apexfoundryworks.com |
-| [apexfoundryworksapp/platform](https://github.com/apexfoundryworksapp/platform) | none | Apex backup, https://apexfoundryworksapp.github.io/platform/, copied automatically. Don't edit it |
+| [apexfoundryworksapp/platform](https://github.com/apexfoundryworksapp/platform) | none | Apex backup, https://apexfoundryworksapp.github.io/platform/, no longer updated (automatic copy removed December 2026) |
 | [centerlinesports/platform](https://github.com/centerlinesports/platform) | `~/Developer/centerlinesports/platform` | Main site, https://centerlinesports.app |
 | [centerlinesportsapp/platform](https://github.com/centerlinesportsapp/platform) | none | Centerline backup, https://centerlinesportsapp.github.io/platform/, copied automatically. Don't edit it |
 
@@ -49,7 +49,7 @@ GitHub is the source of truth. The Mac folders are copies, so pull before you st
 
 1. `git switch main && git pull`, then `git switch -c mahjong/short-description`
 2. Preview: `python3 -m http.server 8000`, then open http://localhost:8000
-3. Commit, push the branch and merge it with a pull request. Merging to `main` publishes the site. It also updates the copy at https://apexfoundryworksapp.github.io/platform/ (see `.github/workflows/copy-to-second-repo.yml`). Never edit the copy directly; the next update replaces it.
+3. Commit, push the branch and merge it with a pull request. Merging to `main` publishes the site.
 4. Tag releases per app, for example `mahjong-v2.6.0`.
 
 This repo is public. Never commit an unlocked card file or card photos.
