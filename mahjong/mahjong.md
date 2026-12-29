@@ -132,7 +132,7 @@ The **Call helper** needs **Dead tiles**: turning the call helper on also turns 
 - **What's new:** after an update with new features, a card at the top lists everything the app can do, grouped (Entering tiles, Best hands, Helpers, Settings and more), once. **Got it** closes it; **See what's new** in Settings shows it again. New players don't see it. Features that are switched off are marked "turn on in Settings".
 - **Updates itself** – when a new version of the app or the card is published, the app picks it up the next time it opens. If it's already open, a bar says **A new version is ready** with an **Update** button.
 - **Mahjong Guru** – double-tap the Guru on the lock screen to hear "Let's play… Maaahhh-jooong!".
-- **Admin mode** – open Settings, tap **Admin** at the bottom and type the admin password. A gold **Admin** button at the top jumps to the admin tabs (Builder, Hands, Publish, Cards, Backups, Help). In admin mode, Settings also has **Open the admin tools**, **Ask for the password** and **Use my settings for players**. See `mahjong_updating_hands.md` for editing and publishing the card.
+- **Admin mode** – open Settings, tap **Admin** at the bottom and type the admin password. A gold **Admin** button at the top jumps to the admin tabs (Builder, Hands, Publish, Cards, Backups, Help). In admin mode, Settings also has **Open the admin tools**, **Ask for the password** and **Use my settings for players**.
 
 ## Files
 
@@ -148,9 +148,7 @@ The **Call helper** needs **Dead tiles**: turning the call helper on also turns 
 | `installapp.html`, `howtouseapp.html` and their `.mp4` videos | The two help videos |
 | `mahjong_icon.png`, `mahjong_guru_*`, `mahjong_guru_voice.mp3` | Icon, Mahjong Guru pictures and sound |
 | `tests/` | Automatic checks GitHub runs on every change |
-| `mahjong_iphone_checklist.md` | A 2-minute check to run on a real iPhone after big updates |
 | `README.md` | Overview: links, the full feature list, files and tests |
-| `mahjong_updating_hands.md` | How to edit, publish, back up and restore the card |
 
 # Mahjong Hand Finder – Pattern Format
 
