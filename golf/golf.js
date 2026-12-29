@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.24';
+  const VERSION = '1.25';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1542,7 +1542,7 @@
 
   /* ---------- Course list admin ----------
      Whoever keeps the list edits it here and publishes it to GitHub, like the Mahjong card
-     editor did: a fine-grained token (Contents: read and write on apexfoundryworks/platform)
+     editor did: a fine-grained token (Contents: read and write on apexfoundryworks/site)
      saved on this device only. Unpublished changes are kept on the device until published. */
   const AKEY = KEY + '.admin';
   let adm = (() => { const d = { token: '', changes: {}, base: null }; try { return Object.assign(d, JSON.parse(localStorage.getItem(AKEY)) || {}); } catch (e) { return d; } })();
@@ -1720,7 +1720,7 @@
       <ul class="note admsteps"><li>The old file is saved to <b>golf/backups/</b> first (the newest ${GC.KEEP_BACKUPS} are kept).</li><li>The list gets a new version, so every app picks it up next time it checks, or right away with Reload.</li></ul>
       <p class="note" id="admProg" role="status"></p>
       <div class="row end"><button class="btn danger" data-act="admDiscard" style="margin-right:auto">Discard all</button><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="admPublish" ${bad.length ? 'disabled' : ''}>Publish to GitHub</button></div>
-      <p class="note" style="text-align:center">Saves golf/courses.json in apexfoundryworks/platform. Live for everyone in about a minute.</p>`);
+      <p class="note" style="text-align:center">Saves golf/courses.json in apexfoundryworks/site. Live for everyone in about a minute.</p>`);
   }
   function admPublish(btn) {
     admNote = ($('#admNote') || {}).value || '';
@@ -1761,7 +1761,7 @@
   function adminSettings() {
     return `<span class="label">Course list admin</span>${isAdmin()
       ? `<p class="note" style="margin-top:0">This device can edit and publish the shared course list.</p><div class="row"><button class="btn small" data-act="goAdmin">Edit the course list</button><button class="btn small danger" data-act="admForget">Forget token</button></div>`
-      : `<details class="quick"><summary>Keep the shared course list</summary><p class="note">Only for whoever looks after the course list everyone picks from. On GitHub, make a fine-grained token with access to <b>apexfoundryworks/platform</b> and <b>Contents: Read and write</b>, then paste it here. It stays on this device only.</p>
+      : `<details class="quick"><summary>Keep the shared course list</summary><p class="note">Only for whoever looks after the course list everyone picks from. On GitHub, make a fine-grained token with access to <b>apexfoundryworks/site</b> and <b>Contents: Read and write</b>, then paste it here. It stays on this device only.</p>
         <label class="field"><span>GitHub token</span><input id="admTok" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_…"></label><button class="btn small" data-act="admSaveTok">Check and save</button><p class="note" id="admTokMsg" role="status"></p></details>`}`;
   }
   function admSaveTok() {

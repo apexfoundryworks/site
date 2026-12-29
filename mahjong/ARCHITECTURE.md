@@ -4,7 +4,7 @@
 |---|---|
 | **App** | Mahjong Hand Finder (MJ Finder) |
 | **Live** | https://apexfoundryworks.com/mahjong/ |
-| **Repo** | `apexfoundryworks/platform`, folder `mahjong/` |
+| **Repo** | `apexfoundryworks/site`, folder `mahjong/` |
 | **Owner** | Kurt Crockett |
 | **Last updated** | December 13, 2026 |
 
@@ -36,7 +36,7 @@ flowchart LR
   end
   subgraph GitHub["GitHub"]
     PAGES["GitHub Pages<br/>static website"]
-    REPO["Repo apexfoundryworks/platform<br/>mahjong/ folder"]
+    REPO["Repo apexfoundryworks/site<br/>mahjong/ folder"]
     API["GitHub REST API<br/>(contents)"]
     ACT["GitHub Actions<br/>tests + publish retry"]
   end

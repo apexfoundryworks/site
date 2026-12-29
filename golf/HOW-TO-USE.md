@@ -285,7 +285,7 @@ The course list everyone picks from is one file on the Apex Foundry Works websit
 
 **Set up a device (once):**
 
-1. Sign in at github.com. Go to **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Under **Repository access** choose **Only select repositories → apexfoundryworks/platform**, and under **Repository permissions** set **Contents** to **Read and write**. Copy the token.
+1. Sign in at github.com. Go to **Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token**. Under **Repository access** choose **Only select repositories → apexfoundryworks/site**, and under **Repository permissions** set **Contents** to **Read and write**. Copy the token.
 2. In Golf Stats tap **⋯ → Settings → Keep the shared course list**, paste the token and tap **Check and save**. The token stays on that device only. **Forget token** removes it.
 
 A **Course list** tab then shows on an iPad or Mac, and **⋯ → Edit the shared course list** opens it on any device.

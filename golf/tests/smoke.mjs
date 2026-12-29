@@ -853,7 +853,7 @@ for (const D of ['iPhone 320', 'Mac']) {
     const json = (status, body) => route.fulfill({ status, headers: { 'content-type': 'application/json', 'access-control-allow-origin': '*' }, body: JSON.stringify(body) });
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': 'Authorization, Content-Type, Accept, X-GitHub-Api-Version', 'access-control-allow-methods': 'GET,PUT,DELETE' } });
     if (req.headers()['authorization'] !== 'Bearer admin-token') return json(401, { message: 'Bad credentials' });
-    const p = decodeURIComponent(u.pathname.replace('/repos/apexfoundryworks/platform/contents/', ''));
+    const p = decodeURIComponent(u.pathname.replace('/repos/apexfoundryworks/site/contents/', ''));
     if (req.method() === 'GET') {
       if (p === 'golf/backups') return json(200, [...files].filter(([k]) => k.startsWith('golf/backups/')).map(([k, v]) => ({ name: k.split('/').pop(), path: k, sha: v.sha })));
       const f = files.get(p); if (!f) return json(404, { message: 'Not Found' });
