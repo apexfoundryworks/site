@@ -68,6 +68,7 @@ The **Play**, **Game** and **Practice** tabs are at the top of the main screen. 
 You against three computer players, from the Charleston to Mahjong, with the hands on your card.
 
 - Tap **Deal the tiles**, then do the Charleston as above. The game starts by itself after the courtesy pass. One player, picked at random, is East and goes first. The computer players get three different names, picked at random for each game; Left, Across and Right show beside them. Each name has its own drawn face, the same in every game (`FGFACE` in the code; a new name needs a face there too).
+- **Who you play**: on the start screen and after a game, tap a seat (Left, Across or Right) and then a face. The next random seat opens by itself. Picking someone who already has a seat trades the two seats. A seat left on **Random** gets someone new each game, never a name you picked. **All random** clears your picks. The phone remembers them.
 - **Your turn**: a tile is drawn for you (dashed outline). Tap the tile to throw, then **Throw**. Drag tiles to arrange them, or tap **Sort**. **Card** opens your card, without ranks.
 - **Calling**: the game stops and waits when you could use a thrown tile, and offers only groups that fit a hand on your card. If you have only jokers to go with it, it asks just when calling would bring you closer. Concealed hands can take a thrown tile only to win.
 - **Mahjong** comes before any other call. If two players want a tile, the one whose turn is sooner gets it. Thrown jokers can't be called.

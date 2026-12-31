@@ -775,6 +775,26 @@ await test('Full game: Easy, Medium and Hard, kept for the next game, and hints 
   ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
+await test('Full game: pick the players for each seat, remembered, with the rest random', async () => {
+  const f = await fullGame(), { page, ctx } = f; await page.click('#mprac');
+  const seats = () => page.$$eval('.fgseats b', l => l.map(x => x.textContent).join()), names = () => page.evaluate(() => FG.names), again = async () => { await page.click('#fgdeal'); const n = await names(); await page.click('#fgquit'); await page.click('#fgquit'); return n; };
+  ok(await seats() === 'Random,Random,Random' && !(await page.$('.fgfaces')), 'does not start on Random');
+  await page.click('[data-seat="2"]'); ok((await page.$$('.fgfaces [data-who]')).length === 42, 'not every player is there');
+  for (const w of [320, 375, 390, 820, 1100]) { await page.setViewportSize({ width: w, height: 844 }); ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('.fgfaces button,.fgseats button')].every(b => { const r = document.createRange(); r.selectNodeContents(b.querySelector('b')); const x = r.getBoundingClientRect(), y = b.getBoundingClientRect(); return x.left >= y.left && x.right <= y.right; })), 'the faces do not fit at ' + w); if (w === 390 || w === 1100) await page.screenshot({ path: path.join(out, `fullgame-pick${w}-${browserName}.png`) }); }
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.click('[data-who="Goose"]'); ok(await seats() === 'Goose,Random,Random' && await page.getAttribute('[data-seat="1"]', 'aria-expanded') === 'true', 'the next seat did not open');
+  await page.click('[data-done]'); const seen = new Set(); for (let k = 0; k < 6; k++) { const n = await again(); ok(n[2] === 'Goose' && new Set(n).size === 3, 'wrong table ' + n); seen.add(n.join()); } ok(seen.size > 1, 'the random seats never change');
+  await page.reload(); await page.click('#mprac'); ok(await seats() === 'Goose,Random,Random', 'the pick was not remembered');
+  await page.click('[data-seat="1"]'); await page.click('[data-who="Maverick"]'); await page.click('[data-who="Ghostrider"]'); ok(await seats() === 'Goose,Maverick,Ghostrider' && !(await page.$('.fgfaces')), 'three picks do not fill the table');
+  await page.screenshot({ path: path.join(out, `fullgame-picked-${browserName}.png`), fullPage: true });
+  await page.click('[data-seat="0"]'); await page.click('[data-who="Goose"]'); ok(await seats() === 'Ghostrider,Maverick,Goose', 'seats were not traded: ' + await seats());
+  ok((await again()).join() === 'Goose,Maverick,Ghostrider', 'the game has other players');
+  await page.click('#fgdeal'); await page.evaluate(() => fgBegin()); ok((await page.$$eval('.fgopp strong span', l => l.map(x => x.textContent).join())) === 'Ghostrider,Maverick,Goose', 'the table shows other players'); await page.click('#fgquit'); await page.click('#fgquit');
+  await page.click('[data-all]'); ok(await seats() === 'Random,Random,Random', 'All random did not clear the picks');
+  await page.evaluate(() => localStorage.setItem('mj.fgwho', '["Nobody","Gus","Gus"]')); await page.reload(); await page.click('#mprac'); ok(await seats() === 'Random,Gus,Random', 'a bad saved pick was used');
+  ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+
 await test('Theme: light at first even on a dark device, then Dark or Auto, remembered', async () => {
   const { page, ctx } = await fresh(), bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor), L = 'rgb(243, 239, 228)', D = 'rgb(28, 43, 35)';
   await page.emulateMedia({ colorScheme: 'dark' }); await page.reload(); ok(await bg() === L, 'does not start light: ' + await bg());

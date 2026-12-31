@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-1515">
+<meta name="app-build" content="20261231-1600">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -207,6 +207,10 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 @media(max-height:780px) and (max-width:699px){.fg{gap:7px}.fgopp{min-height:72px;padding-block:3px 5px}.fgdisc{min-height:80px}.fgdisc .t{aspect-ratio:5/6}.fgrk .t{aspect-ratio:1}.fgadv{min-height:62px;padding-block:6px}.fgrk{padding-block:7px 9px}}
 @media(min-width:700px){.fg{gap:14px}.fgopps{gap:14px}.fgopp{padding:11px 14px;min-height:116px}.fgopp strong{font-size:19px}.fgopp em{font-size:15px}.fgopp small{font-size:15px;margin-bottom:7px}.fgx{gap:6px 10px}.fgx .t{width:34px}.fgx .t b{font-size:17px}.fgx .t i{font-size:8.5px}.fgtab{padding:11px 16px 16px}.fgtab .h{font-size:16px}.fgdisc,.fgdisc.many{grid-template-columns:repeat(18,minmax(0,1fr));gap:6px}.fgdisc .t b,.fgdisc.many .t b{font-size:18px}.fgdisc .t i,.fgdisc.many .t i{font-size:8.5px}.fgadv{font-size:18px}.fgadv p b{font-size:20px}.fgrk{padding:12px 12px 16px}}
 @media(min-width:700px) and (max-height:900px){.fg{gap:9px}.fgopp{padding:7px 12px;min-height:84px}.fgopp strong,.fgopp small{display:inline;margin-right:8px}.fgopp small+small{display:block}.fgopps .fgx{margin-top:5px}.fgopps .fgx .t{width:27px}.fgopps .fgx .t b{font-size:14px}.fgopps .fgx .t i{font-size:7px}.fgtab{padding:7px 14px 11px}.fgdisc{min-height:96px}.fgadv{padding-block:7px;min-height:66px}.fgrk{padding:9px 10px 12px}}
+/* pick the players: three seats, then a scrolling box of faces */
+.fgseats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:8px 0}.fgseats button,.fgfaces button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:2px;padding:8px 2px;min-width:0;line-height:1.2;border-width:2px}.fgseats .face,.fgfaces .face{margin:0 0 3px;width:48px;height:48px}.fgseats b{font-size:clamp(13px,4vw,16px)}.fgseats small,.fgfaces small{font-size:12px;font-weight:600;color:var(--mut)}
+.fgseats [aria-expanded=true],.fgfaces [aria-pressed=true]{border-color:#274b86;background:light-dark(#edf2fb,#22345a)}.face.any{display:grid;place-items:center;border-radius:50%;background:light-dark(#dfe6f2,#34476c);color:light-dark(#274b86,#dce7fb);font-weight:800;font-size:24px}
+.fgfaces{display:grid;grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:6px;max-height:min(46vh,380px);overflow-y:auto;overscroll-behavior:contain;margin:8px 0;padding:2px}.fgfaces b{font-size:13px}.fgfaces button{padding:6px 0}.fgwhob{display:flex;gap:8px;margin-top:8px}.fgwhob button{flex:1;min-height:44px}
 /* faces: beside the name, or above it on the smallest phones */
 .face{display:inline-block;width:34px;height:34px;flex:none;vertical-align:middle;margin-right:7px}.face svg{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 1.5px #0002}
 .fgopp .face{float:left;margin:1px 6px 3px 0}.fgopp strong{display:block;line-height:1.15}.fgopp strong em{display:block;line-height:1.1}.fgopp strong+small{clear:both}
@@ -1112,9 +1116,10 @@ function drawLog(){const l=getLog(),pts=l.reduce((a,x)=>a+(x.pts||0),0);$('logsu
   $('logundo').onclick=()=>{const k=getLog();k.pop();store.set('mj.log',JSON.stringify(k));drawLog()};
   $('logclear').onclick=()=>{if(!logArm){logArm=true;$('logclear').textContent='Tap again to clear all wins';return}logArm=false;store.set('mj.log','[]');drawLog()}}
 /* ---------- What's new: shown once after an update (not on a first visit) ---------- */
-const NEWS={id:'2026-12-31-2.26',date:'December 31, 2026',intro:'New in this update, then everything MJ Finder can do:',groups:[
+const NEWS={id:'2026-12-31-2.27',date:'December 31, 2026',intro:'New in this update, then everything MJ Finder can do:',groups:[
   ['New',[
     ['','<b>Full game</b> under <b>Practice</b>: play a whole game against three computer players, from the Charleston to Mahjong. Pick Easy, Medium or Hard, and show or hide hints any time.'],
+    ['','<b>Full game</b>: pick who you play. Tap a seat, then a face, or leave it on Random.'],
     ['','<b>Full game</b>: every computer player has a face, and you can tap the tiles in a Charleston hint to mark them on your rack.'],
     ['','<b>Theme</b> in Settings: Light, Dark or Auto, which matches your device. It starts on Light.'],
     ['','<b>Help</b>: tap the <b>?</b> by the tabs for how to use Play, Game or Practice.'],
@@ -1531,14 +1536,32 @@ const fgFace=name=>{const f=FGFACE[name];if(!f)return'';const[bg,skin,hair,style
     +(has('g')?'<g fill="none" stroke="#2b2b2b" stroke-width="2.6"><circle cx="38" cy="52" r="9"/><circle cx="62" cy="52" r="9"/><path d="M47 52h6"/></g>':'')+(has('c')?'<g fill="#e8746a" opacity=".45"><circle cx="31" cy="64" r="5"/><circle cx="69" cy="64" r="5"/></g>':'')
     +(has('f')?'<g fill="#a5532c" opacity=".65"><circle cx="31" cy="63" r="1.5"/><circle cx="36" cy="65" r="1.5"/><circle cx="64" cy="65" r="1.5"/><circle cx="69" cy="63" r="1.5"/></g>':'')+(has('m')?`<path d="M34 66C40 59 48 61 50 64C52 61 60 59 66 66C60 71 54 69 50 67C46 69 40 71 34 66Z" fill="${hair}"/>`:'')
     +`<path d="${has('m')?'M44 71Q50 76 56 71':'M39 67Q50 78 61 67'}" fill="none" stroke="${has('b')?'#fff':K}" stroke-width="3.2" stroke-linecap="round"/>`+(has('e')?'<g fill="#fff" stroke="#0003"><circle cx="24" cy="65" r="3.4"/><circle cx="76" cy="65" r="3.4"/></g>':'')+(has('w')?`<path d="M66 22L54 14V30Z M66 22L78 14V30Z" fill="${top}"/><circle cx="66" cy="22" r="3.4" fill="#fff"/>`:'')+'</svg></span>'};
-const fgNames=()=>{const a=FGNAMES.slice();return[0,1,2].map(()=>a.splice(Math.floor(Math.random()*a.length),1)[0])};   // right, across, left
+// who you picked for each seat (right, across, left), null for random; remembered on the phone
+const fgWho=()=>{let w=null;try{w=JSON.parse(store.get('mj.fgwho')||'null')}catch(e){}w=Array.isArray(w)?w:[];return[0,1,2].map(i=>FGNAMES.includes(w[i])&&w.indexOf(w[i])===i?w[i]:null)};
+const fgNames=()=>{const w=fgWho(),a=FGNAMES.filter(n=>!w.includes(n));return w.map(n=>n||a.splice(Math.floor(Math.random()*a.length),1)[0])};   // right, across, left
 const fgChar=()=>PR.kind==='game'&&FG.st==='char',pAcross=()=>fgChar()?FG.names[1]:'The player across';
 /* How well the computer players play. [name, what it says, chance of throwing any old tile, chance of not noticing a tile they could call or a joker they could take].
    Hard is the app's own best play. They never miss Mahjong, and your hints are the same at every level. Each seat keeps the level it was dealt with (seats[i].lv) */
 const FGLV=[['Easy','They sometimes throw the wrong tile and miss tiles they could call.',.2,.5],['Medium','They make a mistake now and then.',.07,.2],['Hard','They play as well as they can.',0,0]];
 const fgLv=()=>{const v=store.get('mj.fglv');return v in FGLV?+v:1},fgSlip=(i,k)=>{const s=FG.seats[i];return s.cpu&&Math.random()<FGLV[s.lv??2][k]};
-const fgLvPick=()=>`<div class="pstep fglv"><h3 id="fglvh">Computer players</h3><div class="pkind k3" role="group" aria-labelledby="fglvh">${FGLV.map((l,k)=>`<button type="button" data-lv="${k}" aria-pressed="${k===fgLv()}">${l[0]}</button>`).join('')}</div><p role="status">${FGLV[fgLv()][1]}</p></div>`;
-function fgLvOn(){const b=document.querySelector('.fglv');b.onclick=e=>{const x=e.target.closest('[data-lv]');if(!x)return;store.set('mj.fglv',x.dataset.lv);b.querySelectorAll('[data-lv]').forEach(y=>y.setAttribute('aria-pressed',y===x));b.querySelector('p').textContent=FGLV[fgLv()][1]}}
+const fgLvPick=()=>fgWhoPick()+`<div class="pstep fglv"><h3 id="fglvh">How well they play</h3><div class="pkind k3" role="group" aria-labelledby="fglvh">${FGLV.map((l,k)=>`<button type="button" data-lv="${k}" aria-pressed="${k===fgLv()}">${l[0]}</button>`).join('')}</div><p role="status">${FGLV[fgLv()][1]}</p></div>`;
+/* Pick the players: tap a seat, then a face. The next random seat opens by itself, so three taps fill the table */
+let fgSeat=null;const fgAny='<span class="face any" aria-hidden="true">?</span>';
+const fgWhoPick=()=>{fgSeat=null;return'<div class="pstep fgwho" role="group" aria-labelledby="fgwhoh"></div>'};
+function fgWhoDraw(focus){const b=document.querySelector('.fgwho'),w=fgWho(),old=b.querySelector('.fgfaces'),top=old?old.scrollTop:0;
+  b.innerHTML=`<h3 id="fgwhoh">Who you play</h3><div class="fgseats">${[2,1,0].map(i=>`<button type="button" data-seat="${i}" aria-expanded="${fgSeat===i}" aria-label="${FGN[i+1]}: ${w[i]||'Random'}">${w[i]?fgFace(w[i]):fgAny}<b>${w[i]||'Random'}</b><small>${FGN[i+1]}</small></button>`).join('')}</div>`
+    +(fgSeat===null?`<p>${w.every(x=>x)?'Tap a seat to change it.':w.some(x=>x)?'Random seats get someone new each game.':'New players each game. Tap a seat to pick someone.'}</p>`:`<p role="status">Pick who sits ${['on your right','across from you','on your left'][fgSeat]}.</p><div class="fgfaces" role="group" aria-label="Players"><button type="button" data-who="" aria-pressed="${!w[fgSeat]}">${fgAny}<b>Random</b></button>${FGNAMES.slice().sort().map(n=>`<button type="button" data-who="${n}" aria-pressed="${w[fgSeat]===n}">${fgFace(n)}<b>${n}</b>${w.includes(n)&&w[fgSeat]!==n?`<small>${FGN[w.indexOf(n)+1]}</small>`:''}</button>`).join('')}</div>`)
+    +(fgSeat!==null||w.some(x=>x)?`<div class="fgwhob">${w.some(x=>x)?'<button type="button" data-all>All random</button>':''}${fgSeat!==null?'<button type="button" data-done>Done</button>':''}</div>`:'');
+  const f=b.querySelector('.fgfaces');if(f)f.scrollTop=top;if(focus){const x=b.querySelector(focus);if(x)x.focus({preventScroll:true})}}
+function fgWhoOn(){const b=document.querySelector('.fgwho');if(!b)return;fgWhoDraw();const keep=w=>store.set('mj.fgwho',JSON.stringify(w));
+  b.onclick=e=>{const x=e.target.closest('button');if(!x)return;const d=x.dataset,w=fgWho(),was=fgSeat;
+    if(d.seat!==undefined){fgSeat=fgSeat===+d.seat?null:+d.seat;fgWhoDraw(`[data-seat="${d.seat}"]`)}
+    else if('all'in d){keep([null,null,null]);fgSeat=null;fgWhoDraw('[data-seat="2"]')}
+    else if('done'in d){fgSeat=null;fgWhoDraw(`[data-seat="${was}"]`)}
+    else{const n=d.who||null,at=n?w.indexOf(n):-1;if(at>=0&&at!==was)w[at]=w[was];w[was]=n;keep(w);   // someone already at the table trades seats
+      if(n){const next=[2,1,0].find(i=>!w[i]);fgSeat=next===undefined?null:next}
+      fgWhoDraw(`[data-seat="${fgSeat===null?was:fgSeat}"]`)}}}
+function fgLvOn(){fgWhoOn();const b=document.querySelector('.fglv');b.onclick=e=>{const x=e.target.closest('[data-lv]');if(!x)return;store.set('mj.fglv',x.dataset.lv);b.querySelectorAll('[data-lv]').forEach(y=>y.setAttribute('aria-pressed',y===x));b.querySelector('p').textContent=FGLV[fgLv()][1]}}
 const fgOn=()=>PR.on&&PR.kind==='game',fgSig=()=>{let h=0;for(const c of card.hands.map(handKey).join())h=Math.imul(h,31)+c.charCodeAt(0)|0;return card.hands.length+'.'+h};
 // hints: one switch for the Charleston and the game, off until you turn it on, then kept on this phone
 const fgTips=()=>store.get('mj.fgtips')==='1',fgTipSet=on=>store.set('mj.fgtips',on?'1':'0'),fgTipBtn=b=>{const on=fgTips();b.textContent=on?'Hide hints':'Show hints'};
@@ -1772,7 +1795,7 @@ const HELP={
     ['What to do',1,['After the Charleston, tap your 13 tiles. Tiles you entered in Play are already here.','While others play, leave <b>They threw</b> on and tap each tile they throw. MJ Finder says whether to call it.','On your turn, tap <b>I drew</b>, then the tile you drew. MJ Finder says which tile to throw.','Tap <b>I threw it</b>, or tap a different tile on your rack if you threw that one.']],
     ['Good to know',0,['If you are East, tap your 13 tiles, then <b>I drew</b> and your 14th.','If you call a tile, tap <b>I called it</b>. The group is locked on your rack.','<b>Expose a group</b> locks a group yourself. Tap its tiles, then <b>Lock</b>.','A <b>gold outline</b> marks tiles your #1 hand needs.','Tap one of the 3 hands to see it on your card.','<b>Undo</b> takes back a wrong tap. <b>New game</b> starts over.']]],
   practice:['Practice with random tiles. Your real rack is kept safe under Play. Pick one of three kinds at the top.',
-    ['Full game',1,['Pick <b>Easy</b>, <b>Medium</b> or <b>Hard</b> computer players, then tap <b>Deal the tiles</b>.','Do the Charleston: tap 3 tiles to pass, three times. Then keep passing or stop, and make the courtesy pass.','On your turn a tile is drawn for you. Tap the tile you want to throw, then <b>Throw</b>.','When you could use a tile someone threw, the game stops and asks. Tap <b>Call it</b> or <b>No thanks</b>.','The first to finish a hand on your card wins.']],
+    ['Full game',1,['Pick <b>Easy</b>, <b>Medium</b> or <b>Hard</b> computer players, then tap <b>Deal the tiles</b>.','To choose who you play, tap <b>Left</b>, <b>Across</b> or <b>Right</b>, then a face. Seats left on <b>Random</b> get someone new each game.','Do the Charleston: tap 3 tiles to pass, three times. Then keep passing or stop, and make the courtesy pass.','On your turn a tile is drawn for you. Tap the tile you want to throw, then <b>Throw</b>.','When you could use a tile someone threw, the game stops and asks. Tap <b>Call it</b> or <b>No thanks</b>.','The first to finish a hand on your card wins.']],
     ['Buttons in the full game',0,['<b>Show hints</b> and <b>Hide hints</b> turn MJ Finder\'s advice on and off. Hints are just as good at every level.','<b>Card</b> opens your card. <b>Sort</b> puts your tiles in order, or drag them.','You can leave and come back later. The game waits for you. If you reload during the Charleston, though, it starts over.']],
     ['Charleston',0,['Only the passing. Pass your tiles, choose the hand you would go for, then tap <b>Compare with MJ Finder</b> to see how you did.']],
     ['One pass',0,['The quick one. Choose 3 tiles to pass and a hand, then compare.']]]};
@@ -2196,7 +2219,7 @@ if(store.get('mj.game')==='1'&&hand.length&&!PR.on&&!GM.on)setView('game');else 
 </script>
 <div id="updbar" class="updbar" role="status" hidden><span>A new version is ready.</span><button type="button" id="updbtn">Update</button></div>
 <script>{/* App version: bump with each release and add a line to VERSIONS.md. */
-const APP_VERSION='2.26';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
+const APP_VERSION='2.27';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
 window.setVer=()=>{const v=document.getElementById('setver');if(!v)return;const y=window.mjCardYear||'';v.textContent='Mahjong Hand Finder v'+APP_VERSION+(y?' · '+y+' card':'')+(bs?' · build '+bs:'')};setVer();window.APP_VERSION=APP_VERSION}</script>
 <script>{/* Update check: Home Screen apps keep the old page; this fetches the page fresh and reloads when the build stamp changes. */
 const cur=(document.querySelector('meta[name=app-build]')||{}).content||'';let busy=false,nb='';
