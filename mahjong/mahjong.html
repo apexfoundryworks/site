@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-1400">
+<meta name="app-build" content="20261231-1440">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -207,6 +207,12 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 @media(max-height:780px) and (max-width:699px){.fg{gap:7px}.fgopp{min-height:72px;padding-block:3px 5px}.fgdisc{min-height:80px}.fgdisc .t{aspect-ratio:5/6}.fgrk .t{aspect-ratio:1}.fgadv{min-height:62px;padding-block:6px}.fgrk{padding-block:7px 9px}}
 @media(min-width:700px){.fg{gap:14px}.fgopps{gap:14px}.fgopp{padding:11px 14px;min-height:116px}.fgopp strong{font-size:19px}.fgopp em{font-size:15px}.fgopp small{font-size:15px;margin-bottom:7px}.fgx{gap:6px 10px}.fgx .t{width:34px}.fgx .t b{font-size:17px}.fgx .t i{font-size:8.5px}.fgtab{padding:11px 16px 16px}.fgtab .h{font-size:16px}.fgdisc,.fgdisc.many{grid-template-columns:repeat(18,minmax(0,1fr));gap:6px}.fgdisc .t b,.fgdisc.many .t b{font-size:18px}.fgdisc .t i,.fgdisc.many .t i{font-size:8.5px}.fgadv{font-size:18px}.fgadv p b{font-size:20px}.fgrk{padding:12px 12px 16px}}
 @media(min-width:700px) and (max-height:900px){.fg{gap:9px}.fgopp{padding:7px 12px;min-height:84px}.fgopp strong,.fgopp small{display:inline;margin-right:8px}.fgopp small+small{display:block}.fgopps .fgx{margin-top:5px}.fgopps .fgx .t{width:27px}.fgopps .fgx .t b{font-size:14px}.fgopps .fgx .t i{font-size:7px}.fgtab{padding:7px 14px 11px}.fgdisc{min-height:96px}.fgadv{padding-block:7px;min-height:66px}.fgrk{padding:9px 10px 12px}}
+/* faces: beside the name, or above it on the smallest phones */
+.face{display:inline-block;width:34px;height:34px;flex:none;vertical-align:middle;margin-right:7px}.face svg{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 1.5px #0002}
+.fgopp .face{float:left;margin:1px 6px 3px 0}.fgopp strong{display:block;line-height:1.15}.fgopp strong em{display:block;line-height:1.1}.fgopp strong+small{clear:both}
+.fgres h2 .face{float:left;width:52px;height:52px;margin:-7px 12px 0 0}.pstep p .face{float:left;margin:3px 9px 0 0}.pstep p:has(.face)::after{content:'';display:block;clear:both}
+@media(max-width:389px){.fgopp .face{width:30px;height:30px;margin-right:5px}.fgopp strong{font-size:15px}}@media(max-width:369px){.fgopp .face{float:none;display:block;margin-bottom:4px}}
+@media(min-width:700px){.fgopp .face{width:58px;height:58px;margin:0 12px 4px 0}.fgopp strong{display:block!important}.fgopp strong+small{display:block!important;clear:none}}
 </style>
 <section class="wrap practice-sec prac-only" id="practice"></section>
 <section class="wrap picker">
@@ -1104,9 +1110,10 @@ function drawLog(){const l=getLog(),pts=l.reduce((a,x)=>a+(x.pts||0),0);$('logsu
   $('logundo').onclick=()=>{const k=getLog();k.pop();store.set('mj.log',JSON.stringify(k));drawLog()};
   $('logclear').onclick=()=>{if(!logArm){logArm=true;$('logclear').textContent='Tap again to clear all wins';return}logArm=false;store.set('mj.log','[]');drawLog()}}
 /* ---------- What's new: shown once after an update (not on a first visit) ---------- */
-const NEWS={id:'2026-12-31-2.25',date:'December 31, 2026',intro:'New in this update, then everything MJ Finder can do:',groups:[
+const NEWS={id:'2026-12-31-2.26',date:'December 31, 2026',intro:'New in this update, then everything MJ Finder can do:',groups:[
   ['New',[
     ['','<b>Full game</b> under <b>Practice</b>: play a whole game against three computer players, from the Charleston to Mahjong. Pick Easy, Medium or Hard, and show or hide hints any time.'],
+    ['','<b>Full game</b>: every computer player has a face, and you can tap the tiles in a Charleston hint to mark them on your rack.'],
     ['','<b>Theme</b> in Settings: Light, Dark or Auto, which matches your device. It starts on Light.'],
     ['','<b>Help</b>: tap the <b>?</b> by the tabs for how to use Play, Game or Practice.'],
     ['','<b>Game</b> on an iPad or Mac: bigger tiles on the rack, lined up with the tabs.'],
@@ -1424,7 +1431,7 @@ function pRender(){const game=PR.kind==='game',chr=game&&FG.st==='char',b=docume
   if(PR.full){const at=PR.at,num=typeof at==='number',done=at==='done',last=PR.passes[PR.passes.length-1],second=num&&at>2;
     const steps=num||at==='ask'?`<p class="pround-n">${second?'Second':'First'} Charleston</p><ol class="psteps">${[0,1,2].map(i=>{const k=at==='ask'?3:at%3;return`<li class="${i===k?'now':''}" ${i===k?'aria-current="step"':''}>${PDIR[PSEQ[i+(second?3:0)]][0]}${i<k?' ✓<span class="sr-only"> done</span>':''}</li>`}).join('')}</ol>`:'';
     const head=num?`Pass 3 ${PDIR[PSEQ[at]][1]}`:at==='ask'?'Do the second Charleston?':at==='court'?'Courtesy pass across':'The Charleston is done';
-    const text=num?(chr?`<b>${FG.names[PDIR[PSEQ[at]][2]]}</b> is ${['on your right','across from you','on your left'][PDIR[PSEQ[at]][2]]}. `:'')+'Tap 3 tiles on the rack. Drag tiles to arrange them.':at==='ask'?'It goes left, across, then right. You can stop here if you like your tiles.':at==='court'?(PR.offer?`${pAcross()} will trade up to ${pl(PR.offer,'tile')}. Tap the ones you want to pass, or skip it.`:pAcross()+' doesn\'t want to trade.'):'Now choose the hand you\'d go for with these 13 tiles.';
+    const text=num?(chr?`${fgFace(FG.names[PDIR[PSEQ[at]][2]])}<b>${FG.names[PDIR[PSEQ[at]][2]]}</b> is ${['on your right','across from you','on your left'][PDIR[PSEQ[at]][2]]}. `:'')+'Tap 3 tiles on the rack. Drag tiles to arrange them.':at==='ask'?'It goes left, across, then right. You can stop here if you like your tiles.':at==='court'?(PR.offer?`${pAcross()} will trade up to ${pl(PR.offer,'tile')}. Tap the ones you want to pass, or skip it.`:pAcross()+' doesn\'t want to trade.'):'Now choose the hand you\'d go for with these 13 tiles.';
     const btn=num||at==='court'?'<button type="button" id="ppass"></button>':at==='ask'?'<div class="pask"><button type="button" id="pmore">Keep passing</button><button type="button" id="pstop">Stop here</button></div>':'';
     el.innerHTML=stats+`<div class="pstep">${steps}<h3 id="pstage" tabindex="-1">${head}</h3>
       ${last&&PR.got.length?`<div class="pgot"><span class="lab">You received</span>${last.got.map(t=>tile(t)).join('')}</div>`:''}
@@ -1497,6 +1504,29 @@ function pResult(el,stats){const r=PR.res,names=l=>{const u=[...new Set(l.map(x=
 const FG={st:'start'},FGT={draw:450,throw:850,claim:750,swap:1300,call:1500};   // milliseconds before each kind of move, so you can follow the game
 // where each seat sits, and the names computer players are given: three different ones for each new game, short enough for a phone
 const FGN=['You','Right','Across','Left'],FGNAMES='Rosie Walter Mabel Gus Pearl Hank Dottie Frank Ruby Otto Hazel Leo Ida Max Betty Sal Olive Ned Nora Ray Edith Sam Vera Archie Stella Gene Flo Murray Trudy Abe'.split(' ');
+/* a face for each name, always the same one, drawn here so it needs no pictures. name: [background, skin, hair, hair style, top, extras]
+   extras: g glasses, m mustache, b beard, e earrings, c cheeks, f freckles, w bow */
+const FGFACE={Rosie:['#f7c6c9','#f7cdae','#b4472e','long','#d2476a','cf'],Walter:['#cfe3d2','#f3c8a5','#e4e2dd','bald','#3f6b52','gm'],Mabel:['#fbe0b0','#8f5a3c','#33241f','curly','#e08a2e','ge'],Gus:['#bcd9f2','#a86d4a','#d9d9d6','short','#2f5d8a','gm'],Pearl:['#d9cdf0','#ebc094','#2b2430','bun','#6b4fa3','ce'],Hank:['#e6d5bd','#efb98f','#8a5a34','cap','#7a3b2a','b'],
+  Dottie:['#c9ecec','#fad6bd','#f1efe9','curly','#2d8f92','gc'],Frank:['#d5d9e3','#e9b388','#4a4644','side','#414b66','m'],Ruby:['#ffd0b8','#855238','#231a18','puff','#c22f3f','e'],Otto:['#d3e6b8','#f7cfb0','#d79a3a','short','#5a7d2b','b'],Hazel:['#f0d9c4','#d9a273','#6d4528','bob','#8c5a36','f'],Leo:['#ffe19a','#c98a5e','#2e211c','curly','#c9711e',''],
+  Ida:['#dfe3f7','#f8d5bd','#cfcdca','bun','#4f5fa8','g'],Max:['#c4e2f7','#f4c39c','#e0b04a','side','#1f74b0','f'],Betty:['#ffd3e4','#f9d0b3','#e8c25a','bob','#d8508a','wc'],Sal:['#d7ead9','#d59e70','#2a2523','short','#2f7a4d','m'],Olive:['#e0e6b4','#b97c54','#3a2a22','long','#7a8a2c','e'],Ned:['#f6d6c0','#f8d0b0','#c4622d','side','#a8562a','gf'],
+  Nora:['#cfd8f5','#9a6242','#1f1a1c','bob','#3d55a5','ce'],Ray:['#c8e6df','#8f5d40','#c9c6c1','side','#267a68','c'],Edith:['#ead7ef','#f6cfb4','#bdb7c6','curly','#83529a','ge'],Sam:['#fbdcc0','#e6ac7c','#5b3a26','cap','#d06a2c',''],Vera:['#f2ccd0','#e2ad84','#7b2f3a','bun','#a83248','g'],Archie:['#d2e4c6','#f9d3b8','#e6e3dc','side','#4d7a3a','gb'],
+  Stella:['#cde0ff','#f3c6a2','#2c2a33','long','#3566c0','wc'],Gene:['#e3dccf','#b87a52','#8d8a88','short','#6c5b45','g'],Flo:['#ffe3a8','#8a573b','#4a2f26','puff','#d99a1c','wc'],Murray:['#d0dfe6','#f1c19a','#9a9794','bald','#3b6478','gb'],Trudy:['#d8f0c9','#fad3b9','#d98a3d','bob','#4f9a3a','gf'],Abe:['#dcd3e8','#dba578','#3b322f','short','#5c4a80','b']};
+const FGHAIR={   // [behind the head, in front of it]
+  long:['<path d="M20 58C14 20 40 12 52 14C80 14 88 36 80 62C84 80 74 84 70 80H30C24 84 14 78 20 58Z"/>','<path d="M25 48C28 26 46 26 58 27C70 28 75 38 75 48C64 44 58 38 55 33C48 42 36 46 25 48Z"/>'],
+  bun:['<circle cx="50" cy="15" r="12"/><circle cx="50" cy="48" r="30"/>','<path d="M25 51C24 17 76 17 75 51C64 38 36 38 25 51Z"/>'],
+  bob:['<path d="M18 74C16 40 20 17 50 17S84 40 82 74C76 80 68 78 66 74H34C32 78 24 80 18 74Z"/>','<path d="M25 50C27 30 40 25 50 25S73 30 75 50C70 43 64 40 50 40S30 43 25 50Z"/>'],
+  curly:['<g><circle cx="24" cy="50" r="10"/><circle cx="76" cy="50" r="10"/><circle cx="26" cy="36" r="12"/><circle cx="74" cy="36" r="12"/><circle cx="38" cy="25" r="13"/><circle cx="62" cy="25" r="13"/><circle cx="50" cy="21" r="12"/></g>','<g><circle cx="33" cy="36" r="8"/><circle cx="45" cy="32" r="8.5"/><circle cx="57" cy="32" r="8.5"/><circle cx="68" cy="37" r="7.5"/></g>'],
+  puff:['<circle cx="50" cy="42" r="37"/>','<path d="M25 49C24 17 76 17 75 49C66 36 34 36 25 49Z"/>'],
+  short:['','<path d="M24 46C19 16 81 16 76 46C71 33 62 34 50 34S29 33 24 46Z"/>'],
+  side:['','<path d="M24 47C16 22 40 14 56 17C76 17 82 32 76 47C74 40 71 36 67 34C54 38 42 36 36 30C33 37 27 40 24 47Z"/>'],
+  bald:['<circle cx="25" cy="47" r="8"/><circle cx="75" cy="47" r="8"/>',''],
+  cap:['<circle cx="26" cy="50" r="7"/><circle cx="74" cy="50" r="7"/>','<path d="M23 40C22 14 78 14 77 40Z" fill="var(--top)"/><path d="M20 38H88C90 44 84 46 78 45H22C18 45 17 39 20 38Z" fill="var(--top)"/><path d="M22 41H78" stroke="#0003" stroke-width="3"/>']};
+const fgFace=name=>{const f=FGFACE[name];if(!f)return'';const[bg,skin,hair,style,top,x]=f,K='#241814',has=k=>x.includes(k),[back,front]=FGHAIR[style];
+  return`<span class="face" aria-hidden="true"><svg viewBox="0 0 100 100" style="background:${bg};--top:${top}"><g fill="${hair}">${back}</g><path d="M20 100C22 84 78 84 80 100Z" fill="${top}"/><rect x="42" y="72" width="16" height="16" fill="${skin}"/><path d="M42 80Q50 86 58 80V77H42Z" fill="#0002"/><circle cx="25" cy="55" r="5.5" fill="${skin}"/><circle cx="75" cy="55" r="5.5" fill="${skin}"/><ellipse cx="50" cy="54" rx="25" ry="27" fill="${skin}"/>`
+    +(has('b')?`<path d="M25 56C27 88 73 88 75 56C70 66 62 62 50 62S30 66 25 56Z" fill="${hair}"/>`:'')+`<g fill="${hair}">${front}</g><circle cx="38" cy="52" r="3.6" fill="${K}"/><circle cx="62" cy="52" r="3.6" fill="${K}"/>`
+    +(has('g')?'<g fill="none" stroke="#2b2b2b" stroke-width="2.6"><circle cx="38" cy="52" r="9"/><circle cx="62" cy="52" r="9"/><path d="M47 52h6"/></g>':'')+(has('c')?'<g fill="#e8746a" opacity=".45"><circle cx="31" cy="64" r="5"/><circle cx="69" cy="64" r="5"/></g>':'')
+    +(has('f')?'<g fill="#a5532c" opacity=".65"><circle cx="31" cy="63" r="1.5"/><circle cx="36" cy="65" r="1.5"/><circle cx="64" cy="65" r="1.5"/><circle cx="69" cy="63" r="1.5"/></g>':'')+(has('m')?`<path d="M34 66C40 59 48 61 50 64C52 61 60 59 66 66C60 71 54 69 50 67C46 69 40 71 34 66Z" fill="${hair}"/>`:'')
+    +`<path d="${has('m')?'M44 71Q50 76 56 71':'M39 67Q50 78 61 67'}" fill="none" stroke="${has('b')?'#fff':K}" stroke-width="3.2" stroke-linecap="round"/>`+(has('e')?'<g fill="#fff" stroke="#0003"><circle cx="24" cy="65" r="3.4"/><circle cx="76" cy="65" r="3.4"/></g>':'')+(has('w')?`<path d="M66 22L54 14V30Z M66 22L78 14V30Z" fill="${top}"/><circle cx="66" cy="22" r="3.4" fill="#fff"/>`:'')+'</svg></span>'};
 const fgNames=()=>{const a=FGNAMES.slice();return[0,1,2].map(()=>a.splice(Math.floor(Math.random()*a.length),1)[0])};   // right, across, left
 const fgChar=()=>PR.kind==='game'&&FG.st==='char',pAcross=()=>fgChar()?FG.names[1]:'The player across';
 /* How well the computer players play. [name, what it says, chance of throwing any old tile, chance of not noticing a tile they could call or a joker they could take].
@@ -1650,7 +1680,7 @@ const fgPut=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
 const fgExp=x=>x.length?`<div class="fgx">${x.map(g=>`<span>${g.map(t=>tile(t)).join('')}</span>`).join('')}</div>`:'';
 function fgDraw(){if(FG.st!=='play'||!$('fgopps'))return;const me=FG.seats[0],ask=FG.ph==='ask',mine=fgMine(),n=FG.disc.length;
   // left, across, right: where they'd sit around the table
-  fgPut('fgopps',[3,2,1].map(i=>{const s=FG.seats[i],act=FG.ph==='claim'||ask?FG.last.from===i:FG.turn===i;return`<div class="fgopp ${act?'act':''}"><strong>${s.name} <em>${FGN[i]}</em></strong><small>${pl(s.tiles.length,'tile')} hidden</small>${fgExp(s.exp)||'<small>Nothing face up</small>'}</div>`}).join(''));
+  fgPut('fgopps',[3,2,1].map(i=>{const s=FG.seats[i],act=FG.ph==='claim'||ask?FG.last.from===i:FG.turn===i;return`<div class="fgopp ${act?'act':''}">${fgFace(s.name)}<strong>${s.name} <em>${FGN[i]}</em></strong><small>${pl(s.tiles.length,'tile')} hidden</small>${fgExp(s.exp)||'<small>Nothing face up</small>'}</div>`}).join(''));
   fgPut('fgtab',`<div class="h"><span>Thrown tiles: ${n}</span><span>${FG.wall.length} left in the wall</span></div><div class="fgdisc ${n>30?'many':''}">${FG.disc.map((t,i)=>tile(t,i===n-1&&(FG.ph==='claim'||ask)?'last':'')).join('')}</div>`);
   const won=mine&&fgWon(0),hint=fgTips()&&(ask||mine)&&!won,from=ask&&FG.seats[FG.last.from].name;
   fgPut('fgsay',`<div class="l">${FG.sayT?tile(FG.sayT):''}<p>${ask?(FG.ask.mj?`<b>${from} threw ${aThe(FG.last.t)}. That's Mahjong!</b> Take it to win.`:`<b>${from} threw ${aThe(FG.last.t)}. Want it?</b> The game waits for you. Tiles you call go face up.`):won?`<b>That's Mahjong!</b> You finished ${fgHand(won)}.`:hint?FG.say.replace(' Tap the tile you want to throw.',''):FG.say}</p></div>${hint?`<p class="hint" id="fghtx">${fgHint()}</p>`:''}`);
@@ -1666,10 +1696,10 @@ function fgOverDraw(){const{i,r,from,t}=FG.res,st=fgStats(),you=i!==null&&!FG.se
   let mine='';if(!you){const p=fgRank(0),b=p.live[0];if(b){const no=new Map();b.g.forEach((gr,gi)=>gr.tiles.forEach((q,k)=>{if(b.s.marks[gi][k]==='no')no.set(q,gr.jok)}));const one=b.s.miss===1&&[...no][0];
       mine=`<div class="pstep"><h3>You were ${b.s.miss} away</h3><p><b>${hlab(b.h)}.</b> ${one?`You still needed ${/^[8]/.test(one[0])?'an':'a'} ${tname(one[0])}${one[1]?' or a Joker':''}.`:'The faded tiles are the ones you still needed.'}</p>${show(b)}</div>`}
     else mine='<div class="pstep"><h3>Your hand was stuck</h3><p>None of the hands on your card could be made with your tiles any more.</p></div>'}
-  $('practice').innerHTML=`<div class="fgres"><div class="pstep"><h2 id="fgh" tabindex="-1" class="${you?'w':''}">${i===null?'Nobody won this one':you?'Mahjong! You won':nm+' won this one'}</h2><p>${i===null?'The wall ran out of tiles before anyone finished a hand.':from!==null?`${from?FG.seats[from].name:'You'} threw ${aThe(t)}, the last tile ${you?'you':nm} needed.`:you?'You drew the last tile you needed.':`${nm} drew the last tile they needed.`}</p>
+  $('practice').innerHTML=`<div class="fgres"><div class="pstep"><h2 id="fgh" tabindex="-1" class="${you?'w':''}">${i===null||you?'':fgFace(nm)}${i===null?'Nobody won this one':you?'Mahjong! You won':nm+' won this one'}</h2><p>${i===null?'The wall ran out of tiles before anyone finished a hand.':from!==null?`${from?FG.seats[from].name:'You'} threw ${aThe(t)}, the last tile ${you?'you':nm} needed.`:you?'You drew the last tile you needed.':`${nm} drew the last tile they needed.`}</p>
     ${r?`<p style="margin-top:10px">${hlab(r.h)}</p>${cardLine(r.h)}${show(r,t)}`:''}</div>${mine}
     <div class="pstep"><h3>Your games</h3><p>${pl(st.n,'game')} played, ${st.w} won.${you&&F.log?' This win is saved in your game log.':''}</p></div>
-    <div class="pstep fgall" id="fgall" ${FG.all?'':'hidden'}><h3>Everyone's tiles</h3>${FG.seats.map((s,i)=>{const h=s.tiles.map(x=>x.t);sortT(h);return`<h4>${s.name}${i?` <em>${FGN[i]}</em>`:''}</h4>${fgExp([...s.exp,...(h.length?[h]:[])])}`}).join('')}</div>
+    <div class="pstep fgall" id="fgall" ${FG.all?'':'hidden'}><h3>Everyone's tiles</h3>${FG.seats.map((s,i)=>{const h=s.tiles.map(x=>x.t);sortT(h);return`<h4>${fgFace(s.name)}${s.name}${i?` <em>${FGN[i]}</em>`:''}</h4>${fgExp([...s.exp,...(h.length?[h]:[])])}`}).join('')}</div>
     ${fgLvPick()}<div class="fgacts"><button type="button" id="fgsee" aria-expanded="${!!FG.all}">${FG.all?'Hide':'See'} everyone's tiles</button><button type="button" class="fgbig" id="fgagain">Play again</button></div></div>`;
   $('fgsee').onclick=()=>{FG.all=!FG.all;fgOverDraw();if(FG.all)$('fgall').scrollIntoView({block:'nearest'})};
   $('fgagain').onclick=fgDeal;fgLvOn()}
@@ -2162,7 +2192,7 @@ if(store.get('mj.game')==='1'&&hand.length&&!PR.on&&!GM.on)setView('game');else 
 </script>
 <div id="updbar" class="updbar" role="status" hidden><span>A new version is ready.</span><button type="button" id="updbtn">Update</button></div>
 <script>{/* App version: bump with each release and add a line to VERSIONS.md. */
-const APP_VERSION='2.25';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
+const APP_VERSION='2.26';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
 window.setVer=()=>{const v=document.getElementById('setver');if(!v)return;const y=window.mjCardYear||'';v.textContent='Mahjong Hand Finder v'+APP_VERSION+(y?' · '+y+' card':'')+(bs?' · build '+bs:'')};setVer();window.APP_VERSION=APP_VERSION}</script>
 <script>{/* Update check: Home Screen apps keep the old page; this fetches the page fresh and reloads when the build stamp changes. */
 const cur=(document.querySelector('meta[name=app-build]')||{}).content||'';let busy=false,nb='';
