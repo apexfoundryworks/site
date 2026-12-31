@@ -53,7 +53,7 @@ The **Game** tab is for use at the table. It fits your rack, a tile pad, one lin
 The **Play**, **Game** and **Practice** tabs are at the top of the main screen. The app opens in Play unless you were in the middle of a game.
 
 - Practice deals 13 random tiles and hides the tips. The screen turns blue so it isn't mistaken for a real game. Your real rack, dead tiles and Undo are left alone and come back when you tap **Play**.
-- **Full Charleston** or **One pass**: the switch at the top of Practice, remembered on the phone. Changing it deals new tiles.
+- **Full game**, **Charleston** or **One pass**: the switch at the top of Practice, remembered on the phone. Full game is described below. Changing between the other two deals new tiles.
 - **Full Charleston**: pass 3 to the right, 3 across and 3 to the left. Then tap **Keep passing** for the second Charleston (left, across, right) or **Stop here**. Last is the courtesy pass: the player across says how many tiles they'll trade, 0 to 3, and you can pass up to that many or none. Three other racks are dealt from the same set, and each passes the 3 tiles MJ Finder would pick for it, so you receive what a sensible player would let go. The tiles you receive are outlined on the rack. After the last pass, choose your hand and tap **Compare with MJ Finder**. Each pass is judged against the rack you had at that moment; tap **Why** under a pass for the reasons. The other players always agree to the second Charleston, and blind passes are not included.
 - **Drag** a tile to move it. **Tap** a tile to mark it to pass (3 at most, never a joker). With a keyboard: arrow keys move a tile, Enter marks it.
 - Choose the hand you'd go for. The **Page** tabs above the list match the pages of the printed card (the page set for each section in the admin Builder). Then tap **Compare with MJ Finder**. Your hand and the app's are shown one above the other, each with its rank (like **#7**) beside the name.
@@ -61,6 +61,21 @@ The **Play**, **Game** and **Practice** tabs are at the top of the main screen. 
 - **Good passes**: each tile that matches one of the app's best 3, or that sets the top 5 hands back no more than the app's tile would.
 - **Streak**: goes up when your hand is in the top 3 and at least 2 of 3 passes are good (two thirds of the tiles you passed in a full Charleston, such as 6 of 9 or 12 of 18). Both kinds of round share one streak. Otherwise it starts over. **New tiles** skips a round without changing the streak.
 - The hand and passes come from the same ranking as Play. Hide C, Hide pairs and Pin are ignored.
+
+### Full game
+
+You against three computer players, from the Charleston to Mahjong, with the hands on your card.
+
+- Tap **Deal the tiles**, then do the Charleston as above. The game starts by itself after the courtesy pass. One player, picked at random, is East and goes first.
+- **Your turn**: a tile is drawn for you (dashed outline). Tap the tile to throw, then **Throw**. Drag tiles to arrange them, or tap **Sort**. **Card** opens your card, without ranks.
+- **Calling**: the game stops and waits when you could use a thrown tile, and offers only groups that fit a hand on your card. If you have only jokers to go with it, it asks just when calling would bring you closer. Concealed hands can take a thrown tile only to win.
+- **Mahjong** comes before any other call. If two players want a tile, the one whose turn is sooner gets it. Thrown jokers can't be called.
+- **Joker swap**: on your turn, a button appears when you hold the real tile for a joker that is face up. Computer players swap too.
+- **Hint** gives MJ Finder's advice for this turn. **Show tips as I play** on the start screen shows it every turn.
+- The game ends when someone finishes a hand or the wall runs out. You see the winning hand, how close you were, and everyone's tiles if you like. Wins go in the game log, marked *against the computer*.
+- Computer players see only what a person in their seat would: their own tiles, the face-up tiles and the thrown tiles. They choose with the same ranking the app uses for you.
+- Leaving Practice pauses the game. A reload comes back to the same turn (but a reload during the Charleston starts over). **End game** asks once more first.
+- Not included yet: difficulty levels, money scoring, blind passes and playing with other people.
 
 ## Settings
 

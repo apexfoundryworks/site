@@ -1,6 +1,6 @@
 # Mahjong Hand Finder versions
 
-Current version: **2.24** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
+Current version: **2.25** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
 
 The version number changes for each release. The build stamp changes every time the page is published, and phones use it to offer the update.
 
@@ -35,6 +35,7 @@ The version number changes for each release. The build stamp changes every time 
 | 2.22 | Dec 20, 2026 | **Ask for the password** is off by default: after the first unlock, phones stay signed in until the card password changes. The admin can turn it on in Settings |
 | 2.23 | Dec 20, 2026 | Admin **Publish** tab: **Publish without a password** uploads the card unlocked, so players see no password screen. Publishing with a password again locks it |
 | 2.24 | Dec 29, 2026 | Behind the scenes: the admin saves the card to the new GitHub repo, `apexfoundryworks/site`. New GitHub tokens are needed; the old ones only work on the old repo |
+| 2.25 | Dec 31, 2026 | Practice: **Full game** against three computer players. The Charleston, drawing, throwing, calling, joker swaps and Mahjong, with your card. Tips are off unless you tap **Hint** or turn them on. A game in progress survives a reload. Wins go in the game log, marked *against the computer* |
 
 ## How to release a new version
 

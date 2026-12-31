@@ -33,6 +33,7 @@ These match the **What's new** card in the app.
 ### Practice
 
 - **Practice** tab at the top. Practice is blue, deals 13 random tiles and shows no tips.
+- **Full game**: play a whole game against three computer players, from the Charleston to Mahjong, with your card. Tap **Hint** when you want help.
 - **Full Charleston**: right, across, left, then the optional second Charleston (left, across, right) and the courtesy pass. The other players pass too, so new tiles come in each time. Then choose your hand and compare every pass.
 - **One pass**: the short round. **Drag** tiles to arrange them, choose the hand you'd go for, and **tap 3** to pass.
 - **Compare with MJ Finder** shows your hand and passes beside the app's, the chance of making each hand, with a reason for each difference, a score and a streak.
