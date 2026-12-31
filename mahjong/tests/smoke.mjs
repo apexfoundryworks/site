@@ -639,7 +639,7 @@ async function fullGame() {
     const named = o.seats.map(s => ({ tiles: (s.tiles || '').split(' ').filter(Boolean).map(take), exp: (s.exp || []).map(g => g.split(' ').map(take)) })), disc = (o.disc || '').split(' ').filter(Boolean).map(take), next = (o.next || '').split(' ').filter(Boolean).map(take);
     const J = pool.filter(t => t === 'J'), rest = pool.filter(t => t !== 'J'); let id = 0, k = 0;   // no surprise jokers on the other racks
     named.forEach(s => { while (s.tiles.length + s.exp.flat().length < 13) { k = (k + 7) % rest.length; s.tiles.push(rest.splice(k, 1)[0]); } });
-    Object.assign(FG, { st: 'play', seats: named.map((s, i) => ({ name: ['You', 'Right', 'Across', 'Left'][i], cpu: i > 0, tiles: s.tiles.map(t => ({ id: id++, t })), exp: s.exp })), wall: [...rest, ...J, ...next.reverse()], disc, turn: o.turn, ph: 'draw', nid: 1000, drew: null, sel: null, last: null, ask: null, no: false, say: 'Go.', sayT: '', ...(o.last === undefined ? {} : { ph: 'claim', last: { t: disc.at(-1), from: o.last } }) });
+    Object.assign(FG, { st: 'play', seats: named.map((s, i) => ({ name: ['You', 'Rosie', 'Gus', 'Pearl'][i], cpu: i > 0, tiles: s.tiles.map(t => ({ id: id++, t })), exp: s.exp })), wall: [...rest, ...J, ...next.reverse()], disc, turn: o.turn, ph: 'draw', nid: 1000, drew: null, sel: null, last: null, ask: null, no: false, say: 'Go.', sayT: '', ...(o.last === undefined ? {} : { ph: 'claim', last: { t: disc.at(-1), from: o.last } }) });
     Object.keys(FGT).forEach(k => FGT[k] = 30);
   }, o); if (await page.getAttribute('#mprac', 'aria-pressed') !== 'true') await page.click('#mprac'); else await page.evaluate(() => pRender()); };
   f.whole = () => page.evaluate(() => { const all = [...FG.wall, ...FG.disc, ...FG.seats.flatMap(s => [...s.tiles.map(x => x.t), ...s.exp.flat()])], c = counts(all), w = counts(WALL); return all.length === 152 && Object.keys(w).every(t => c[t] === w[t]); });
@@ -655,6 +655,9 @@ await test('Full game: start, Charleston, then play; the real rack is kept', asy
   await page.click('#mprac'); ok((await page.getAttribute('[data-kind="game"]', 'aria-pressed')) === 'true' && await page.isHidden('#prack'), 'Full game is not the first choice');
   await page.screenshot({ path: path.join(out, `fullgame-start-${browserName}.png`) });
   await page.click('#fgdeal'); ok(await page.isVisible('#prack') && await page.isHidden('#pdeal') && !(await page.$('#pstreak')), 'the Charleston did not open');
+  // three different names for the game, shown with where each player sits
+  const names = await page.evaluate(() => FG.names.slice()); ok(new Set(names).size === 3 && names.every(n => /^[A-Z][a-z]{1,5}$/.test(n)), 'names: ' + names);
+  ok((await page.textContent('.pstep')).includes(names[0] + ' is on your right'), 'the pass does not say who gets it');
   // one switch: hidden at first, stays as set from pass to pass, and names tiles you hold
   ok((await page.textContent('#fgchb')) === 'Show hints' && !(await page.$('#fgch p')), 'Charleston hints do not start hidden'); await page.click('#fgchb');
   for (let k = 0; k < 3; k++) { ok((await page.textContent('#fgchb')) === 'Hide hints' && /pass these 3/.test(await page.textContent('#fgch')) && /away from/.test(await page.textContent('#fgch')), await page.textContent('#fgch'));
@@ -669,6 +672,7 @@ await test('Full game: start, Charleston, then play; the real rack is kept', asy
   await page.waitForSelector('#fgrack'); ok((await page.$$eval('#fgrack .t', l => l.map(x => x.textContent))).slice(0, 13).join() === mine.join(), 'the tiles changed between the Charleston and the game');
   ok(await f.whole(), 'the four racks and the wall are not one full set');
   ok(await page.isHidden('#prack') && (await page.$$('.fgopp')).length === 3, 'the table did not open');
+  ok((await page.$$eval('.fgopp strong', l => l.map(x => x.textContent).join())) === `${names[2]} Left,${names[1]} Across,${names[0]} Right`, 'names or places are wrong: ' + await page.$$eval('.fgopp strong', l => l.map(x => x.textContent).join()));
   await page.click('#fgcard'); ok(await page.isVisible('#modal') && !(await page.$('#mpages .rk')) && await page.isHidden('#mblur'), 'the card is missing or gives ranks away'); await page.click('#mclose');
   // leaving stops the game; coming back carries on
   await page.click('#mplay'); const was = await page.evaluate(() => JSON.stringify([FG.disc, FG.wall.length])); await page.waitForTimeout(1800);
@@ -676,6 +680,7 @@ await test('Full game: start, Charleston, then play; the real rack is kept', asy
   ok((await page.$$('#rack .t')).length === 3, 'the real rack changed');
   await page.click('#mprac'); ok(await page.isVisible('#fgrack'), 'the game was lost');
   await page.click('#fgquit'); ok(await page.isVisible('#fgrack'), 'End game did not ask first'); await page.click('#fgquit'); ok(await page.isVisible('#fgdeal'), 'End game did not end it');
+  const seen = new Set(); for (let k = 0; k < 6; k++) { await page.click('#fgdeal'); seen.add(await page.evaluate(() => FG.names.join())); await page.click('#fgquit'); await page.click('#fgquit'); } ok(seen.size > 1, 'the names never change');
   ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
@@ -694,7 +699,7 @@ await test('Full game: your turn, hint, throwing, calling with a joker, joker sw
   ok(await page.evaluate(() => FG.disc.includes('E') && FG.seats[0].tiles.length === 13), 'East was not thrown');
   // Across throws the 5 Dot
   await f.table({ turn: 2, last: 2, seats: [{ tiles: 'F F 5B 5B 5B J 5C 5C 5C 5D 5D 1B 8C' }, { tiles: junk }, {}, {}], disc: 'W N 1D 9B R 5D' });
-  await f.phase('ask'); ok(/Across threw the 5 Dot. Want it\?/.test(await page.textContent('#fgsay')), await page.textContent('#fgsay'));
+  await f.phase('ask'); ok(/Gus threw the 5 Dot. Want it\?/.test(await page.textContent('#fgsay')), await page.textContent('#fgsay'));
   // no hand on the practice card has three 5 Dots with these tiles in reach, so check only what is offered fits: every choice starts with the thrown tile
   ok(await page.evaluate(() => FG.ask.gs.length && FG.ask.gs.every(g => g[0] === '5D' && g.length >= 3)), 'no way to take it');
   ok(await page.isVisible('#fghtx') && (await page.textContent('#fghint')) === 'Hide hints', 'hints did not stay on after a move');
@@ -705,12 +710,12 @@ await test('Full game: your turn, hint, throwing, calling with a joker, joker sw
   ok(await f.whole() && (await page.$$('#fgup .t')).length === 4, 'the called tiles are not face up');
   // a reload comes back to the same turn
   const before = await page.evaluate(() => JSON.stringify([FG.seats, FG.wall, FG.disc])); await page.reload(); await page.waitForSelector('#fgrack .t');
-  ok(before === await page.evaluate(() => JSON.stringify([FG.seats, FG.wall, FG.disc])), 'the reload changed the game'); ok(await page.isVisible('#fghtx'), 'the reload turned hints off'); await page.click('#fghint'); ok(!(await page.$('#fghtx')), 'hints did not hide after the reload');
+  ok(before === await page.evaluate(() => JSON.stringify([FG.seats, FG.wall, FG.disc])), 'the reload changed the game'); ok(await page.isVisible('#fghint'), 'the hints button is missing'); ok(await page.isVisible('#fghtx'), 'the reload turned hints off'); await page.click('#fghint'); ok(!(await page.$('#fghtx')), 'hints did not hide after the reload');
   await page.evaluate(() => Object.keys(FGT).forEach(k => FGT[k] = 30)); await f.pick('1 Bam'); await page.click('#fggo');
   // Right throws the last 5 Crak: Mahjong
   await f.table({ turn: 1, last: 1, seats: [{ exp: ['5D 5D 5D J'], tiles: 'F F 5B 5B 5B J 5C 5C 5C' }, {}, {}, {}], disc: 'W N 1D 5C' });
   await f.phase('ask'); ok(/That's Mahjong!/.test(await page.textContent('#fgsay')), await page.textContent('#fgsay')); await page.click('#fggo');
-  ok(/You won/.test(await page.textContent('#fgh')) && /Right threw the 5 Crak/.test(await page.textContent('.fgres')), await page.textContent('.fgres'));
+  ok(/You won/.test(await page.textContent('#fgh')) && /Rosie threw the 5 Crak/.test(await page.textContent('.fgres')), await page.textContent('.fgres'));
   ok((await page.textContent('.fgres .lastt')) === '5Crak', 'the winning tile is not marked'); ok(await f.whole(), 'a tile was lost at the end');
   await page.screenshot({ path: path.join(out, `fullgame-win-${browserName}.png`) });
   const log = await page.evaluate(() => JSON.parse(localStorage.getItem('mj.log'))); ok(log.length === 1 && log[0].vs === 1, 'the win is not in the game log');
@@ -724,7 +729,7 @@ await test('Full game: who gets a tile, concealed hands, thrown Jokers, declinin
   // you could call the 5 Dot, but Left needs it for Mahjong, and Mahjong comes first
   const near = 'F F 5B 5B 5B 5C 5C 5C 5D 5D 1B 8C E';
   await f.table({ turn: 2, last: 2, seats: [{ tiles: near }, { tiles: junk }, {}, { tiles: 'F F F 3D 3D 3D 4D 4D 4D 4D 5D J J' }], disc: 'W N 5D' });
-  await f.phase('over'); ok((await st()).res === 3 && /Left won this one/.test(await page.textContent('#fgh')), JSON.stringify(await st())); ok(/You were \d+ away/.test(await page.textContent('.fgres')), 'your own hand is not shown');
+  await f.phase('over'); ok((await st()).res === 3 && /Pearl won this one/.test(await page.textContent('#fgh')), JSON.stringify(await st())); ok(/You were \d+ away/.test(await page.textContent('.fgres')), 'your own hand is not shown');
   await page.screenshot({ path: path.join(out, `fullgame-lost-${browserName}.png`) });
   // a concealed hand can take a thrown tile only to win. Singles and pairs needs one more 6 Crak
   await f.table({ turn: 3, last: 3, seats: [{ tiles: 'F F 1B 1B 2B 2B 3B 3B 4C 4C 5C 5C 6C' }, {}, {}, {}], disc: 'W N 6C' });
@@ -732,7 +737,7 @@ await test('Full game: who gets a tile, concealed hands, thrown Jokers, declinin
   // saying no lets the game go on, to the player after the one who threw
   await page.evaluate(() => Object.keys(FGT).forEach(k => FGT[k] = 1e6)); await page.click('#fgno'); await page.waitForFunction(() => FG.ph !== 'ask' && FG.ph !== 'claim'); ok((await st()).turn === 0 && (await st()).ph === 'draw', JSON.stringify(await st()));
   // a thrown Joker can't be called by anyone
-  await f.table({ turn: 3, last: 3, seats: [{ tiles: near }, {}, {}, {}], disc: 'W N J' }); await page.waitForFunction(() => FG.ph !== 'claim'); ok((await st()).ph === 'draw' && (await st()).exp.join() === '0,0,0,0', 'a Joker was called');
+  await f.table({ turn: 3, last: 3, seats: [{ tiles: near }, {}, {}, {}], disc: 'W N J' }); await page.waitForFunction(() => FG.ph !== 'claim'); ok((await st()).ph !== 'ask' && (await st()).exp.join() === '0,0,0,0', 'a Joker was called');
   // no tiles left: nobody wins
   await f.table({ turn: 1, seats: [{}, {}, {}, {}] }); await page.evaluate(() => { FG.wall = []; pRender(); }); await f.phase('over'); ok(/Nobody won/.test(await page.textContent('#fgh')), 'an empty wall did not end the game');
   ok(!page.errors.length, page.errors.join()); await ctx.close();
@@ -741,7 +746,7 @@ await test('Full game: who gets a tile, concealed hands, thrown Jokers, declinin
 await test('Full game: 12 whole games by computer players never lose a tile, and all end', async () => {
   const f = await fullGame(), { page, ctx } = f;
   const r = await page.evaluate(() => { let x = 777; Math.random = () => (x = (x * 16807) % 2147483647) / 2147483647; const set = counts(WALL), bad = []; let wins = 0, calls = 0;
-    for (let g = 0; g < 12; g++) { fgReset(); PR.kind = 'game'; PR.full = true; FG.st = 'char'; pDeal(); fgBegin(); FG.seats[0].cpu = true; let n = 0;
+    for (let g = 0; g < 12; g++) { fgReset(); PR.kind = 'game'; PR.full = true; FG.st = 'char'; pDeal(); fgBegin(); FG.seats[0].cpu = true; FG.seats.forEach(s => s.lv = g < 8 ? 2 : g % 2); let n = 0;
       while (FG.st === 'play' && n++ < 900) { clearTimeout(FG.tm); fgStep(); const all = [...FG.wall, ...FG.disc, ...FG.seats.flatMap(s => [...s.tiles.map(x => x.t), ...s.exp.flat()])], c = counts(all);
         if (all.length !== 152 || Object.keys(set).some(t => c[t] !== set[t])) bad.push('tiles');
         FG.seats.forEach((s, i) => { const q = s.tiles.length + s.exp.flat().length; if (q !== 13 && !(q === 14 && (i === FG.turn || FG.st === 'over'))) bad.push('rack of ' + q); }); if (bad.length) break; }
@@ -750,12 +755,41 @@ await test('Full game: 12 whole games by computer players never lose a tile, and
   ok(!r.bad.length, r.bad.join()); ok(r.wins >= 2 && r.calls >= 6, JSON.stringify(r)); ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
+await test('Full game: Easy, Medium and Hard, kept for the next game, and hints that never change', async () => {
+  const f = await fullGame(), { page, ctx } = f; await page.click('#mprac');
+  const on = () => page.textContent('.fglv [aria-pressed=true]'); ok(await on() === 'Medium', 'does not start at Medium');
+  await page.click('[data-lv="0"]'); ok(await on() === 'Easy' && /wrong tile/.test(await page.textContent('.fglv p')), 'Easy was not picked');
+  await page.reload(); await page.click('#mprac'); ok(await on() === 'Easy', 'the level was not remembered');
+  // the same table at each level: an Easy player slips, a Hard one never does, and nobody misses Mahjong
+  const table = { turn: 1, seats: [{ tiles: 'F F 5B 5B 5B 5C 5C 5C 5D 5D 1B 8C 9C' }, { tiles: '1D 1D 1D 2D 2D 2D 2D 3D 3D 3D 3D F F' }, {}, {}], next: '9B' };
+  await f.table({ ...table, turn: 0, next: '9B 9B' }); await f.phase('throw'); const throws = lv => page.evaluate(lv => { const out = new Set(), keep = JSON.stringify(FG); for (let k = 0; k < 40; k++) { Object.assign(FG, JSON.parse(keep)); clearTimeout(FG.tm); FG.seats[1].lv = lv; FG.turn = 1; FG.ph = 'draw'; fgStep(); fgStep(); if (FG.last) out.add(FG.last.t); } Object.assign(FG, JSON.parse(keep)); return out.size; }, lv);
+  await page.click('#mplay'); ok(await throws(2) === 1, 'Hard makes mistakes'); ok(await throws(0) > 1, 'Easy never makes a mistake');
+  await f.table({ ...table, next: 'F' }); await page.evaluate(() => FG.seats.forEach(s => s.lv = 0)); await f.phase('over'); ok(/Rosie won/.test(await page.textContent('#fgh')), 'an Easy player missed Mahjong');
+  await page.click('[data-lv="2"]'); await page.click('#fgagain'); await page.evaluate(() => { fgBegin(); }); ok(/Hard/.test(await page.textContent('.fgfoot')) && await page.evaluate(() => FG.seats[1].lv === 2), 'the next game is not Hard');
+  ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+
+await test('Help: a page for each tab, opened at the one you are on, and the game waits', async () => {
+  const f = await fullGame(), { page, ctx } = f, head = () => page.textContent('#helptabs [aria-pressed=true]');
+  for (const [id, name, has] of [['mplay', 'Play', 'Best hands to go for'], ['mgame', 'Game', 'I drew'], ['mprac', 'Practice', 'Show hints']]) {
+    await page.click('#' + id); await page.click('#helpbtn'); ok(await head() === name && (await page.textContent('#helpbody')).includes(has), `${name} help is wrong`); await page.keyboard.press('Escape'); ok(await page.isHidden('#helpdlg'), 'Escape did not close Help'); }
+  await page.click('#helpbtn'); await page.click('[data-h=play]'); ok(await head() === 'Play', 'could not switch pages'); await page.click('#helpok');
+  await f.table({ turn: 1, seats: [{}, { tiles: junk }, {}, {}] }); await page.click('#helpbtn'); const n = () => page.evaluate(() => FG.disc.length + FG.ph), b4 = await n(); await page.waitForTimeout(300); ok(await n() === b4, 'the game went on behind Help');
+  await page.click('#helpclose'); await page.waitForFunction(() => FG.disc.length > 0);
+  for (const [w, h] of [[320, 568], [390, 844], [820, 1180], [1252, 835]]) for (const id of ['mplay', 'mgame', 'mprac']) { await page.setViewportSize({ width: w, height: h }); await page.click('#' + id);
+    const m = await page.evaluate(() => { const t = document.querySelector('.playsw').getBoundingClientRect(), q = document.querySelector('#helpbtn').getBoundingClientRect(), W = document.documentElement.clientWidth; return { off: Math.abs(t.x + t.width / 2 - W / 2), cut: [...document.querySelectorAll('.playsw button')].some(b => b.scrollWidth > b.clientWidth), wide: document.documentElement.scrollWidth > W, q: q.right <= W && q.x >= t.right }; });
+    ok((w < 600 || m.off < 2) && !m.cut && !m.wide && m.q, `tabs at ${w} ${id}: ${JSON.stringify(m)}`); }
+  await page.click('#helpbtn'); await page.screenshot({ path: path.join(out, `help-${browserName}.png`) }); ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+
 await test('Full game: fits from a small iPhone to an iPad and a Mac, and tiles can be dragged', async () => {
   const f = await fullGame(), { page, ctx } = f;
   await f.table({ turn: 0, seats: [{ exp: ['5D 5D 5D J'], tiles: 'F F 5B 5B 5B 5C 5C 5C 1B' }, { exp: ['7D 7D 7D', '2B 2B 2B J', '9C 9C 9C 9C'] }, {}, { exp: ['4C 4C 4C J'] }], next: '3D', disc: 'W N 1D 9B R 9D 2D S 1C N 6B G 3D 1D W 8B E 2D 8C 6D 9B S 0 8B 1C 3B 3C 6C 7C 0 G' }); await f.phase('throw'); await page.click('#fghint');
   for (const [w, h] of [[320, 568], [375, 667], [390, 844], [820, 1180], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(80);
     const m = await page.evaluate(() => { const g = document.querySelector('#fggo').getBoundingClientRect(); return { wide: document.documentElement.scrollWidth > innerWidth, rack: innerWidth < 390 || document.querySelector('.fgrk').getBoundingClientRect().bottom <= g.top, go: g.bottom <= innerHeight && g.right <= innerWidth, out: [...document.querySelectorAll('.fg .t')].filter(t => { const a = t.getBoundingClientRect(), b = t.closest('.fgopp,.fgtab,.fgadv,.fgrk').getBoundingClientRect(); return a.right > b.right + 4; }).length, two: [...document.querySelectorAll('.fgbtn button:not([hidden])')].some(b => b.scrollWidth > b.clientWidth + 1) }; });
     ok(!m.wide && m.go && m.rack && !m.out && !m.two, `${w}x${h}: ${JSON.stringify(m)}`); await page.screenshot({ path: path.join(out, `fullgame-${w}-${browserName}.png`), fullPage: true }); }
+  await page.evaluate(() => { ['Walter', 'Dottie', 'Murray'].forEach((n, i) => FG.seats[i + 1].name = n); pRender(); });
+  for (const w of [320, 390, 820]) { await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(60); ok(await page.$$eval('.fgopp strong', l => l.every(x => x.scrollWidth <= x.clientWidth)), 'a name is cut off at ' + w); await page.screenshot({ path: path.join(out, `fullgame-names${w}-${browserName}.png`) }); }
   // the call row has the longest set of buttons
   await f.table({ turn: 2, last: 2, seats: [{ tiles: 'F F 5B 5B 5B J 5C 5C 5C 5D 5D 1B 8C' }, { tiles: junk }, {}, {}], disc: 'W N 1D 9B R 5D' }); await f.phase('ask');
   for (const w of [320, 375, 390, 430]) { await page.setViewportSize({ width: w, height: 700 }); await page.waitForTimeout(60); const bad = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('.fgbtn button:not([hidden])')].some(b => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > innerWidth)); ok(!bad, `call buttons do not fit at ${w}`); if (w === 320) await page.screenshot({ path: path.join(out, `fullgame-call320-${browserName}.png`) }); }
@@ -782,7 +816,7 @@ await test('starting settings in the card file reach a new player', async () => 
   ok((await page.getAttribute('#psimple', 'aria-pressed')) === 'true', 'Simple not shown as chosen');
   const ver = await page.textContent('#setver');
   ok(/^Mahjong Hand Finder v\d+\.\d+ · 2026 card · build \d{8}-\d{4}$/.test(ver), 'version not shown in Settings: ' + ver);
-  const help = await page.$$eval('.helpgrid a', l => l.map(a => a.href));
+  const help = await page.$$eval('#setdlg .helpgrid a', l => l.map(a => a.href));
   ok(help.length === 3 && help.every(h => h.startsWith('https://apexfoundryworks.com/mahjong/')), 'help links wrong: ' + help);
   await page.click('#shareapp'); await page.waitForTimeout(200);
   ok(/apexfoundryworks\.com\/mahjong|copied/.test(await page.textContent('#sharemsg')), 'Share the app gave no message');

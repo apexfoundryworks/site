@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-1130">
+<meta name="app-build" content="20261231-1300">
 <meta name="theme-color" content="#0f5a3c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -84,7 +84,7 @@ body.peek .dock{top:var(--hh,0px);padding-top:8px}
   <div class="hbtns"><button type="button" id="adminjump" class="hbtn admin-only" aria-label="Go to the admin tabs">Admin</button><button type="button" id="setbtn" class="sizebtn hbtn" aria-haspopup="dialog" aria-label="Settings"><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true"><path fill="currentColor" d="M19.4 13a7.6 7.6 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.4 7.4 0 0 0-1.7-1L15 3.3h-4l-.4 2.6a7.4 7.4 0 0 0-1.7 1l-2.5-1-2 3.5L6.6 11a7.6 7.6 0 0 0 0 2l-2.2 1.6 2 3.5 2.5-1c.5.4 1.1.7 1.7 1l.4 2.6h4l.4-2.6c.6-.3 1.2-.6 1.7-1l2.5 1 2-3.5zM13 15.5A3.5 3.5 0 1 1 13 8.5a3.5 3.5 0 0 1 0 7z" transform="translate(-1 0)"/></svg></button></div>
   <h1 id="apptitle">Mahjong Hand Finder</h1>
   <p>Tap in your tiles and get the hands on your card ranked by how close you are.</p>
-</div><div class="wrap"><div class="playsw" role="group" aria-label="Play, game or practice"><button type="button" id="mplay" aria-pressed="true">Play</button><button type="button" id="mgame" aria-pressed="false">Game</button><button type="button" id="mprac" aria-pressed="false">Practice</button></div></div></header>
+</div><div class="wrap tabrow"><div class="playsw" role="group" aria-label="Play, game or practice"><button type="button" id="mplay" aria-pressed="true">Play</button><button type="button" id="mgame" aria-pressed="false">Game</button><button type="button" id="mprac" aria-pressed="false">Practice</button></div><button type="button" id="helpbtn" aria-haspopup="dialog" aria-label="Help">?</button></div></header>
 <div class="dock"><div class="wrap">
   <div class="prac-only"><div class="rack" id="prack" role="group" aria-label="Practice rack"></div>
     <div class="bar"><button type="button" id="psort">Sort by suit</button><button type="button" id="pdeal">New tiles</button><span class="count" id="pcount" aria-live="polite" aria-atomic="true"></span></div></div>
@@ -119,7 +119,11 @@ body.peek .dock{top:var(--hh,0px);padding-top:8px}
 .pk.dead .t{filter:grayscale(.35)}.picker .t s.d{background:#5b5f66}.picker .t s.d2{left:-3px;right:auto;background:#5b5f66}.picker .t s.j{background:var(--jok)}
 </style>
 <style>
-.playsw{display:grid;grid-template-columns:repeat(3,1fr);max-width:420px;margin-top:12px;padding:3px;gap:3px;border-radius:12px;background:#0000003d}
+.playsw{display:grid;grid-template-columns:repeat(3,1fr);max-width:420px;padding:3px;gap:3px;border-radius:12px;background:#0000003d}
+/* the tabs with the ? beside them. Wide: the tabs stay in the middle and the ? sits to their right */
+.tabrow{display:grid;grid-template-columns:minmax(0,1fr) 46px;gap:8px;align-items:center;margin-top:12px}#helpbtn{min-height:44px;padding:0;border-radius:50%;width:44px;border:1px solid #ffffff59;background:#0000003d;color:#fff;font-size:20px;font-weight:800;justify-self:end}#helpbtn:focus-visible{outline-color:#fff}
+.playsw{max-width:none}.playsw button{padding:0 2px}
+@media(min-width:600px){.tabrow{grid-template-columns:1fr 420px 1fr}.playsw{grid-column:2}#helpbtn{justify-self:start}}
 .playsw button{border:0;border-radius:9px;background:transparent;color:#fff;font-weight:800}.playsw button[aria-pressed=true]{background:#fff;color:#18221c}.playsw button:focus-visible{outline-color:#fff}
 /* Practice: blue instead of green, its own rack, and none of the Play screen (so no tips) */
 body:not(.practice) .prac-only,body.practice .picker,body.practice .res,body.practice #rack,body.practice #rack+.bar,body.practice #xbar{display:none!important}
@@ -152,7 +156,7 @@ body.practice header p{color:#cfdcf3}body.practice .dock button:not(.grip),body.
 <style>
 /* Game: everything for a turn on one phone screen. Same tiles as Play, its own layout */
 body:not(.game) #game,body.game .dock,body.game .picker,body.game .res,body.game .hwrap{display:none!important}
-body.game .playsw{margin-top:0}body.game header{padding-block:max(6px,env(safe-area-inset-top)) 6px}body.game .playsw button{min-height:36px}
+body.game .tabrow{margin-top:0}body.game #helpbtn{min-height:40px;width:40px}body.game header{padding-block:max(6px,env(safe-area-inset-top)) 6px}body.game .playsw button{min-height:36px}
 #game{padding-block:8px 16px;display:grid;gap:8px;max-width:560px;-webkit-user-select:none;user-select:none}
 #game .grack{min-height:0;padding:7px}#game .grack .t{aspect-ratio:5/6}#game .grack .t.go{outline:3px solid #ffd34d;outline-offset:1px}#game .grack .t.slot{visibility:hidden}
 .gadv{display:flex;align-items:center;gap:10px;min-height:62px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);border-left:5px solid #8a8f97;background:var(--card);font-size:15px;line-height:1.25}
@@ -165,6 +169,10 @@ body.game .playsw{margin-top:0}body.game header{padding-block:max(6px,env(safe-a
 .gmh .cl{margin-top:1px;font-size:clamp(14px,4vw,17px);flex-wrap:nowrap;overflow:hidden;white-space:nowrap}.gmh .cl .ds,.gmh .cl .dots{display:none}.gmh .cl .end{flex:none;margin-left:auto}
 
 @media(max-height:780px){#game{gap:6px}#game .grack .t,.gpad .t{aspect-ratio:1}#game .grack .t i,.gpad .t i{margin-top:1px}.gpad{gap:5px 4px}.gadv{min-height:54px;padding-block:3px}.gturn button{min-height:42px}.gmh{padding-block:2px 3px}}
+/* iPad and Mac: wider, with the rack on one line, its tiles larger and centered however many you hold */
+@media(min-width:700px){#game{max-width:728px}#game .grack{display:flex;justify-content:center;gap:6px;padding:10px}#game .grack .t{width:calc((100% - 78px)/14);flex:none}#prack{grid-template-columns:repeat(13,minmax(0,1fr))}#game .grack .t.slot{display:none}#game .grack .empty{align-self:center}.gpad{gap:7px 6px}.gpad .t{aspect-ratio:1}.gpad .t b{font-size:24px}.gpad .t i{font-size:11px}}
+@media(min-width:700px) and (max-height:860px){.gpad .t{aspect-ratio:5/4}}
+@media(min-width:700px) and (max-height:780px){.gpad .t{aspect-ratio:3/2}.gpad .t b{font-size:21px}}
 </style>
 <section class="wrap" id="game" aria-label="Game"></section>
 <style>
@@ -176,10 +184,10 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 .fgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-weight:800;font-size:17px}.fgend{min-height:40px;font-size:15px}
 #fgch{margin-top:10px}#fgch p{margin:8px 0 0;font-size:15.5px;line-height:1.35}#fgch p b{font-size:17px}#fgchb{font-weight:800}
 .fgstart ol{margin:4px 0 0;padding-left:21px;color:var(--mut);font-size:15px;line-height:1.4}.fgstart li{margin:5px 0}.pstep.fgtip{display:flex;align-items:center;gap:12px;cursor:pointer}.fgtip>span{flex:1;display:block}.fgtip b{display:block;font-size:17px;line-height:1.25;margin-bottom:3px}.fgtip small{color:var(--mut);font-size:15px;line-height:1.35;display:block}.fgtip input{width:26px;height:26px;flex:none;accent-color:#274b86}
-.fgbig{width:100%;min-height:50px;font-weight:800;background:#274b86;border-color:#274b86;color:#fff}
+.fglv .pkind{margin:8px 0}.fgfoot span{color:var(--mut);font-size:15px}.fgbig{width:100%;min-height:50px;font-weight:800;background:#274b86;border-color:#274b86;color:#fff}
 .fg{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
 .fgopps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.fgopp{background:var(--card);border:2px solid var(--line);border-radius:11px;padding:5px 6px 7px;min-height:80px}.fgopp.act{border-color:#e8be46;box-shadow:0 0 0 2px #e8be4655}
-.fgopp strong{display:block;font-size:15px;line-height:1.25}.fgopp small{display:block;color:var(--mut);font-size:12px;line-height:1.3;margin-bottom:4px}.fgx{display:flex;flex-wrap:wrap;gap:5px 6px}.fgx>span{display:flex;gap:1px}.fgx .t{width:clamp(20px,5.9vw,23px);box-shadow:0 2px 0 #cfc3a2}.fgx .t b{font-size:12px}.fgx .t i{font-size:6.5px;margin-top:1px}
+.fgopp strong{display:block;font-size:15px;line-height:1.25}.fgopp em,.fgall h4 em{font-style:normal;font-weight:600;font-size:12px;color:var(--mut)}.fgopp small{display:block;color:var(--mut);font-size:12px;line-height:1.3;margin-bottom:4px}.fgx{display:flex;flex-wrap:wrap;gap:5px 6px}.fgx>span{display:flex;gap:1px}.fgx .t{width:clamp(20px,5.9vw,23px);box-shadow:0 2px 0 #cfc3a2}.fgx .t b{font-size:12px}.fgx .t i{font-size:6.5px;margin-top:1px}
 .fgtab{background:light-dark(#0f5a3c,#0b3d29);color:#d9ecdf;border-radius:12px;padding:7px 10px 11px}.fgtab .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
 .fgdisc{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px 4px;min-height:124px;align-content:start}.fgdisc .t{width:100%;box-shadow:0 2px 0 #cfc3a2}.fgdisc .t b{font-size:clamp(12px,3.6vw,15px)}.fgdisc .t i{font-size:clamp(6px,1.8vw,8px);margin-top:1px}.fgdisc .t.last{outline:3px solid #ffd34d;outline-offset:1px}
 .fgdisc.many{grid-template-columns:repeat(14,minmax(0,1fr));gap:4px 3px}.fgdisc.many .t b{font-size:clamp(10px,3vw,14px)}.fgdisc.many .t i{font-size:clamp(5px,1.4vw,7px)}
@@ -195,7 +203,7 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 .fgres h2{font-size:31px;margin:2px 0 6px}.fgres h2.w{color:light-dark(#c8371e,#ff7a63)}.fgres h2:focus{outline:none}.fgres .pat .t{width:clamp(29px,8.6vw,38px)}.fgres .pat .t b{font-size:clamp(15px,4.4vw,19px)}.fgres .pat .t i{font-size:clamp(7px,2vw,9px)}.fgres .pat .t.lastt{outline:3px solid #ffd34d;outline-offset:1px}.fgres .pat{gap:10px 13px}
 .fgall h4{margin:12px 0 5px;font-size:15px}.fgall .fgx>span{min-width:0;max-width:100%}.fgall .fgx .t{width:26px;flex:0 1 26px}.fgall .fgx{gap:6px 10px}.fgacts{display:grid;gap:9px;padding-bottom:16px}.fgacts button{min-height:50px;font-weight:800}
 @media(max-height:780px) and (max-width:699px){.fg{gap:7px}.fgopp{min-height:72px;padding-block:3px 5px}.fgdisc{min-height:80px}.fgdisc .t{aspect-ratio:5/6}.fgrk .t{aspect-ratio:1}.fgadv{min-height:62px;padding-block:6px}.fgrk{padding-block:7px 9px}}
-@media(min-width:700px){.fg{gap:14px}.fgopps{gap:14px}.fgopp{padding:11px 14px;min-height:116px}.fgopp strong{font-size:19px}.fgopp small{font-size:15px;margin-bottom:7px}.fgx{gap:6px 10px}.fgx .t{width:34px}.fgx .t b{font-size:17px}.fgx .t i{font-size:8.5px}.fgtab{padding:11px 16px 16px}.fgtab .h{font-size:16px}.fgdisc,.fgdisc.many{grid-template-columns:repeat(18,minmax(0,1fr));gap:6px}.fgdisc .t b,.fgdisc.many .t b{font-size:18px}.fgdisc .t i,.fgdisc.many .t i{font-size:8.5px}.fgadv{font-size:18px}.fgadv p b{font-size:20px}.fgrk{padding:12px 12px 16px}}
+@media(min-width:700px){.fg{gap:14px}.fgopps{gap:14px}.fgopp{padding:11px 14px;min-height:116px}.fgopp strong{font-size:19px}.fgopp em{font-size:15px}.fgopp small{font-size:15px;margin-bottom:7px}.fgx{gap:6px 10px}.fgx .t{width:34px}.fgx .t b{font-size:17px}.fgx .t i{font-size:8.5px}.fgtab{padding:11px 16px 16px}.fgtab .h{font-size:16px}.fgdisc,.fgdisc.many{grid-template-columns:repeat(18,minmax(0,1fr));gap:6px}.fgdisc .t b,.fgdisc.many .t b{font-size:18px}.fgdisc .t i,.fgdisc.many .t i{font-size:8.5px}.fgadv{font-size:18px}.fgadv p b{font-size:20px}.fgrk{padding:12px 12px 16px}}
 @media(min-width:700px) and (max-height:900px){.fg{gap:9px}.fgopp{padding:7px 12px;min-height:84px}.fgopp strong,.fgopp small{display:inline;margin-right:8px}.fgopp small+small{display:block}.fgopps .fgx{margin-top:5px}.fgopps .fgx .t{width:27px}.fgopps .fgx .t b{font-size:14px}.fgopps .fgx .t i{font-size:7px}.fgtab{padding:7px 14px 11px}.fgdisc{min-height:96px}.fgadv{padding-block:7px;min-height:66px}.fgrk{padding:9px 10px 12px}}
 </style>
 <section class="wrap practice-sec prac-only" id="practice"></section>
@@ -560,6 +568,7 @@ body:not(.admin) .admin-only{display:none!important}
 .setsheet{background:var(--bg);width:min(560px,100%);max-height:100%;overflow:auto;border-radius:18px 18px 0 0;padding:16px 18px max(20px,env(safe-area-inset-bottom));box-shadow:0 -10px 30px #0006}
 @media(min-width:700px){.setdlg{align-items:center}.setsheet{border-radius:18px;max-height:90vh}}
 .sethead{display:flex;align-items:center;justify-content:space-between}.sethead h2{margin:0}.setsheet .cx{min-height:40px;min-width:40px;border:0;background:transparent;font-size:20px}
+#helptabs{margin:10px 0}#helpbody h3{margin:14px 0 4px}#helpbody p{margin:0;line-height:1.4}#helpbody ol,#helpbody ul{margin:4px 0 0;padding-left:22px;line-height:1.4}#helpbody li{margin:5px 0}#helpbody .off{color:var(--mut);font-size:14px}#helpdlg .helpgrid{margin-top:16px}#helpbody:focus{outline:none}#helpbody a{color:inherit;font-weight:700}
 .setnote{font-size:14px;color:var(--mut);margin:4px 0 10px}
 .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.presets button{flex-direction:column;align-items:flex-start;text-align:left;padding:10px 12px;min-height:72px;gap:2px}
 .presets small{font-weight:400;font-size:13px;color:var(--mut);line-height:1.25}.presets button[aria-pressed=true]{border:2px solid #0f5a3c;background:light-dark(#eaf6ef,#16301f)}
@@ -600,6 +609,12 @@ body.f-no-dead.f-no-jx .mode{display:none!important}
 .lhelp .a2hs-btn{justify-content:center;min-height:52px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--ink);font-size:16px}
 #lockcover .lhelp .a2hs-btn{background:#ffffff14;border-color:#ffffff33;color:#fff}
 </style>
+<div id="helpdlg" class="setdlg" hidden role="dialog" aria-modal="true" aria-labelledby="helptitle"><div class="setsheet">
+  <div class="sethead"><h2 id="helptitle">Help</h2><button type="button" class="cx" id="helpclose" aria-label="Close help">✕</button></div>
+  <div class="pkind k3" id="helptabs" role="group" aria-label="Help for"><button type="button" data-h="play">Play</button><button type="button" data-h="game">Game</button><button type="button" data-h="practice">Practice</button></div>
+  <div id="helpbody"></div>
+  <div class="helpgrid"><a class="btn" href="https://apexfoundryworks.com/mahjong/howtouseapp.html" target="_blank" rel="noopener">How to use (video)</a><button type="button" id="helpok">Done</button></div>
+</div></div>
 <div id="setdlg" class="setdlg" hidden role="dialog" aria-modal="true" aria-labelledby="settitle"><div class="setsheet">
   <div class="sethead"><h2 id="settitle">Settings</h2><button type="button" id="setclose" class="cx" aria-label="Close settings">✕</button></div>
   <p class="setnote">Choose the features you want. Saved on this phone.</p>
@@ -1085,7 +1100,9 @@ function drawLog(){const l=getLog(),pts=l.reduce((a,x)=>a+(x.pts||0),0);$('logsu
 /* ---------- What's new: shown once after an update (not on a first visit) ---------- */
 const NEWS={id:'2026-12-31-2.25',date:'December 31, 2026',intro:'New in this update, then everything MJ Finder can do:',groups:[
   ['New',[
-    ['','<b>Full game</b> under <b>Practice</b>: play a whole game against three computer players, from the Charleston to Mahjong. Show or hide hints any time.'],
+    ['','<b>Full game</b> under <b>Practice</b>: play a whole game against three computer players, from the Charleston to Mahjong. Pick Easy, Medium or Hard, and show or hide hints any time.'],
+    ['','<b>Help</b>: tap the <b>?</b> by the tabs for how to use Play, Game or Practice.'],
+    ['','<b>Game</b> on an iPad or Mac: bigger tiles on the rack, lined up with the tabs.'],
     ['','<b>Card page labels</b>: each hand says where it is on your printed card, such as <i>Page 2, Consecutive Run</i>.'],
     ['','<b>Exposed groups</b>: when you tap <b>I called it</b>, the group you expose is locked on your rack. Only hands you can still make are shown, and the suggested pass or throw never comes from it. Tap <b>Expose</b> to lock or unlock a group yourself.'],
     ['','<b>Game</b> tab at the top: your rack, a tile pad, one line of advice and your top 3 hands on one screen, with no scrolling. Tap what others throw and it says whether to call. On your turn tap <b>I drew</b>, and it suggests what to throw.'],
@@ -1337,7 +1354,7 @@ function pRack(focus){const done=!!PR.res;$('prack').classList.toggle('done',don
   $('pcount').textContent=pMax()?`${PR.sel.size} / ${pMax()} to pass`:PR.at==='done'?'Charleston done':'';
   if(focus!=null){const el=$('prack').querySelector(`[data-id="${focus}"]`);if(el)el.focus()}}
 function pMark(id,focus){if(PR.res)return;const x=PR.tiles.find(y=>y.id===id);let msg='';
-  const max=pMax();if(!max)msg=PR.at==='ask'?'Choose Keep passing or Stop here first.':PR.at==='court'?'The player across doesn\'t want to trade.':'The Charleston is done. Choose your hand.';else if(PR.sel.has(id))PR.sel.delete(id);else if(x.t==='J')msg="Jokers can't be passed in the Charleston.";else if(PR.sel.size>=max)msg=(max<3?`The player across will trade ${max} at most.`:'You already have 3.')+' Tap one of them to take it back first.';else PR.sel.add(id);
+  const max=pMax();if(!max)msg=PR.at==='ask'?'Choose Keep passing or Stop here first.':PR.at==='court'?pAcross()+' doesn\'t want to trade.':'The Charleston is done. Choose your hand.';else if(PR.sel.has(id))PR.sel.delete(id);else if(x.t==='J')msg="Jokers can't be passed in the Charleston.";else if(PR.sel.size>=max)msg=(max<3?`${pAcross()} will trade ${max} at most.`:'You already have 3.')+' Tap one of them to take it back first.';else PR.sel.add(id);
   pRack(focus?id:null);pReady(msg)}
 const moveTile=(a,id,to)=>{const i=a.findIndex(x=>x.id===id);to=Math.max(0,Math.min(a.length-1,to));a.splice(to,0,a.splice(i,1)[0])},pMove=(id,to)=>moveTile(PR.tiles,id,to);
 /* drag a tile to move it, tap it to mark it. While dragging only CSS order changes, so the touched element stays in the page (iOS drops the touch otherwise) */
@@ -1400,7 +1417,7 @@ function pRender(){const game=PR.kind==='game',chr=game&&FG.st==='char',b=docume
   if(PR.full){const at=PR.at,num=typeof at==='number',done=at==='done',last=PR.passes[PR.passes.length-1],second=num&&at>2;
     const steps=num||at==='ask'?`<p class="pround-n">${second?'Second':'First'} Charleston</p><ol class="psteps">${[0,1,2].map(i=>{const k=at==='ask'?3:at%3;return`<li class="${i===k?'now':''}" ${i===k?'aria-current="step"':''}>${PDIR[PSEQ[i+(second?3:0)]][0]}${i<k?' ✓<span class="sr-only"> done</span>':''}</li>`}).join('')}</ol>`:'';
     const head=num?`Pass 3 ${PDIR[PSEQ[at]][1]}`:at==='ask'?'Do the second Charleston?':at==='court'?'Courtesy pass across':'The Charleston is done';
-    const text=num?'Tap 3 tiles on the rack. Drag tiles to arrange them.':at==='ask'?'It goes left, across, then right. You can stop here if you like your tiles.':at==='court'?(PR.offer?`The player across will trade up to ${pl(PR.offer,'tile')}. Tap the ones you want to pass, or skip it.`:'The player across doesn\'t want to trade.'):'Now choose the hand you\'d go for with these 13 tiles.';
+    const text=num?(chr?`<b>${FG.names[PDIR[PSEQ[at]][2]]}</b> is ${['on your right','across from you','on your left'][PDIR[PSEQ[at]][2]]}. `:'')+'Tap 3 tiles on the rack. Drag tiles to arrange them.':at==='ask'?'It goes left, across, then right. You can stop here if you like your tiles.':at==='court'?(PR.offer?`${pAcross()} will trade up to ${pl(PR.offer,'tile')}. Tap the ones you want to pass, or skip it.`:pAcross()+' doesn\'t want to trade.'):'Now choose the hand you\'d go for with these 13 tiles.';
     const btn=num||at==='court'?'<button type="button" id="ppass"></button>':at==='ask'?'<div class="pask"><button type="button" id="pmore">Keep passing</button><button type="button" id="pstop">Stop here</button></div>':'';
     el.innerHTML=stats+`<div class="pstep">${steps}<h3 id="pstage" tabindex="-1">${head}</h3>
       ${last&&PR.got.length?`<div class="pgot"><span class="lab">You received</span>${last.got.map(t=>tile(t)).join('')}</div>`:''}
@@ -1471,19 +1488,30 @@ function pResult(el,stats){const r=PR.res,names=l=>{const u=[...new Set(l.map(x=
    Seats go in turn order: 0 is you, then 1 right, 2 across, 3 left. Rules ask seats[i].cpu, never "is it seat 0", so a seat could be a person later.
    ph is what happens next: 'draw', 'throw', 'claim' (does anyone want the tile just thrown?) or 'ask' (waiting for you to say if you want it). */
 const FG={st:'start'},FGT={draw:450,throw:850,claim:750,swap:1300,call:1500};   // milliseconds before each kind of move, so you can follow the game
-const FGN=['You','Right','Across','Left'],fgOn=()=>PR.on&&PR.kind==='game',fgSig=()=>{let h=0;for(const c of card.hands.map(handKey).join())h=Math.imul(h,31)+c.charCodeAt(0)|0;return card.hands.length+'.'+h};
+// where each seat sits, and the names computer players are given: three different ones for each new game, short enough for a phone
+const FGN=['You','Right','Across','Left'],FGNAMES='Rosie Walter Mabel Gus Pearl Hank Dottie Frank Ruby Otto Hazel Leo Ida Max Betty Sal Olive Ned Nora Ray Edith Sam Vera Archie Stella Gene Flo Murray Trudy Abe'.split(' ');
+const fgNames=()=>{const a=FGNAMES.slice();return[0,1,2].map(()=>a.splice(Math.floor(Math.random()*a.length),1)[0])};   // right, across, left
+const fgChar=()=>PR.kind==='game'&&FG.st==='char',pAcross=()=>fgChar()?FG.names[1]:'The player across';
+/* How well the computer players play. [name, what it says, chance of throwing any old tile, chance of not noticing a tile they could call or a joker they could take].
+   Hard is the app's own best play. They never miss Mahjong, and your hints are the same at every level. Each seat keeps the level it was dealt with (seats[i].lv) */
+const FGLV=[['Easy','They sometimes throw the wrong tile and miss tiles they could call.',.2,.5],['Medium','They make a mistake now and then.',.07,.2],['Hard','They play as well as they can.',0,0]];
+const fgLv=()=>{const v=store.get('mj.fglv');return v in FGLV?+v:1},fgSlip=(i,k)=>{const s=FG.seats[i];return s.cpu&&Math.random()<FGLV[s.lv??2][k]};
+const fgLvPick=()=>`<div class="pstep fglv"><h3 id="fglvh">Computer players</h3><div class="pkind k3" role="group" aria-labelledby="fglvh">${FGLV.map((l,k)=>`<button type="button" data-lv="${k}" aria-pressed="${k===fgLv()}">${l[0]}</button>`).join('')}</div><p role="status">${FGLV[fgLv()][1]}</p></div>`;
+function fgLvOn(){const b=document.querySelector('.fglv');b.onclick=e=>{const x=e.target.closest('[data-lv]');if(!x)return;store.set('mj.fglv',x.dataset.lv);b.querySelectorAll('[data-lv]').forEach(y=>y.setAttribute('aria-pressed',y===x));b.querySelector('p').textContent=FGLV[fgLv()][1]}}
+const fgOn=()=>PR.on&&PR.kind==='game',fgSig=()=>{let h=0;for(const c of card.hands.map(handKey).join())h=Math.imul(h,31)+c.charCodeAt(0)|0;return card.hands.length+'.'+h};
 // hints: one switch for the Charleston and the game, off until you turn it on, then kept on this phone
 const fgTips=()=>store.get('mj.fgtips')==='1',fgTipSet=on=>store.set('mj.fgtips',on?'1':'0'),fgTipBtn=b=>{const on=fgTips();b.textContent=on?'Hide hints':'Show hints'};
 const fgStats=()=>{const z={n:0,w:0,wall:0};try{Object.assign(z,JSON.parse(store.get('mj.fgstats')||'{}'))}catch(e){}return z};
 const fgSave=()=>store.set('mj.fg',FG.st==='play'?JSON.stringify({...FG,sig:fgSig()}):'');
-function fgReset(){clearTimeout(FG.tm);Object.keys(FG).forEach(k=>delete FG[k]);FG.st='start';fgSave()}
+function fgReset(){clearTimeout(FG.tm);Object.keys(FG).forEach(k=>delete FG[k]);FG.st='start';FG.names=fgNames();fgSave()}
 function fgLoad(){if(FG.st!=='start'||!card.hands.length)return;let g=null;try{g=JSON.parse(store.get('mj.fg')||'null')}catch(e){}
-  if(!g||g.st!=='play'||g.sig!==fgSig())return;delete g.tm;Object.assign(FG,g);
+  if(!g||g.st!=='play'||g.sig!==fgSig())return;delete g.tm;const nm=fgNames();g.seats.forEach((s,i)=>{if(i&&s.name===FGN[i])s.name=nm[i-1]});Object.assign(FG,g);   // games saved before names get them now
+ 
   if(store.get('mj.fgon')==='1'&&!PR.on&&!GM.on&&PR.kind==='game')setView('practice')}
 function fgBegin(){const inUse=[...PR.tiles.map(x=>x.t),...PR.opp.flat()],c=counts(inUse),wall=dealN(WALL.length).filter(t=>c[t]>0?(c[t]--,false):true);let id=PR.nid;
-  const e=Math.floor(Math.random()*4);
-  Object.assign(FG,{st:'play',seats:[PR.tiles,...PR.opp.map(o=>o.map(t=>({id:id++,t})))].map((tiles,i)=>({name:FGN[i],cpu:i>0,tiles:tiles.slice(),exp:[]})),wall,disc:[],turn:e,ph:'draw',nid:id,drew:null,sel:null,last:null,ask:null,no:false,
-    say:e?`<b>${FGN[e]} is East</b> and goes first.`:'<b>You are East,</b> so you go first.',sayT:''});
+  const e=Math.floor(Math.random()*4),nm=FG.names;
+  Object.assign(FG,{st:'play',seats:[PR.tiles,...PR.opp.map(o=>o.map(t=>({id:id++,t})))].map((tiles,i)=>({name:i?nm[i-1]:'You',cpu:i>0,lv:fgLv(),tiles:tiles.slice(),exp:[]})),wall,disc:[],turn:e,ph:'draw',nid:id,drew:null,sel:null,last:null,ask:null,no:false,
+    say:e?`<b>${nm[e-1]} is East</b> and goes first.`:'<b>You are East,</b> so you go first.',sayT:''});
   PR.tiles=[];PR.passes=[];PR.got=[];PR.sel.clear();fgSave();pRender();scrollTo(0,0);fgGo(1400)}
 
 /* --- what a player can see and do. All the hand reading is the app's own (bestVar, expCtx, fastMiss) --- */
@@ -1520,7 +1548,7 @@ function fgSwap(i,{k,q,t}){const s=FG.seats[i],g=FG.seats[k].exp[q],at=s.tiles.f
 function fgSay(html,t=''){FG.say=html;FG.sayT=t}
 
 /* --- the moves --- */
-function fgThrow(i,id){const s=FG.seats[i],k=s.tiles.findIndex(x=>x.id===id),[x]=s.tiles.splice(k,1);FG.disc.push(x.t);FG.last={t:x.t,from:i};FG.ph='claim';FG.drew=null;FG.sel=null;FG.no=false;fgSay(`<b>${s.name} threw</b> ${aThe(x.t)}.`,x.t)}
+function fgThrow(i,id){const s=FG.seats[i],k=s.tiles.findIndex(x=>x.id===id),[x]=s.tiles.splice(k,1);FG.disc.push(x.t);FG.last={t:x.t,from:i,pass:[]};FG.ph='claim';FG.drew=null;FG.sel=null;FG.no=false;fgSay(`<b>${s.name} threw</b> ${aThe(x.t)}.`,x.t)}
 function fgTake(i,g){const s=FG.seats[i],t=FG.disc.pop();g.slice(1).forEach(x=>s.tiles.splice(s.tiles.findIndex(y=>y.t===x),1));s.exp.push(g);const from=FG.last.from;FG.turn=i;FG.ph='throw';FG.drew=null;FG.ask=null;
   fgSay(`<b>${s.name} called</b> ${aThe(t)} from ${from?FG.seats[from].name:'you'} and put ${g.length} face up.`,t)}
 function fgNext(){FG.turn=(FG.last.from+1)%4;FG.ph='draw';FG.ask=null}
@@ -1531,7 +1559,8 @@ function fgClaim(){const{t,from}=FG.last;if(t==='J'){fgNext();return}const order
   for(const i of order){if(me(i)){if(FG.no)continue;const gs=fgGroups(i,t),want=fgWant(i,t,gs);
       // you're asked when you hold the tile and a group would fit the card. With only jokers to match it, you're asked just when it would help, so the game doesn't stop at every throw
       if(gs.length&&(want||FG.seats[i].tiles.some(x=>x.t===t))){FG.ask={mj:false,gs:gs.map(x=>x.g),k:want?gs.indexOf(want):0};if(!fgTips())FG.ask.k=0;FG.ph='ask';return}}
-    else{const b=fgWant(i,t);if(b){fgTake(i,b.g);return}}}
+    else{const p=FG.last.pass||(FG.last.pass=[]);if(p.includes(i))continue;   // it has already let this tile go; don't ask it again after you say no
+      const b=fgWant(i,t);if(b&&!fgSlip(i,3)){fgTake(i,b.g);return}p.push(i)}}
   fgNext()}
 function fgOver(i){clearTimeout(FG.tm);const st=fgStats();st.n++;FG.st='over';FG.ask=null;FG.all=false;
   if(i===null){st.wall++;FG.res={i}}
@@ -1544,13 +1573,13 @@ function fgStep(){const i=FG.turn,s=FG.seats[i];
   if(FG.ph==='draw'){if(!FG.wall.length){fgOver(null);return 0}const x={id:FG.nid++,t:FG.wall.pop()};s.tiles.push(x);FG.ph='throw';
     if(s.cpu)fgSay(`<b>${s.name}'s turn.</b> ${s.name} drew a tile.`);else{FG.drew=x.id;fgSay(`<b>Your turn.</b> You drew ${aThe(x.t)}. Tap the tile you want to throw.`,x.t)}return FGT.throw}
   if(FG.ph==='throw'){if(!s.cpu)return 0;if(fgWon(i)){fgOver(i);return 0}
-    const now=fgRank(i).live[0];for(const w of fgSwaps(i)){const ex=FG.seats[w.k].exp[w.q].slice();ex[ex.indexOf('J')]=w.t;const ts=s.tiles.map(x=>x.t);ts[ts.indexOf(w.t)]='J';
+    const now=fgRank(i).live[0];for(const w of fgSlip(i,3)?[]:fgSwaps(i)){const ex=FG.seats[w.k].exp[w.q].slice();ex[ex.indexOf('J')]=w.t;const ts=s.tiles.map(x=>x.t);ts[ts.indexOf(w.t)]='J';
       const b=fgRank(i,null,w.k===i?s.exp.map((g,q)=>q===w.q?ex:g):s.exp,ts).live[0];if(b&&(!now||b.s.miss<=now.s.miss)){fgSwap(i,w);return FGT.swap}}
-    const t=fgOut(i).t;fgThrow(i,s.tiles.find(x=>x.t===t).id);return FGT.claim}
+    const any=s.tiles.filter(x=>x.t!=='J'),t=any.length&&fgSlip(i,2)?any[Math.floor(Math.random()*any.length)].t:fgOut(i).t;fgThrow(i,s.tiles.find(x=>x.t===t).id);return FGT.claim}
   if(FG.ph==='claim'){fgClaim();return FG.ph==='draw'?FGT.draw:FGT.call}
   return 0}
 const fgWaits=()=>FG.ph==='ask'||FG.ph==='throw'&&!FG.seats[FG.turn].cpu;
-function fgGo(ms){clearTimeout(FG.tm);if(FG.st!=='play'||!fgOn()||fgWaits())return;
+function fgGo(ms){clearTimeout(FG.tm);if(FG.st!=='play'||!fgOn()||fgWaits()||helpOpen())return;
   FG.tm=setTimeout(()=>{if(FG.st!=='play'||!fgOn())return;const d=fgStep();if(FG.st!=='play')return;fgSave();fgDraw();fgGo(d)},ms)}
 function fgDo(fn,ms=FGT.claim){fn();if(FG.st!=='play')return;fgSave();fgDraw();fgGo(ms)}
 
@@ -1569,7 +1598,7 @@ function fgCharTip(){const c=counts(PR.tiles.map(x=>x.t)),top=pTop(pRank(c));if(
   // spare: the picks the closest hand can do without
   for(const t of ts){left[t]--;if(minMiss(h,left)>m)break;spare.push(t)}
   if(PR.at==='ask')return spare.length===3?{h:`<b>Hint: keep passing.</b> ${away} It doesn't need these 3 tiles.`,ts:sortT2(spare)}:{h:`<b>Hint: stop here.</b> ${away} You don't have 3 tiles it can spare.`,ts:[]};
-  if(PR.at==='court'){const n=spare.slice(0,PR.offer);return n.length?{h:`<b>Hint: pass ${n.length===1?'this tile':'these '+n.length}.</b> ${away} It doesn't need ${n.length===1?'it':'them'}.`,ts:sortT2(n)}:{h:`<b>Hint: ${PR.offer?'no courtesy pass':'just continue'}.</b> ${PR.offer?away+' It needs the tiles you have.':"The player across doesn't want to trade."}`,ts:[]}}
+  if(PR.at==='court'){const n=spare.slice(0,PR.offer);return n.length?{h:`<b>Hint: pass ${n.length===1?'this tile':'these '+n.length}.</b> ${away} It doesn't need ${n.length===1?'it':'them'}.`,ts:sortT2(n)}:{h:`<b>Hint: ${PR.offer?'no courtesy pass':'just continue'}.</b> ${PR.offer?away+' It needs the tiles you have.':pAcross()+" doesn't want to trade."}`,ts:[]}}
   return{h:`<b>Hint: pass these 3.</b> ${away} ${spare.length===3?"It doesn't need them.":'Losing them hurts your top hands least.'}`,ts:sortT2(ts)}}
 function fgCharHint(){const x=fgTips()?fgCharTip():null;
   $('fgch').innerHTML='<button type="button" id="fgchb"></button>'+`<div role="status">${x?`<p>${x.h}</p>${x.ts.length?`<div class="pgot">${x.ts.map(t=>tile(t)).join('')}</div>`:''}`:''}</div>`;
@@ -1579,18 +1608,19 @@ const fgHand=r=>esc(hname(r.h))+(r.h.page!=null?` on page ${r.h.page}`:'');
 /* --- the screens --- */
 function fgStart(){const s=fgStats();
   $('practice').innerHTML=pKind()+`<div class="fgstart"><div class="pstep"><h3>You against 3 computer players</h3><ol><li>Everyone is dealt tiles, then you do the Charleston.</li><li>Take turns drawing and throwing. Call a tile when you want it.</li><li>First to finish a hand on your card wins.</li></ol></div>
-    <label class="pstep fgtip"><span><b>Show hints</b><small>MJ Finder suggests what to pass, throw and call. You can show or hide hints any time while you play.</small></span><input type="checkbox" role="switch" id="fgtips" ${fgTips()?'checked':''}></label>
+    ${fgLvPick()}<label class="pstep fgtip"><span><b>Show hints</b><small>MJ Finder suggests what to pass, throw and call. You can show or hide hints any time while you play.</small></span><input type="checkbox" role="switch" id="fgtips" ${fgTips()?'checked':''}></label>
     ${s.n?`<div class="pstep"><h3>Your games</h3><p>${pl(s.n,'game')} played, ${s.w} won.</p></div>`:''}
     ${card.hands.length?'<button type="button" class="fgbig" id="fgdeal">Deal the tiles</button>':'<p class="none">Your card has to be loaded and unlocked before you can play.</p>'}</div>`;
   $('fgtips').onchange=()=>fgTipSet($('fgtips').checked);
-  if($('fgdeal'))$('fgdeal').onclick=()=>{FG.st='char';PR.full=true;pDeal();scrollTo(0,0)}}
+  fgLvOn();if($('fgdeal'))$('fgdeal').onclick=fgDeal}
+function fgDeal(){fgReset();FG.st='char';PR.full=true;pDeal();scrollTo(0,0)}
 // End game asks once more before it ends
 function fgQuit(b){let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent='Tap again to end this game';setTimeout(()=>{arm=0;if(b.isConnected)b.textContent='End game'},4000);return}fgReset();PR.tiles=[];PR.passes=[];PR.got=[];pRender();scrollTo(0,0)}}
 function fgPlay(){
   $('practice').innerHTML=`<div class="fg"><div class="fgopps" id="fgopps"></div><div class="fgtab" id="fgtab"></div><div class="fgadv"><div id="fgsay" role="status"></div><div id="fgmore" style="display:contents"></div></div>
     <div class="fgrk"><div class="fgupr" id="fgupr"><span class="lab">Face up</span><div id="fgup" role="img"></div></div><div class="rack" id="fgrack" role="group" aria-label="Your tiles"></div></div>
     <div class="fgbtn"><button type="button" id="fghint"></button><button type="button" id="fgcard">Card</button><button type="button" id="fgsort">Sort</button><button type="button" id="fgno" class="no">No thanks</button><button type="button" id="fggo" class="go"></button></div>
-    <div class="fgfoot"><button type="button" class="fgend" id="fgquit">End game</button></div></div>`;
+    <div class="fgfoot"><span>Computer players: ${FGLV[FG.seats[1].lv??2][0]}</span><button type="button" class="fgend" id="fgquit">End game</button></div></div>`;
   FG.busy=dragRack($('fgrack'),{locked:()=>FG.st!=='play',tap:fgTap,move:(id,to)=>moveTile(FG.seats[0].tiles,id,to),draw:f=>{fgSave();fgDraw();if(f!=null)fgFocus(f)},after:()=>fgDraw()});
   $('fghint').onclick=()=>{fgTipSet(!fgTips());fgDraw()};$('fgcard').onclick=()=>openView(null);
   $('fgsort').onclick=()=>{FG.seats[0].tiles.sort((a,b)=>ORDER.indexOf(a.t)-ORDER.indexOf(b.t));fgSave();fgDraw()};
@@ -1604,7 +1634,7 @@ const fgPut=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
 const fgExp=x=>x.length?`<div class="fgx">${x.map(g=>`<span>${g.map(t=>tile(t)).join('')}</span>`).join('')}</div>`:'';
 function fgDraw(){if(FG.st!=='play'||!$('fgopps'))return;const me=FG.seats[0],ask=FG.ph==='ask',mine=fgMine(),n=FG.disc.length;
   // left, across, right: where they'd sit around the table
-  fgPut('fgopps',[3,2,1].map(i=>{const s=FG.seats[i],act=FG.ph==='claim'||ask?FG.last.from===i:FG.turn===i;return`<div class="fgopp ${act?'act':''}"><strong>${s.name}</strong><small>${pl(s.tiles.length,'tile')} hidden</small>${fgExp(s.exp)||'<small>Nothing face up</small>'}</div>`}).join(''));
+  fgPut('fgopps',[3,2,1].map(i=>{const s=FG.seats[i],act=FG.ph==='claim'||ask?FG.last.from===i:FG.turn===i;return`<div class="fgopp ${act?'act':''}"><strong>${s.name} <em>${FGN[i]}</em></strong><small>${pl(s.tiles.length,'tile')} hidden</small>${fgExp(s.exp)||'<small>Nothing face up</small>'}</div>`}).join(''));
   fgPut('fgtab',`<div class="h"><span>Thrown tiles: ${n}</span><span>${FG.wall.length} left in the wall</span></div><div class="fgdisc ${n>30?'many':''}">${FG.disc.map((t,i)=>tile(t,i===n-1&&(FG.ph==='claim'||ask)?'last':'')).join('')}</div>`);
   const won=mine&&fgWon(0),hint=fgTips()&&(ask||mine)&&!won,from=ask&&FG.seats[FG.last.from].name;
   fgPut('fgsay',`<div class="l">${FG.sayT?tile(FG.sayT):''}<p>${ask?(FG.ask.mj?`<b>${from} threw ${aThe(FG.last.t)}. That's Mahjong!</b> Take it to win.`:`<b>${from} threw ${aThe(FG.last.t)}. Want it?</b> The game waits for you. Tiles you call go face up.`):won?`<b>That's Mahjong!</b> You finished ${fgHand(won)}.`:hint?FG.say.replace(' Tap the tile you want to throw.',''):FG.say}</p></div>${hint?`<p class="hint" id="fghtx">${fgHint()}</p>`:''}`);
@@ -1623,10 +1653,10 @@ function fgOverDraw(){const{i,r,from,t}=FG.res,st=fgStats(),you=i!==null&&!FG.se
   $('practice').innerHTML=`<div class="fgres"><div class="pstep"><h2 id="fgh" tabindex="-1" class="${you?'w':''}">${i===null?'Nobody won this one':you?'Mahjong! You won':nm+' won this one'}</h2><p>${i===null?'The wall ran out of tiles before anyone finished a hand.':from!==null?`${from?FG.seats[from].name:'You'} threw ${aThe(t)}, the last tile ${you?'you':nm} needed.`:you?'You drew the last tile you needed.':`${nm} drew the last tile they needed.`}</p>
     ${r?`<p style="margin-top:10px">${hlab(r.h)}</p>${cardLine(r.h)}${show(r,t)}`:''}</div>${mine}
     <div class="pstep"><h3>Your games</h3><p>${pl(st.n,'game')} played, ${st.w} won.${you&&F.log?' This win is saved in your game log.':''}</p></div>
-    <div class="pstep fgall" id="fgall" ${FG.all?'':'hidden'}><h3>Everyone's tiles</h3>${FG.seats.map(s=>{const h=s.tiles.map(x=>x.t);sortT(h);return`<h4>${s.name}</h4>${fgExp([...s.exp,...(h.length?[h]:[])])}`}).join('')}</div>
-    <div class="fgacts"><button type="button" id="fgsee" aria-expanded="${!!FG.all}">${FG.all?'Hide':'See'} everyone's tiles</button><button type="button" class="fgbig" id="fgagain">Play again</button></div></div>`;
+    <div class="pstep fgall" id="fgall" ${FG.all?'':'hidden'}><h3>Everyone's tiles</h3>${FG.seats.map((s,i)=>{const h=s.tiles.map(x=>x.t);sortT(h);return`<h4>${s.name}${i?` <em>${FGN[i]}</em>`:''}</h4>${fgExp([...s.exp,...(h.length?[h]:[])])}`}).join('')}</div>
+    ${fgLvPick()}<div class="fgacts"><button type="button" id="fgsee" aria-expanded="${!!FG.all}">${FG.all?'Hide':'See'} everyone's tiles</button><button type="button" class="fgbig" id="fgagain">Play again</button></div></div>`;
   $('fgsee').onclick=()=>{FG.all=!FG.all;fgOverDraw();if(FG.all)$('fgall').scrollIntoView({block:'nearest'})};
-  $('fgagain').onclick=()=>{fgReset();FG.st='char';PR.full=true;pDeal();scrollTo(0,0)}}
+  $('fgagain').onclick=fgDeal;fgLvOn()}
 function fgRender(){if(FG.st==='play'&&card.hands.length){fgPlay();store.set('mj.fgon','1');fgGo(FGT.throw)}else if(FG.st==='over')fgOverDraw();else fgStart()}
 /* ---------- settings: which features are on ---------- */
 const FEATS=[['Display',[['big','Bigger tiles and text','5 tiles per row in the picker, larger results'],['conc','Hide C button','Above the results. Hides concealed (C) hands, for after you\'ve exposed tiles'],['pairs','Hide pairs button','Above the results. Hides all hands that have pairs, since jokers can\'t fill pairs'],
@@ -1678,6 +1708,32 @@ $('setreset').onclick=()=>{try{localStorage.removeItem('mj.settings')}catch(e){}
 $('setmkdef').onclick=()=>{const c=curSet();Object.keys(LOCAL).forEach(k=>delete c[k]);if(same(c,SIMPLE))c.preset='simple';else if(same(c,ALL))c.preset='all';defSet=c;store.set('mj.defset',JSON.stringify(c));saveText($('cardtxt').value,true);drawSet();
   $('setmsg').className='bmsg ok';$('setmsg').textContent='Saved for the card. Publish the card (Admin → Publish tab) to send these to players.'};
 let setOpener=null;
+/* ---------- Help: the ? by the tabs. Opens at the tab you're on. When a tab's buttons change, change its page here too ----------
+   Each page: what the tab is for, then headings with steps (1) or a list (0). A list item can be [setting, text]: it says so when that setting is off */
+const HELP={
+  play:['Enter the tiles you have and see which hands on your card are closest.',
+    ['What to do',1,['Tap the tiles you have. To take one back, tap it on the rack.','Look at <b>Best hands to go for</b>. The closest hand is first. <b>3 away</b> means you still need 3 tiles.','When the tiles you have change, change them here. The list updates by itself.']],
+    ['The buttons',0,['<b>Undo</b> takes back your last change. <b>Clear</b> empties your rack.','<b>Expose</b> locks a group you have put face up, so only hands that can still use it are listed.',
+      ['dead','<b>Dead tiles</b>: switch to this, then tap tiles others have thrown or shown. MJ Finder then knows they are gone.'],['jx','<b>Their jokers</b>: when someone shows a group with a joker, tap the tile the joker stands for. MJ Finder tells you when you can swap for it.'],['pass3','<b>Best 3 to pass</b> helps with the Charleston.'],
+      '<b>New game</b> clears everything for the next game.',['share','<b>Share hand</b> sends someone a link to your tiles.'],['deal','<b>Deal a practice hand</b> fills your rack with random tiles to look at.'],'The <b>gear</b> opens Settings, where you turn helpers on and off.']]],
+  game:['Quick advice, one turn at a time, while you play with other people at a real table.',
+    ['What to do',1,['After the Charleston, tap your 13 tiles. Tiles you entered in Play are already here.','While others play, leave <b>They threw</b> on and tap each tile they throw. MJ Finder says whether to call it.','On your turn, tap <b>I drew</b>, then the tile you drew. MJ Finder says which tile to throw.','Tap <b>I threw it</b>, or tap a different tile on your rack if you threw that one.']],
+    ['Good to know',0,['If you are East, tap your 13 tiles, then <b>I drew</b> and your 14th.','If you call a tile, tap <b>I called it</b>. The group is locked on your rack.','<b>Expose a group</b> locks a group yourself. Tap its tiles, then <b>Lock</b>.','A <b>gold outline</b> marks tiles your #1 hand needs.','Tap one of the 3 hands to see it on your card.','<b>Undo</b> takes back a wrong tap. <b>New game</b> starts over.']]],
+  practice:['Practice with random tiles. Your real rack is kept safe under Play. Pick one of three kinds at the top.',
+    ['Full game',1,['Pick <b>Easy</b>, <b>Medium</b> or <b>Hard</b> computer players, then tap <b>Deal the tiles</b>.','Do the Charleston: tap 3 tiles to pass, three times. Then keep passing or stop, and make the courtesy pass.','On your turn a tile is drawn for you. Tap the tile you want to throw, then <b>Throw</b>.','When you could use a tile someone threw, the game stops and asks. Tap <b>Call it</b> or <b>No thanks</b>.','The first to finish a hand on your card wins.']],
+    ['Buttons in the full game',0,['<b>Show hints</b> and <b>Hide hints</b> turn MJ Finder\'s advice on and off. Hints are just as good at every level.','<b>Card</b> opens your card. <b>Sort</b> puts your tiles in order, or drag them.','You can leave and come back later. The game waits for you. If you reload during the Charleston, though, it starts over.']],
+    ['Charleston',0,['Only the passing. Pass your tiles, choose the hand you would go for, then tap <b>Compare with MJ Finder</b> to see how you did.']],
+    ['One pass',0,['The quick one. Choose 3 tiles to pass and a hand, then compare.']]]};
+let helpFrom=null;const helpOpen=()=>!$('helpdlg').hidden;
+function drawHelp(k){const[about,...parts]=HELP[k];$('helptabs').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.h===k)));
+  $('helpbody').innerHTML=`<p>${about}</p>`+parts.map(([h,n,items])=>`<h3>${h}</h3><${n?'ol':'ul'}>${items.map(x=>{const[f,t]=Array.isArray(x)?x:['',x];return`<li>${t}${f&&!F[f]?' <span class="off">(turn on in Settings)</span>':''}</li>`}).join('')}</${n?'ol':'ul'}>`).join('');$('helpdlg').firstElementChild.scrollTop=0}
+// the computer players wait while Help is open
+function openHelp(){helpFrom=document.activeElement;clearTimeout(FG.tm);drawHelp(PR.on?'practice':GM.on?'game':'play');$('helpdlg').hidden=false;document.body.style.overflow='hidden';$('helpclose').focus()}
+function closeHelp(){$('helpdlg').hidden=true;document.body.style.overflow='';fgGo(FGT.throw);if(helpFrom)helpFrom.focus()}
+$('helpbtn').onclick=openHelp;$('helpclose').onclick=$('helpok').onclick=closeHelp;$('helptabs').onclick=e=>{const b=e.target.closest('[data-h]');if(b)drawHelp(b.dataset.h)};
+$('helpdlg').addEventListener('click',e=>{if(e.target===$('helpdlg'))closeHelp()});
+document.addEventListener('keydown',e=>{if(!helpOpen())return;if(e.key==='Escape'){closeHelp();return}if(e.key!=='Tab')return;
+  const f=[...$('helpdlg').querySelectorAll('button,a')],a=f[0],z=f.at(-1);if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}});
 function openSet(){setOpener=document.activeElement;drawSet();$('setmsg').textContent='';$('setdlg').hidden=false;document.body.style.overflow='hidden';$('setclose').focus()}
 function closeSet(){$('setdlg').hidden=true;document.body.style.overflow='';if(setOpener)setOpener.focus()}
 $('setbtn').onclick=openSet;$('setclose').onclick=closeSet;
