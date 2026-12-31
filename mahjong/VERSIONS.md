@@ -1,6 +1,6 @@
 # Mahjong Hand Finder versions
 
-Current version: **2.25** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
+Current version: **2.26** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
 
 The version number changes for each release. The build stamp changes every time the page is published, and phones use it to offer the update.
 
@@ -36,6 +36,7 @@ The version number changes for each release. The build stamp changes every time 
 | 2.23 | Dec 20, 2026 | Admin **Publish** tab: **Publish without a password** uploads the card unlocked, so players see no password screen. Publishing with a password again locks it |
 | 2.24 | Dec 29, 2026 | Behind the scenes: the admin saves the card to the new GitHub repo, `apexfoundryworks/site`. New GitHub tokens are needed; the old ones only work on the old repo |
 | 2.25 | Dec 31, 2026 | Practice: **Full game** against three computer players. The Charleston, drawing, throwing, calling, joker swaps and Mahjong, with your card. **Show hints** / **Hide hints** any time, in the Charleston too; hidden at first. A game in progress survives a reload. Wins go in the game log, marked *against the computer*. Computer players get random names, and play at **Easy**, **Medium** or **Hard**. **Help** (the **?** by the tabs) for Play, Game and Practice. **Theme** in Settings: Light (the start), Dark (softer than before) or Auto. Tabs centered; bigger rack tiles in Game on an iPad or Mac |
+| 2.26 | Dec 31, 2026 | Full game: 41 computer player names, each with its own drawn face, and tapping a tile in a Charleston hint marks it on your rack |
 
 ## How to release a new version
 

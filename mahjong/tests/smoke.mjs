@@ -631,7 +631,7 @@ await test('Game: card page labels, and locking exposed groups rules out hands a
 /* Full game. The page also hands out its private state here, so a test can set up a table and check all four racks. */
 async function fullGame() {
   const f = await fresh(), { page } = f, mark = '/* ---------- settings: which features are on';
-  await page.route(/mahjong\.html/, async r => { const b = fs.readFileSync(path.join(root, 'mahjong.html'), 'utf8'); ok(b.split(mark).length === 2, 'test hook not found'); await r.fulfill({ contentType: 'text/html', body: b.replace(mark, 'Object.assign(window,{PR,FG,FGT,WALL,counts,pBest,fgStep,fgReset,fgSave,fgBegin,pDeal,pRender,cardNow:()=>card,realRack:()=>hand});' + mark) }); });
+  await page.route(/mahjong\.html/, async r => { const b = fs.readFileSync(path.join(root, 'mahjong.html'), 'utf8'); ok(b.split(mark).length === 2, 'test hook not found'); await r.fulfill({ contentType: 'text/html', body: b.replace(mark, 'Object.assign(window,{PR,FG,FGT,FGNAMES,fgFace,WALL,counts,pBest,fgStep,fgReset,fgSave,fgBegin,pDeal,pRender,cardNow:()=>card,realRack:()=>hand});' + mark) }); });
   await page.reload(); await page.waitForFunction(() => window.FG && cardNow().hands.length > 0);
   // a table with these tiles; anything left out is filled from the rest of the set
   f.table = async o => { await page.evaluate(o => {
@@ -656,10 +656,16 @@ await test('Full game: start, Charleston, then play; the real rack is kept', asy
   await page.screenshot({ path: path.join(out, `fullgame-start-${browserName}.png`) });
   await page.click('#fgdeal'); ok(await page.isVisible('#prack') && await page.isHidden('#pdeal') && !(await page.$('#pstreak')), 'the Charleston did not open');
   // three different names for the game, shown with where each player sits
-  const names = await page.evaluate(() => FG.names.slice()); ok(new Set(names).size === 3 && names.every(n => /^[A-Z][a-z]{1,5}$/.test(n)), 'names: ' + names);
+  const names = await page.evaluate(() => FG.names.slice()); ok(new Set(names).size === 3 && names.every(n => /^[A-Z][a-z]{1,9}$/.test(n)), 'names: ' + names);
   ok((await page.textContent('.pstep')).includes(names[0] + ' is on your right'), 'the pass does not say who gets it');
   // one switch: hidden at first, stays as set from pass to pass, and names tiles you hold
   ok((await page.textContent('#fgchb')) === 'Show hints' && !(await page.$('#fgch p')), 'Charleston hints do not start hidden'); await page.click('#fgchb');
+  // a tap on a hint tile marks that tile on the rack, and a mark on the rack shows on the hint
+  { const hint = page.locator('#fgch .pgot .t'), n = q => page.$$eval(q, l => l.length), label = await hint.first().textContent();
+    await hint.first().click(); ok(await n('#prack .sel') === 1 && await n('#fgch .sel') === 1 && (await page.textContent('#prack .sel')) === label, 'a hint tile did not mark the rack');
+    await page.locator('#prack .sel').click(); ok(await n('#fgch .sel') === 0, 'the hint still shows a mark'); for (let i = 0; i < 3; i++) await hint.nth(i).click();
+    ok(await n('#prack .sel') === 3 && await page.isEnabled('#ppass'), 'three hint tiles did not make a pass'); await page.screenshot({ path: path.join(out, `hint-taps-${browserName}.png`) });
+    for (let i = 0; i < 3; i++) await hint.nth(i).click(); ok(await n('#prack .sel') === 0, 'a second tap did not unmark'); }
   for (let k = 0; k < 3; k++) { ok((await page.textContent('#fgchb')) === 'Hide hints' && /pass these 3/.test(await page.textContent('#fgch')) && /away from/.test(await page.textContent('#fgch')), await page.textContent('#fgch'));
     const tip = await page.$$eval('#fgch .t', l => l.map(x => x.textContent)); ok(tip.length === 3 && !tip.includes('JJoker'), 'hint tiles: ' + tip);
     if (!k) await page.screenshot({ path: path.join(out, `fullgame-charleston-${browserName}.png`) });
@@ -797,7 +803,8 @@ await test('Full game: fits from a small iPhone to an iPad and a Mac, and tiles 
     const m = await page.evaluate(() => { const g = document.querySelector('#fggo').getBoundingClientRect(); return { wide: document.documentElement.scrollWidth > innerWidth, rack: innerWidth < 390 || document.querySelector('.fgrk').getBoundingClientRect().bottom <= g.top, go: g.bottom <= innerHeight && g.right <= innerWidth, out: [...document.querySelectorAll('.fg .t')].filter(t => { const a = t.getBoundingClientRect(), b = t.closest('.fgopp,.fgtab,.fgadv,.fgrk').getBoundingClientRect(); return a.right > b.right + 4; }).length, two: [...document.querySelectorAll('.fgbtn button:not([hidden])')].some(b => b.scrollWidth > b.clientWidth + 1) }; });
     ok(!m.wide && m.go && m.rack && !m.out && !m.two, `${w}x${h}: ${JSON.stringify(m)}`); await page.screenshot({ path: path.join(out, `fullgame-${w}-${browserName}.png`), fullPage: true }); }
   await page.evaluate(() => { ['Walter', 'Dottie', 'Murray'].forEach((n, i) => FG.seats[i + 1].name = n); pRender(); });
-  for (const w of [320, 390, 820]) { await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(60); ok(await page.$$eval('.fgopp strong', l => l.every(x => x.scrollWidth <= x.clientWidth)), 'a name is cut off at ' + w); await page.screenshot({ path: path.join(out, `fullgame-names${w}-${browserName}.png`) }); }
+  ok(await page.evaluate(() => FGNAMES.length === 41 && FGNAMES.every(n => /<svg/.test(fgFace(n))) && new Set(FGNAMES.map(fgFace)).size === 41), 'a name has no face of its own'); ok((await page.$$('.fgopp .face svg')).length === 3, 'faces are missing');
+  for (const w of [320, 375, 390, 820, 1100]) { await page.setViewportSize({ width: w, height: 844 }); await page.waitForTimeout(60); for (const set of [['Maverick', 'Whiplash', 'Ghostrider'], ['Walter', 'Dottie', 'Murray']]) { await page.evaluate(set => { set.forEach((n, i) => FG.seats[i + 1].name = n); pRender(); }, set); const cut = await page.$$eval('.fgopp', l => l.filter(c => { const b = c.getBoundingClientRect(), r = document.createRange(); r.selectNodeContents(c.querySelector('strong span')); return r.getBoundingClientRect().right > b.right - 3; }).length); ok(!cut, set + ': a name is cut off at ' + w); if (set[0] === 'Maverick') await page.screenshot({ path: path.join(out, `fullgame-long${w}-${browserName}.png`) }); } await page.screenshot({ path: path.join(out, `fullgame-names${w}-${browserName}.png`) }); }
   // the call row has the longest set of buttons
   await f.table({ turn: 2, last: 2, seats: [{ tiles: 'F F 5B 5B 5B J 5C 5C 5C 5D 5D 1B 8C' }, { tiles: junk }, {}, {}], disc: 'W N 1D 9B R 5D' }); await f.phase('ask');
   for (const w of [320, 375, 390, 430]) { await page.setViewportSize({ width: w, height: 700 }); await page.waitForTimeout(60); const bad = await page.evaluate(() => document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('.fgbtn button:not([hidden])')].some(b => b.scrollWidth > b.clientWidth + 1 || b.getBoundingClientRect().right > innerWidth)); ok(!bad, `call buttons do not fit at ${w}`); if (w === 320) await page.screenshot({ path: path.join(out, `fullgame-call320-${browserName}.png`) }); }
