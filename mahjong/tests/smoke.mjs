@@ -631,7 +631,7 @@ await test('Game: card page labels, and locking exposed groups rules out hands a
 /* Full game. The page also hands out its private state here, so a test can set up a table and check all four racks. */
 async function fullGame() {
   const f = await fresh(), { page } = f, mark = '/* ---------- settings: which features are on';
-  await page.route(/mahjong\.html/, async r => { const b = fs.readFileSync(path.join(root, 'mahjong.html'), 'utf8'); ok(b.split(mark).length === 2, 'test hook not found'); await r.fulfill({ contentType: 'text/html', body: b.replace(mark, 'Object.assign(window,{PR,FG,FGT,FGNAMES,fgFace,WALL,counts,pBest,fgStep,fgReset,fgSave,fgBegin,pDeal,pRender,cardNow:()=>card,realRack:()=>hand});' + mark) }); });
+  await page.route(/mahjong\.html/, async r => { const b = fs.readFileSync(path.join(root, 'mahjong.html'), 'utf8'); ok(b.split(mark).length === 2, 'test hook not found'); await r.fulfill({ contentType: 'text/html', body: b.replace(mark, 'Object.assign(window,{PR,FG,FGT,FGNAMES,fgFace,WALL,counts,pBest,fgStep,fgReset,fgSave,fgBegin,fgOver,closeHelp,pDeal,pRender,cardNow:()=>card,realRack:()=>hand});' + mark) }); });
   await page.reload(); await page.waitForFunction(() => window.FG && cardNow().hands.length > 0);
   // a table with these tiles; anything left out is filled from the rest of the set
   f.table = async o => { await page.evaluate(o => {
@@ -833,6 +833,40 @@ await test('Full game: fits from a small iPhone to an iPad and a Mac, and tiles 
   await page.locator('#fgrack').scrollIntoViewIfNeeded(); const a = await page.locator('#fgrack .t').first().boundingBox(), z = await page.locator('#fgrack .t').nth(3).boundingBox();
   await page.mouse.move(a.x + 15, a.y + 15); await page.mouse.down(); await page.mouse.move(z.x + 20, z.y + 20, { steps: 6 }); await page.mouse.up();
   ok((await T()).join() === [...b4.slice(1, 4), b4[0], ...b4.slice(4)].join(), 'drag did not move the tile'); ok(!(await page.$('#fgrack .sel, .pghost')), 'drag marked a tile');
+  ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+await test('Full game: faces over the Charleston steps, the timer, and average times at the end', async () => {
+  const f = await fullGame(), { page, ctx } = f; await page.click('#mprac');
+  ok(!(await page.isChecked('#fgtime')), 'the timer does not start off');
+  await page.click('#fgdeal'); const names = await page.evaluate(() => FG.names.slice());
+  ok((await page.$$eval('.psteps li', l => l.map(x => x.querySelector('.nm').textContent + x.querySelector('.pl').textContent + x.querySelectorAll('svg').length).join())) === `${names[0]}Right1,${names[1]}Across1,${names[2]}Left1`, await page.textContent('.psteps'));
+  ok(!(await page.$('.mk')), 'a clock shows with the timer off'); await page.click('#fgquit'); await page.click('#fgquit');
+  await page.check('#fgtime'); await page.click('#fgdeal'); await page.waitForTimeout(1700);
+  ok(/You 0:0[1-3]/.test(await page.textContent('#fgck')) && (await page.$$('.psteps .mk')).length === 3, 'the Charleston clock is not running');
+  for (const w of [320, 390, 1100]) { await page.setViewportSize({ width: w, height: 844 }); const bad = await page.evaluate(() => { const was = FG.names; FG.names = ['Ghostrider', 'Whiplash', 'Maverick']; pRender(); const b = document.documentElement.scrollWidth > innerWidth || [...document.querySelectorAll('.psteps .nm')].some(e => e.scrollWidth > e.clientWidth); FG.names = was; pRender(); return b; }); ok(!bad, 'the faces do not fit at ' + w); await page.screenshot({ path: path.join(out, `timer-charleston${w}-${browserName}.png`) }); }
+  // Help stops the clock
+  const ck = () => page.evaluate(() => FG.ck); await page.click('#helpbtn'); await page.waitForTimeout(300); const c0 = await ck(); await page.waitForTimeout(700); ok(await ck() === c0, 'the clock runs behind Help'); await page.keyboard.press('Escape'); if (await page.isVisible('#helpdlg')) await page.evaluate(() => closeHelp());
+  const pass = async () => { for (let i = 0; i < 3; i++) { const k = await page.$$eval('#prack .t', l => l.findIndex(x => !x.classList.contains('sel') && !/Joker/.test(x.textContent))); await page.locator('#prack .t').nth(k).click(); } await page.click('#ppass'); };
+  await pass(); ok(await page.evaluate(() => FG.tt.p.length === 1 && FG.tt.p[0] > 1200 && FG.ck < 600), 'the first pass was not kept'); await pass(); await pass();
+  ok(!(await page.$('#fgck')), 'the clock runs while you decide'); await page.click('#pstop'); await page.click('#ppass'); await page.waitForSelector('#fgrack');
+  ok(await page.evaluate(() => FG.st === 'play' && FG.tt.p.length === 3), 'the pass times were lost');
+  // a turn
+  await f.table({ turn: 0, seats: [{ tiles: 'F F 5B 5B 5B J 5C 5C 5C 5D 5D 1B E' }, { tiles: junk }, { tiles: '1B 2B 4B 7B 8B 1C 3C 8C 9C 1D 4D N 0' }, { tiles: '1B 7B 9C 1D 2D 7D S W R 3C 2B 8D 6D' }], next: 'W', disc: 'W N' });
+  await page.evaluate(() => { FG.tt = { p: [20000, 30000, 19000], t: [9000] }; FG.ck = 0; Object.assign(FGT, { draw: 60, throw: 850, claim: 60 }); }); await f.phase('throw'); await page.waitForTimeout(1700);
+  ok(await page.isVisible('#fgck') && /You 0:0[1-3]/.test(await page.textContent('#fgck')), 'your clock is not running'); await f.pick('East'); await page.click('#fggo');
+  ok(await page.isHidden('#fgck') && await page.evaluate(() => FG.tt.t.length === 2 && FG.tt.t[1] > 1000 && FG.tt.t[1] < 9000), 'your throw was not kept: ' + await page.evaluate(() => JSON.stringify(FG.tt)));
+  await page.waitForFunction(() => FG.seats[1].ms > 0, null, { timeout: 8000 }); ok(await page.evaluate(() => FG.seats[1].ms > 600 && FG.seats[1].ms < 2500), 'a computer player took ' + await page.evaluate(() => FG.seats[1].ms));
+  ok(/0:0[12]/.test(await page.textContent('.fgopps .fgopp:nth-child(3) .mk')), await page.textContent('.fgopps'));
+  // averages at the end: yours only
+  await f.table({ turn: 0, seats: [{ exp: ['5D 5D 5D J'], tiles: 'F F 5B 5B 5B 5C 5C 5C 1B' }, { exp: ['7D 7D 7D', '2B 2B 2B J', '9C 9C 9C 9C'] }, {}, { exp: ['4C 4C 4C J'] }], next: '3D', disc: 'W N 1D 9B R 9D 2D S 1C N 6B G 3D 1D W 8B E 2D 8C 6D 9B S 0 8B 1C 3B 3C 6C 7C 0 G' }); await f.phase('throw'); if (await page.textContent('#fghint') === 'Show hints') await page.click('#fghint');
+  await page.evaluate(() => { ['Whiplash', 'Bubba', 'Ghostrider'].forEach((n, i) => { FG.seats[i + 1].name = n; FG.seats[i + 1].ms = 850; }); pRender(); });
+  for (const [w, h] of [[320, 568], [375, 667], [390, 844], [700, 900], [820, 1180], [1000, 800], [1280, 800]]) { await page.setViewportSize({ width: w, height: h }); await page.waitForTimeout(80);
+    const m = await page.evaluate(() => { const g = document.querySelector('#fggo').getBoundingClientRect(), hit = (a, b) => a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1, box = e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect(); };
+      return { wide: document.documentElement.scrollWidth > innerWidth, go: g.bottom <= innerHeight, over: [...document.querySelectorAll('.fgopp')].some(c => hit(c.querySelector('.mk').getBoundingClientRect(), box(c.querySelector('strong span'))) || c.querySelector('.mk').getBoundingClientRect().right > c.getBoundingClientRect().right), mine: hit(document.querySelector('#fgck').getBoundingClientRect(), box(document.querySelector('#fgsay .l p'))) }; });
+    await page.screenshot({ path: path.join(out, `timer-${w}-${browserName}.png`) }); ok(!m.wide && m.go && !m.over && !m.mine, `${w}x${h}: ${JSON.stringify(m)}`); }
+  await page.evaluate(() => { FG.tt = { p: [20000, 30000, 19000], t: [9000, 15000, 18000] }; fgOver(null); }); const end = await page.textContent('.fgavg');
+  ok(/14 seconds.*3 throws/.test(end) && /23 seconds.*3 passes/.test(end), end); await page.evaluate(() => { FG.tt.t = [70000]; pRender(); }); ok(/1:10.*1 throw$/.test(await page.textContent('.fgavg div')), await page.textContent('.fgavg div'));
+  ok(await page.isChecked('#fgtime'), 'the switch is not on the end screen'); await page.uncheck('#fgtime'); await page.click('#fgagain'); ok(!(await page.$('.mk')) && await page.evaluate(() => !FG.tt), 'the timer did not turn off');
   ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 await test('no page errors', async () => { ok(!page.errors.length, page.errors.join(' | ')); });
