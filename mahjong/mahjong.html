@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-1440">
+<meta name="app-build" content="20261231-1500">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -211,7 +211,9 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 .face{display:inline-block;width:34px;height:34px;flex:none;vertical-align:middle;margin-right:7px}.face svg{display:block;width:100%;height:100%;border-radius:50%;box-shadow:0 0 0 1.5px #0002}
 .fgopp .face{float:left;margin:1px 6px 3px 0}.fgopp strong{display:block;line-height:1.15}.fgopp strong em{display:block;line-height:1.1}.fgopp strong+small{clear:both}
 .fgres h2 .face{float:left;width:52px;height:52px;margin:-7px 12px 0 0}.pstep p .face{float:left;margin:3px 9px 0 0}.pstep p:has(.face)::after{content:'';display:block;clear:both}
-@media(max-width:389px){.fgopp .face{width:30px;height:30px;margin-right:5px}.fgopp strong{font-size:15px}}@media(max-width:369px){.fgopp .face{float:none;display:block;margin-bottom:4px}}
+@media(max-width:389px){.fgopp .face{width:30px;height:30px;margin-right:5px}.fgopp strong{font-size:15px}}/* a long name takes the whole line on a phone, with the face and place under it */
+@media(max-width:699px){.fgopp.long{display:grid;grid-template-columns:auto 1fr;align-content:start;align-items:center}.fgopp.long>*{grid-column:1/-1;order:3}.fgopp.long strong{display:contents}.fgopp.long strong span{grid-column:1/-1;line-height:1.2;min-width:0;overflow-wrap:anywhere}.fgopps:has(.long)+.fgtab .fgdisc{min-height:84px}.fgopp.long .face{grid-column:1;order:1;margin-top:3px}.fgopp.long em{order:2}}
+@media(max-width:369px){.fgopp.long strong{font-size:14px}.fgopp .face{float:none;display:block;margin-bottom:4px}}
 @media(min-width:700px){.fgopp .face{width:58px;height:58px;margin:0 12px 4px 0}.fgopp strong{display:block!important}.fgopp strong+small{display:block!important;clear:none}}
 </style>
 <section class="wrap practice-sec prac-only" id="practice"></section>
@@ -1502,15 +1504,17 @@ function pResult(el,stats){const r=PR.res,names=l=>{const u=[...new Set(l.map(x=
    Seats go in turn order: 0 is you, then 1 right, 2 across, 3 left. Rules ask seats[i].cpu, never "is it seat 0", so a seat could be a person later.
    ph is what happens next: 'draw', 'throw', 'claim' (does anyone want the tile just thrown?) or 'ask' (waiting for you to say if you want it). */
 const FG={st:'start'},FGT={draw:450,throw:850,claim:750,swap:1300,call:1500};   // milliseconds before each kind of move, so you can follow the game
-// where each seat sits, and the names computer players are given: three different ones for each new game, short enough for a phone
-const FGN=['You','Right','Across','Left'],FGNAMES='Rosie Walter Mabel Gus Pearl Hank Dottie Frank Ruby Otto Hazel Leo Ida Max Betty Sal Olive Ned Nora Ray Edith Sam Vera Archie Stella Gene Flo Murray Trudy Abe'.split(' ');
+// where each seat sits, and the names computer players are given: three different ones for each new game. A new name needs a face in FGFACE. Longer than 7 letters gets the long layout on a phone; 10 is the most that fits
+const FGN=['You','Right','Across','Left'],FGNAMES='Rosie Walter Mabel Gus Pearl Hank Dottie Frank Ruby Otto Hazel Leo Ida Max Betty Sal Olive Ned Nora Ray Edith Sam Vera Archie Stella Gene Flo Murray Trudy Abe Goose Maverick Ghostrider Whiplash Bubba Lance Merlin Kurt Nancy Chris Lisa'.split(' ');
 /* a face for each name, always the same one, drawn here so it needs no pictures. name: [background, skin, hair, hair style, top, extras]
    extras: g glasses, m mustache, b beard, e earrings, c cheeks, f freckles, w bow */
 const FGFACE={Rosie:['#f7c6c9','#f7cdae','#b4472e','long','#d2476a','cf'],Walter:['#cfe3d2','#f3c8a5','#e4e2dd','bald','#3f6b52','gm'],Mabel:['#fbe0b0','#8f5a3c','#33241f','curly','#e08a2e','ge'],Gus:['#bcd9f2','#a86d4a','#d9d9d6','short','#2f5d8a','gm'],Pearl:['#d9cdf0','#ebc094','#2b2430','bun','#6b4fa3','ce'],Hank:['#e6d5bd','#efb98f','#8a5a34','cap','#7a3b2a','b'],
   Dottie:['#c9ecec','#fad6bd','#f1efe9','curly','#2d8f92','gc'],Frank:['#d5d9e3','#e9b388','#4a4644','side','#414b66','m'],Ruby:['#ffd0b8','#855238','#231a18','puff','#c22f3f','e'],Otto:['#d3e6b8','#f7cfb0','#d79a3a','short','#5a7d2b','b'],Hazel:['#f0d9c4','#d9a273','#6d4528','bob','#8c5a36','f'],Leo:['#ffe19a','#c98a5e','#2e211c','curly','#c9711e',''],
   Ida:['#dfe3f7','#f8d5bd','#cfcdca','bun','#4f5fa8','g'],Max:['#c4e2f7','#f4c39c','#e0b04a','side','#1f74b0','f'],Betty:['#ffd3e4','#f9d0b3','#e8c25a','bob','#d8508a','wc'],Sal:['#d7ead9','#d59e70','#2a2523','short','#2f7a4d','m'],Olive:['#e0e6b4','#b97c54','#3a2a22','long','#7a8a2c','e'],Ned:['#f6d6c0','#f8d0b0','#c4622d','side','#a8562a','gf'],
   Nora:['#cfd8f5','#9a6242','#1f1a1c','bob','#3d55a5','ce'],Ray:['#c8e6df','#8f5d40','#c9c6c1','side','#267a68','c'],Edith:['#ead7ef','#f6cfb4','#bdb7c6','curly','#83529a','ge'],Sam:['#fbdcc0','#e6ac7c','#5b3a26','cap','#d06a2c',''],Vera:['#f2ccd0','#e2ad84','#7b2f3a','bun','#a83248','g'],Archie:['#d2e4c6','#f9d3b8','#e6e3dc','side','#4d7a3a','gb'],
-  Stella:['#cde0ff','#f3c6a2','#2c2a33','long','#3566c0','wc'],Gene:['#e3dccf','#b87a52','#8d8a88','short','#6c5b45','g'],Flo:['#ffe3a8','#8a573b','#4a2f26','puff','#d99a1c','wc'],Murray:['#d0dfe6','#f1c19a','#9a9794','bald','#3b6478','gb'],Trudy:['#d8f0c9','#fad3b9','#d98a3d','bob','#4f9a3a','gf'],Abe:['#dcd3e8','#dba578','#3b322f','short','#5c4a80','b']};
+  Stella:['#cde0ff','#f3c6a2','#2c2a33','long','#3566c0','wc'],Gene:['#e3dccf','#b87a52','#8d8a88','short','#6c5b45','g'],Flo:['#ffe3a8','#8a573b','#4a2f26','puff','#d99a1c','wc'],Murray:['#d0dfe6','#f1c19a','#9a9794','bald','#3b6478','gb'],Trudy:['#d8f0c9','#fad3b9','#d98a3d','bob','#4f9a3a','gf'],Abe:['#dcd3e8','#dba578','#3b322f','short','#5c4a80','b'],
+  Goose:['#fff0b8','#f6cba8','#d8b25a','curly','#4b8a8f','f'],Maverick:['#d6e8d0','#c68a5f','#6a4a30','cap','#3e6e4a','m'],Ghostrider:['#d8d4ee','#f2c9a8','#d5d3da','puff','#5a4a9a','g'],Whiplash:['#ffd9c2','#e0a378','#8a2f24','side','#c2452d','b'],Bubba:['#d3e9f5','#9c6646','#2b221d','bald','#2f77a0','m'],Lance:['#f3dcc8','#f0c096','#a5682f','short','#b0562a','f'],
+  Merlin:['#cfd6f7','#f5cdae','#eceaf0','long','#3f4fae','b'],Kurt:['#cdeadf','#f2c5a0','#8c8782','side','#25786a','g'],Nancy:['#ffdcea','#f3c4a0','#7a4a2c','bob','#b8447c','g'],Chris:['#e8ebc6','#bd8258','#3a2b22','curly','#6f7d2a','g'],Lisa:['#fde2c0','#e8b88f','#4a3024','bun','#cf7a26','ew']};
 const FGHAIR={   // [behind the head, in front of it]
   long:['<path d="M20 58C14 20 40 12 52 14C80 14 88 36 80 62C84 80 74 84 70 80H30C24 84 14 78 20 58Z"/>','<path d="M25 48C28 26 46 26 58 27C70 28 75 38 75 48C64 44 58 38 55 33C48 42 36 46 25 48Z"/>'],
   bun:['<circle cx="50" cy="15" r="12"/><circle cx="50" cy="48" r="30"/>','<path d="M25 51C24 17 76 17 75 51C64 38 36 38 25 51Z"/>'],
@@ -1680,7 +1684,7 @@ const fgPut=(id,h)=>{const e=$(id);if(e._h!==h){e._h=h;e.innerHTML=h}};
 const fgExp=x=>x.length?`<div class="fgx">${x.map(g=>`<span>${g.map(t=>tile(t)).join('')}</span>`).join('')}</div>`:'';
 function fgDraw(){if(FG.st!=='play'||!$('fgopps'))return;const me=FG.seats[0],ask=FG.ph==='ask',mine=fgMine(),n=FG.disc.length;
   // left, across, right: where they'd sit around the table
-  fgPut('fgopps',[3,2,1].map(i=>{const s=FG.seats[i],act=FG.ph==='claim'||ask?FG.last.from===i:FG.turn===i;return`<div class="fgopp ${act?'act':''}">${fgFace(s.name)}<strong>${s.name} <em>${FGN[i]}</em></strong><small>${pl(s.tiles.length,'tile')} hidden</small>${fgExp(s.exp)||'<small>Nothing face up</small>'}</div>`}).join(''));
+  fgPut('fgopps',[3,2,1].map(i=>{const s=FG.seats[i],act=FG.ph==='claim'||ask?FG.last.from===i:FG.turn===i;return`<div class="fgopp ${act?'act':''} ${s.name.length>7?'long':''}">${fgFace(s.name)}<strong><span>${s.name}</span> <em>${FGN[i]}</em></strong><small>${pl(s.tiles.length,'tile')} hidden</small>${fgExp(s.exp)||'<small>Nothing face up</small>'}</div>`}).join(''));
   fgPut('fgtab',`<div class="h"><span>Thrown tiles: ${n}</span><span>${FG.wall.length} left in the wall</span></div><div class="fgdisc ${n>30?'many':''}">${FG.disc.map((t,i)=>tile(t,i===n-1&&(FG.ph==='claim'||ask)?'last':'')).join('')}</div>`);
   const won=mine&&fgWon(0),hint=fgTips()&&(ask||mine)&&!won,from=ask&&FG.seats[FG.last.from].name;
   fgPut('fgsay',`<div class="l">${FG.sayT?tile(FG.sayT):''}<p>${ask?(FG.ask.mj?`<b>${from} threw ${aThe(FG.last.t)}. That's Mahjong!</b> Take it to win.`:`<b>${from} threw ${aThe(FG.last.t)}. Want it?</b> The game waits for you. Tiles you call go face up.`):won?`<b>That's Mahjong!</b> You finished ${fgHand(won)}.`:hint?FG.say.replace(' Tap the tile you want to throw.',''):FG.say}</p></div>${hint?`<p class="hint" id="fghtx">${fgHint()}</p>`:''}`);
