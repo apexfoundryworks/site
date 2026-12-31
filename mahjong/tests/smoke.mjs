@@ -501,7 +501,7 @@ await test('Practice: both Charlestons and the courtesy pass, or stopping after 
     const got = await page.$$eval('.pround h4', l => l.map(x => x.firstChild.textContent.trim())); ok(got.join() === names.join(), 'passes listed: ' + got);
     ok(JSON.parse(await page.evaluate(() => localStorage.getItem('mj.practice'))).hits >= good, 'passes not counted');
   };
-  await page.click('#mprac'); await page.click('[data-kind="full"]');
+  await page.click('#mprac'); await page.click('[data-kind="full"]'); ok(!(await page.$('#fgch')), 'Charleston practice gives hints');
   // round 1: both Charlestons, then a courtesy pass of 2
   let start = await whole(); await round([0, 1, 2], 'First Charleston', start);
   await page.locator('#prack .t').first().click(); ok(!(await page.$('#prack .sel')), 'can mark tiles before choosing to go on');
@@ -655,8 +655,18 @@ await test('Full game: start, Charleston, then play; the real rack is kept', asy
   await page.click('#mprac'); ok((await page.getAttribute('[data-kind="game"]', 'aria-pressed')) === 'true' && await page.isHidden('#prack'), 'Full game is not the first choice');
   await page.screenshot({ path: path.join(out, `fullgame-start-${browserName}.png`) });
   await page.click('#fgdeal'); ok(await page.isVisible('#prack') && await page.isHidden('#pdeal') && !(await page.$('#pstreak')), 'the Charleston did not open');
-  for (let k = 0; k < 3; k++) { const plain = await page.$$eval('#prack .t', l => l.map((x, i) => [x.textContent, i]).filter(x => !/Joker/.test(x[0])).slice(0, 3).map(x => x[1])); for (const i of plain) await page.locator('#prack .t').nth(i).click(); await page.click('#ppass'); }
-  await page.click('#pstop'); const mine = await page.$$eval('#prack .t', l => l.map(x => x.textContent)); await page.click('#ppass');
+  // Hint is there but quiet until tapped, names tiles you hold, and goes quiet again for the next pass
+  for (let k = 0; k < 3; k++) { ok(!(await page.$('#fgch p')), 'a Charleston hint shows by itself'); await page.click('#fgchb');
+    ok(/pass these 3/.test(await page.textContent('#fgch')) && /away from/.test(await page.textContent('#fgch')), await page.textContent('#fgch'));
+    const tip = await page.$$eval('#fgch .t', l => l.map(x => x.textContent)), want = await page.evaluate(() => pBest(PR.tiles.map(x => x.t)).length); ok(tip.length === 3 && want === 3 && !tip.includes('JJoker'), 'hint tiles: ' + tip);
+    if (!k) await page.screenshot({ path: path.join(out, `fullgame-charleston-${browserName}.png`) });
+    for (const t of tip) { const i = await page.$$eval('#prack .t', (l, t) => l.findIndex(x => !x.classList.contains('sel') && x.textContent === t), t); ok(i >= 0, 'the hint names a tile you do not have: ' + t); await page.locator('#prack .t').nth(i).click(); }
+    ok((await page.$$('#fgch .t')).length === 3, 'marking tiles closed the hint'); await page.click('#ppass'); }
+  await page.click('#fgchb'); ok(/keep passing|stop here/.test(await page.textContent('#fgch')), await page.textContent('#fgch'));
+  await page.click('#pstop'); await page.evaluate(() => { PR.offer = 2; pRender(); }); await page.click('#fgchb'); ok(/pass this tile|pass these 2|no courtesy pass/.test(await page.textContent('#fgch')) && (await page.$$('#fgch .t')).length <= 2, await page.textContent('#fgch'));
+  await page.click('#fgchb'); ok(!(await page.$('#fgch p')), 'the hint did not hide');
+  await page.evaluate(() => { FG.tips = true; pRender(); }); ok(await page.$('#fgch p') && !(await page.$('#fgchb')), 'tips on: no hint by itself'); await page.evaluate(() => { FG.tips = false; pRender(); });
+ const mine = await page.$$eval('#prack .t', l => l.map(x => x.textContent)); await page.click('#ppass');
   await page.waitForSelector('#fgrack'); ok((await page.$$eval('#fgrack .t', l => l.map(x => x.textContent))).slice(0, 13).join() === mine.join(), 'the tiles changed between the Charleston and the game');
   ok(await f.whole(), 'the four racks and the wall are not one full set');
   ok(await page.isHidden('#prack') && (await page.$$('.fgopp')).length === 3, 'the table did not open');

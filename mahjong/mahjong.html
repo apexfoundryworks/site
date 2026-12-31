@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-0900">
+<meta name="app-build" content="20261231-1000">
 <meta name="theme-color" content="#0f5a3c">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -174,6 +174,7 @@ body.fgame .dock,body.fgplay .hwrap{display:none!important}body.fgchar #pdeal{di
 body.fgplay .playsw{margin-top:0}body.fgplay header{padding-block:max(6px,env(safe-area-inset-top)) 6px}body.fgplay .playsw button{min-height:36px}
 body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-select:none}
 .fgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-weight:800;font-size:17px}.fgend{min-height:40px;font-size:15px}
+#fgch{margin-top:10px}#fgch p{margin:8px 0 0;font-size:15.5px;line-height:1.35}#fgch p b{font-size:17px}#fgchb{min-width:84px;font-weight:800}#fgchb[aria-pressed=true]{border-color:#274b86;background:light-dark(#edf2fb,#22345a)}
 .fgstart ol{margin:4px 0 0;padding-left:21px;color:var(--mut);font-size:15px;line-height:1.4}.fgstart li{margin:5px 0}.pstep.fgtip{display:flex;align-items:center;gap:12px;cursor:pointer}.fgtip>span{flex:1;display:block}.fgtip b{display:block;font-size:17px;line-height:1.25;margin-bottom:3px}.fgtip small{color:var(--mut);font-size:15px;line-height:1.35;display:block}.fgtip input{width:26px;height:26px;flex:none;accent-color:#274b86}
 .fgbig{width:100%;min-height:50px;font-weight:800;background:#274b86;border-color:#274b86;color:#fff}
 .fg{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
@@ -1377,7 +1378,7 @@ function pPass(){const court=PR.at==='court',mine=PR.tiles.filter(x=>PR.sel.has(
   PR.opp[to].push(...mine);p.got=sortT2(got);p.name=court?'Courtesy pass':`${PR.passes.length+1}. ${name}`;PR.passes.push(p);
   PR.tiles=PR.tiles.filter(x=>!PR.sel.has(x.id));PR.got=got.map(()=>PR.nid++);got.forEach((t,i)=>PR.tiles.push({id:PR.got[i],t}));
   pGo(court?'done':PR.at===2?'ask':PR.at===5?'court':PR.at+1)}
-function pGo(at){PR.at=at;PR.sel.clear();if(at==='done'&&PR.kind==='game'){fgBegin();return}
+function pGo(at){PR.at=at;PR.sel.clear();FG.hint=false;if(at==='done'&&PR.kind==='game'){fgBegin();return}
   // the player across trades only tiles their own best hand can spare, 3 at most
   if(at==='court'){const c=counts(PR.opp[1]),top=pTop(pRank(c)),ts=charleston(top,c),h=top[0].h,m=minMiss(h,c);PR.offer=0;for(const t of ts){c[t]--;if(minMiss(h,c)>m)break;PR.offer++}}
   pRender();$('pstage').focus({preventScroll:true});pShow($('pstage').closest('.pstep'))}
@@ -1403,14 +1404,14 @@ function pRender(){const game=PR.kind==='game',chr=game&&FG.st==='char',b=docume
     const btn=num||at==='court'?'<button type="button" id="ppass"></button>':at==='ask'?'<div class="pask"><button type="button" id="pmore">Keep passing</button><button type="button" id="pstop">Stop here</button></div>':'';
     el.innerHTML=stats+`<div class="pstep">${steps}<h3 id="pstage" tabindex="-1">${head}</h3>
       ${last&&PR.got.length?`<div class="pgot"><span class="lab">You received</span>${last.got.map(t=>tile(t)).join('')}</div>`:''}
-      <p>${text}</p><p id="pmsg" role="status"></p>${btn}</div>
+      <p>${text}</p><p id="pmsg" role="status"></p>${chr?'<div id="fgch"></div>':''}${btn}</div>
       <div class="pstep"><h3>${done?'Choose your hand':'Hand you\'re aiming for'}</h3>${done?'':'<p>Optional for now. You can change it after each pass.</p>'}${choose}</div>${done?'<button type="button" id="pcheck"></button>':''}`;
     if($('ppass'))$('ppass').onclick=pPass;if($('pmore')){$('pmore').onclick=()=>pGo(3);$('pstop').onclick=()=>pGo('court')}}
   else el.innerHTML=stats+`<div class="pstep"><h3>1. Arrange your tiles</h3><p>Drag tiles on the rack to group them toward the hand with the most potential.</p></div>
     <div class="pstep"><h3>2. Choose that hand</h3>${choose}</div>
     <div class="pstep"><h3>3. Pick 3 to pass</h3><p>Tap 3 tiles on the rack. Tap again to take one back.</p><p id="pmsg" role="status"></p></div>
     <button type="button" id="pcheck"></button>`;
-  if(chr)fgQuit($('fgquit'));
+  if(chr){fgQuit($('fgquit'));fgCharHint()}
   if(PR.pick)$('prepick').onclick=()=>{PR.pick=null;pRender()};
   else{const go=p=>{PR.page=p;pRender();$('ptab'+p).focus({preventScroll:true})},tb=el.querySelector('.ptabs');
     if(tb){tb.onclick=e=>{const b=e.target.closest('[data-p]');if(b)go(+b.dataset.p)};
@@ -1560,6 +1561,17 @@ function fgHint(){
     return b?`<b>Hint: take it as ${b.g.length}.</b> You'd be ${b.top.s.miss} away from ${fgHand(b.top)}.`:fgWant(0,t,undefined,true)?'<b>Hint: no thanks.</b> It helps, but it\'s early. Calling now would rule out too many other hands.':'<b>Hint: no thanks.</b> Calling it wouldn\'t get you closer to a hand.'}
   const o=fgOut(0);if(!o.top)return`<b>Hint: throw ${aThe(o.t)}.</b> None of the hands on your card can be made with these tiles any more, so just throw tiles others won't want.`;
   return`<b>Hint: throw ${aThe(o.t)}.</b> You're ${o.top.s.miss} away from ${fgHand(o.top)}. ${o.used?'Losing this tile hurts your top hands least.':'Your top hands don\'t need this tile.'}`}
+/* Hint in the Charleston: the same picks the app compares you with in Charleston practice. Off until tapped, or always there with tips on */
+function fgCharTip(){const c=counts(PR.tiles.map(x=>x.t)),top=pTop(pRank(c));if(!top.length)return{h:'No hands to work from.',ts:[]};
+  const h=top[0].h,m=minMiss(h,c),away=`You're ${m} away from ${fgHand(top[0])}.`,ts=charleston(top,c),spare=[],left={...c};
+  // spare: the picks the closest hand can do without
+  for(const t of ts){left[t]--;if(minMiss(h,left)>m)break;spare.push(t)}
+  if(PR.at==='ask')return spare.length===3?{h:`<b>Hint: keep passing.</b> ${away} It doesn't need these 3 tiles.`,ts:sortT2(spare)}:{h:`<b>Hint: stop here.</b> ${away} You don't have 3 tiles it can spare.`,ts:[]};
+  if(PR.at==='court'){const n=spare.slice(0,PR.offer);return n.length?{h:`<b>Hint: pass ${n.length===1?'this tile':'these '+n.length}.</b> ${away} It doesn't need ${n.length===1?'it':'them'}.`,ts:sortT2(n)}:{h:`<b>Hint: ${PR.offer?'no courtesy pass':'just continue'}.</b> ${PR.offer?away+' It needs the tiles you have.':"The player across doesn't want to trade."}`,ts:[]}}
+  return{h:`<b>Hint: pass these 3.</b> ${away} ${spare.length===3?"It doesn't need them.":'Losing them hurts your top hands least.'}`,ts:sortT2(ts)}}
+function fgCharHint(){const on=FG.hint||FG.tips,x=on?fgCharTip():null;
+  $('fgch').innerHTML=(FG.tips?'':`<button type="button" id="fgchb" aria-pressed="${!!on}">Hint</button>`)+`<div role="status">${x?`<p>${x.h}</p>${x.ts.length?`<div class="pgot">${x.ts.map(t=>tile(t)).join('')}</div>`:''}`:''}</div>`;
+  if($('fgchb'))$('fgchb').onclick=()=>{FG.hint=!FG.hint;fgCharHint();$('fgchb').focus({preventScroll:true})}}
 const fgHand=r=>esc(hname(r.h))+(r.h.page!=null?` on page ${r.h.page}`:'');
 
 /* --- the screens --- */
@@ -1569,7 +1581,7 @@ function fgStart(){const s=fgStats();
     ${s.n?`<div class="pstep"><h3>Your games</h3><p>${pl(s.n,'game')} played, ${s.w} won.</p></div>`:''}
     ${card.hands.length?'<button type="button" class="fgbig" id="fgdeal">Deal the tiles</button>':'<p class="none">Your card has to be loaded and unlocked before you can play.</p>'}</div>`;
   $('fgtips').onchange=()=>store.set('mj.fgtips',$('fgtips').checked?'1':'0');
-  if($('fgdeal'))$('fgdeal').onclick=()=>{FG.st='char';FG.tips=$('fgtips').checked;PR.full=true;pDeal();scrollTo(0,0)}}
+  if($('fgdeal'))$('fgdeal').onclick=()=>{FG.st='char';FG.hint=false;FG.tips=$('fgtips').checked;PR.full=true;pDeal();scrollTo(0,0)}}
 // End game asks once more before it ends
 function fgQuit(b){let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent='Tap again to end this game';setTimeout(()=>{arm=0;if(b.isConnected)b.textContent='End game'},4000);return}fgReset();PR.tiles=[];PR.passes=[];PR.got=[];pRender();scrollTo(0,0)}}
 function fgPlay(){

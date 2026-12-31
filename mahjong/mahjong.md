@@ -71,7 +71,7 @@ You against three computer players, from the Charleston to Mahjong, with the han
 - **Calling**: the game stops and waits when you could use a thrown tile, and offers only groups that fit a hand on your card. If you have only jokers to go with it, it asks just when calling would bring you closer. Concealed hands can take a thrown tile only to win.
 - **Mahjong** comes before any other call. If two players want a tile, the one whose turn is sooner gets it. Thrown jokers can't be called.
 - **Joker swap**: on your turn, a button appears when you hold the real tile for a joker that is face up. Computer players swap too.
-- **Hint** gives MJ Finder's advice for this turn. **Show tips as I play** on the start screen shows it every turn.
+- **Hint** gives MJ Finder's advice for this turn. It's in the Charleston too: which tiles to pass, whether to keep passing or stop, and what to give in the courtesy pass. **Show tips as I play** on the start screen shows it every turn.
 - The game ends when someone finishes a hand or the wall runs out. You see the winning hand, how close you were, and everyone's tiles if you like. Wins go in the game log, marked *against the computer*.
 - Computer players see only what a person in their seat would: their own tiles, the face-up tiles and the thrown tiles. They choose with the same ranking the app uses for you.
 - Leaving Practice pauses the game. A reload comes back to the same turn (but a reload during the Charleston starts over). **End game** asks once more first.
