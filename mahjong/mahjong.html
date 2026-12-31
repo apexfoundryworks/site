@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-1340">
+<meta name="app-build" content="20261231-1400">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -132,7 +132,7 @@ body:not(.practice) .prac-only,body.practice .picker,body.practice .res,body.pra
 body.practice{--felt:light-dark(#274b86,#254273);--bg:light-dark(#e6ecf7,#1c2638);--card:light-dark(#fff,#29364d);--line:light-dark(#c9d3e6,#455777)}
 body.practice header p{color:#cfdcf3}body.practice .dock button:not(.grip),body.practice .sizebtn{background:#3d66a8;border-color:#5a82c2}
 #prack .t{touch-action:none;cursor:grab}#prack.done .t{touch-action:auto;cursor:default}#prack .t.held{opacity:.3}
-#prack .t.sel{outline:3px solid #ffd34d;outline-offset:1px;transform:translateY(-3px)}#prack .t.sel::after{content:"✓";position:absolute;top:-8px;right:-4px;background:#ffd34d;color:#3c230a;font-size:12px;font-weight:800;width:18px;height:18px;border-radius:9px;display:grid;place-items:center}
+#prack .t.sel,#fgch .t.sel{outline:3px solid #ffd34d;outline-offset:1px;transform:translateY(-3px)}#prack .t.sel::after,#fgch .t.sel::after{content:"✓";position:absolute;top:-8px;right:-4px;background:#ffd34d;color:#3c230a;font-size:12px;font-weight:800;width:18px;height:18px;border-radius:9px;display:grid;place-items:center}
 .pghost{position:fixed!important;left:0;top:0;z-index:60;pointer-events:none;margin:0;box-shadow:0 10px 18px #0007}
 .practice-sec{padding-block:16px 24px}.pstats{display:flex;flex-wrap:wrap;gap:4px 18px;margin:0 0 14px;font-size:15px}.pstats b{font-size:20px}
 .pstep{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:12px}.pstep h3{margin:0 0 4px;font-size:17px;line-height:1.25}.pstep>p{margin:0;font-size:15px;color:var(--mut)}
@@ -184,7 +184,7 @@ body.fgame .dock,body.fgplay .hwrap{display:none!important}body.fgchar #pdeal{di
 body.fgplay .playsw{margin-top:0}body.fgplay header{padding-block:max(6px,env(safe-area-inset-top)) 6px}body.fgplay .playsw button{min-height:36px}
 body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-select:none}
 .fgbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;font-weight:800;font-size:17px}.fgend{min-height:40px;font-size:15px}
-#fgch{margin-top:10px}#fgch p{margin:8px 0 0;font-size:15.5px;line-height:1.35}#fgch p b{font-size:17px}#fgchb{font-weight:800}
+#fgch{margin-top:10px}#fgch p{margin:8px 0 0;font-size:15.5px;line-height:1.35}#fgch p b{font-size:17px}#fgch p.htap{font-size:14px;color:var(--mut)}#fgch [data-i]{width:44px;cursor:pointer}#fgch [data-i] b{font-size:21px}#fgch [data-i] i{font-size:10px}#fgch .pgot{gap:9px;margin-top:11px}#fgchb{font-weight:800}
 .fgstart ol{margin:4px 0 0;padding-left:21px;color:var(--mut);font-size:15px;line-height:1.4}.fgstart li{margin:5px 0}.pstep.fgtip{display:flex;align-items:center;gap:12px;cursor:pointer}.fgtip>span{flex:1;display:block}.fgtip b{display:block;font-size:17px;line-height:1.25;margin-bottom:3px}.fgtip small{color:var(--mut);font-size:15px;line-height:1.35;display:block}.fgtip input{width:26px;height:26px;flex:none;accent-color:#274b86}
 .fglv .pkind{margin:8px 0}.fgfoot span{color:var(--mut);font-size:15px;margin-right:12px}.fgbig{width:100%;min-height:50px;font-weight:800;background:#274b86;border-color:#274b86;color:#fff}
 .fg{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
@@ -1359,7 +1359,7 @@ $('psort').onclick=()=>{PR.tiles.sort((a,b)=>ORDER.indexOf(a.t)-ORDER.indexOf(b.
 function pRack(focus){const done=!!PR.res;$('prack').classList.toggle('done',done);$('psort').disabled=done;
   $('prack').innerHTML=PR.tiles.map((x,i)=>{const on=PR.sel.has(x.id);const nw=PR.got.includes(x.id);return tile(x.t,(on?'sel ':'')+(nw?'new':''),`role="button" tabindex="0" data-id="${x.id}" aria-pressed="${on}" ${done?'aria-disabled="true"':''} aria-label="${tname(x.t)}, place ${i+1} of 13${nw?', just received':''}${on?', marked to pass':''}"`)}).join('');
   $('pcount').textContent=pMax()?`${PR.sel.size} / ${pMax()} to pass`:PR.at==='done'?'Charleston done':'';
-  if(focus!=null){const el=$('prack').querySelector(`[data-id="${focus}"]`);if(el)el.focus()}}
+  fgHintSync();if(focus!=null){const el=$('prack').querySelector(`[data-id="${focus}"]`);if(el)el.focus()}}
 function pMark(id,focus){if(PR.res)return;const x=PR.tiles.find(y=>y.id===id);let msg='';
   const max=pMax();if(!max)msg=PR.at==='ask'?'Choose Keep passing or Stop here first.':PR.at==='court'?pAcross()+' doesn\'t want to trade.':'The Charleston is done. Choose your hand.';else if(PR.sel.has(id))PR.sel.delete(id);else if(x.t==='J')msg="Jokers can't be passed in the Charleston.";else if(PR.sel.size>=max)msg=(max<3?`${pAcross()} will trade ${max} at most.`:'You already have 3.')+' Tap one of them to take it back first.';else PR.sel.add(id);
   pRack(focus?id:null);pReady(msg)}
@@ -1607,8 +1607,17 @@ function fgCharTip(){const c=counts(PR.tiles.map(x=>x.t)),top=pTop(pRank(c));if(
   if(PR.at==='ask')return spare.length===3?{h:`<b>Hint: keep passing.</b> ${away} It doesn't need these 3 tiles.`,ts:sortT2(spare)}:{h:`<b>Hint: stop here.</b> ${away} You don't have 3 tiles it can spare.`,ts:[]};
   if(PR.at==='court'){const n=spare.slice(0,PR.offer);return n.length?{h:`<b>Hint: pass ${n.length===1?'this tile':'these '+n.length}.</b> ${away} It doesn't need ${n.length===1?'it':'them'}.`,ts:sortT2(n)}:{h:`<b>Hint: ${PR.offer?'no courtesy pass':'just continue'}.</b> ${PR.offer?away+' It needs the tiles you have.':pAcross()+" doesn't want to trade."}`,ts:[]}}
   return{h:`<b>Hint: pass these 3.</b> ${away} ${spare.length===3?"It doesn't need them.":'Losing them hurts your top hands least.'}`,ts:sortT2(ts)}}
-function fgCharHint(){const x=fgTips()?fgCharTip():null;
-  $('fgch').innerHTML='<button type="button" id="fgchb"></button>'+`<div role="status">${x?`<p>${x.h}</p>${x.ts.length?`<div class="pgot">${x.ts.map(t=>tile(t)).join('')}</div>`:''}`:''}</div>`;
+// the hint's tiles stand for tiles on the rack (fgHintIds, by tile id): a tap marks that tile there, and a mark made on the rack shows here
+let fgHintIds=[];
+function fgHintSync(){const el=$('fgch');if(!el)return;const type=id=>(PR.tiles.find(x=>x.id===id)||{}).t;
+  if(!fgHintIds.every(type))return;   // those tiles were just passed: a new hint is on its way
+  fgHintIds.forEach((id,i)=>{if(PR.sel.has(id))return;const other=PR.tiles.find(x=>x.t===type(id)&&PR.sel.has(x.id)&&!fgHintIds.includes(x.id));if(other)fgHintIds[i]=other.id});   // you marked another copy of the same tile
+  el.querySelectorAll('.pgot [data-i]').forEach(b=>{const id=fgHintIds[+b.dataset.i],on=PR.sel.has(id);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',tname(type(id))+(on?', marked to pass':', mark to pass'))})}
+function fgCharHint(){const x=fgTips()?fgCharTip():null,can=!!x&&!!x.ts.length&&pMax()>0;
+  $('fgch').innerHTML='<button type="button" id="fgchb"></button>'+`<div role="status">${x?`<p>${x.h}</p>${x.ts.length?`<div class="pgot">${x.ts.map((t,i)=>tile(t,'',can?`role="button" tabindex="0" data-i="${i}"`:'')).join('')}</div>${can?'<p class="htap">Tap a tile here to mark it on your rack.</p>':''}`:''}`:''}</div>`;
+  fgHintIds=[];if(can)x.ts.forEach(t=>fgHintIds.push(PR.tiles.find(y=>y.t===t&&!fgHintIds.includes(y.id)).id));fgHintSync();
+  const tap=e=>{const b=e.target.closest('[data-i]');if(b)pMark(fgHintIds[+b.dataset.i])},got=$('fgch').querySelector('.pgot');
+  if(can&&got){got.onclick=tap;got.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(e)}}}
   fgTipBtn($('fgchb'));$('fgchb').onclick=()=>{fgTipSet(!fgTips());fgCharHint();$('fgchb').focus({preventScroll:true})}}
 const fgHand=r=>esc(hname(r.h))+(r.h.page!=null?` on page ${r.h.page}`:'');
 

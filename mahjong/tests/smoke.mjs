@@ -660,6 +660,12 @@ await test('Full game: start, Charleston, then play; the real rack is kept', asy
   ok((await page.textContent('.pstep')).includes(names[0] + ' is on your right'), 'the pass does not say who gets it');
   // one switch: hidden at first, stays as set from pass to pass, and names tiles you hold
   ok((await page.textContent('#fgchb')) === 'Show hints' && !(await page.$('#fgch p')), 'Charleston hints do not start hidden'); await page.click('#fgchb');
+  // a tap on a hint tile marks that tile on the rack, and a mark on the rack shows on the hint
+  { const hint = page.locator('#fgch .pgot .t'), n = q => page.$$eval(q, l => l.length), label = await hint.first().textContent();
+    await hint.first().click(); ok(await n('#prack .sel') === 1 && await n('#fgch .sel') === 1 && (await page.textContent('#prack .sel')) === label, 'a hint tile did not mark the rack');
+    await page.locator('#prack .sel').click(); ok(await n('#fgch .sel') === 0, 'the hint still shows a mark'); for (let i = 0; i < 3; i++) await hint.nth(i).click();
+    ok(await n('#prack .sel') === 3 && await page.isEnabled('#ppass'), 'three hint tiles did not make a pass'); await page.screenshot({ path: path.join(out, `hint-taps-${browserName}.png`) });
+    for (let i = 0; i < 3; i++) await hint.nth(i).click(); ok(await n('#prack .sel') === 0, 'a second tap did not unmark'); }
   for (let k = 0; k < 3; k++) { ok((await page.textContent('#fgchb')) === 'Hide hints' && /pass these 3/.test(await page.textContent('#fgch')) && /away from/.test(await page.textContent('#fgch')), await page.textContent('#fgch'));
     const tip = await page.$$eval('#fgch .t', l => l.map(x => x.textContent)); ok(tip.length === 3 && !tip.includes('JJoker'), 'hint tiles: ' + tip);
     if (!k) await page.screenshot({ path: path.join(out, `fullgame-charleston-${browserName}.png`) });
