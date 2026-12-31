@@ -769,6 +769,14 @@ await test('Full game: Easy, Medium and Hard, kept for the next game, and hints 
   ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
+await test('Theme: light at first even on a dark device, then Dark or Auto, remembered', async () => {
+  const { page, ctx } = await fresh(), bg = () => page.evaluate(() => getComputedStyle(document.body).backgroundColor), L = 'rgb(243, 239, 228)', D = 'rgb(28, 43, 35)';
+  await page.emulateMedia({ colorScheme: 'dark' }); await page.reload(); ok(await bg() === L, 'does not start light: ' + await bg());
+  const pick = async t => { await page.click('#setbtn'); await page.click(`#theme [data-t=${t}]`); ok(await page.getAttribute(`#theme [data-t=${t}]`, 'aria-pressed') === 'true', t + ' is not marked'); await page.click('#setclose'); };
+  await pick('auto'); ok(await bg() === D, 'Auto is not dark on a dark device'); await page.emulateMedia({ colorScheme: 'light' }); ok(await bg() === L, 'Auto does not follow the device');
+  await pick('dark'); await page.reload(); ok(await bg() === D, 'Dark was not remembered'); await pick('light'); ok(await bg() === L, 'Light did not come back'); ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+
 await test('Help: a page for each tab, opened at the one you are on, and the game waits', async () => {
   const f = await fullGame(), { page, ctx } = f, head = () => page.textContent('#helptabs [aria-pressed=true]');
   for (const [id, name, has] of [['mplay', 'Play', 'Best hands to go for'], ['mgame', 'Game', 'I drew'], ['mprac', 'Practice', 'Show hints']]) {

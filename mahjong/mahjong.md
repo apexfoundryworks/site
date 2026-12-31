@@ -83,6 +83,7 @@ You against three computer players, from the Charleston to Mahjong, with the han
 
 Tap the **gear** in the header to choose which features you want. Settings are saved on each phone.
 
+- **Theme** – **Light**, **Dark** or **Auto** (matches the device's own light or dark setting). Starts on Light; each device remembers its choice.
 - **Simple** – just your rack, the ranked hands and **Still need**. Hides the other helpers and the Dead tiles / Their jokers switch.
 - **Everything** – all helpers on.
 - Or turn features on and off one at a time. The switches are on four tabs (**Display**, **Charleston**, **During play**, **Extras**); the number under each tab shows how many of its features are on, like 6/6:

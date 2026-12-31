@@ -3,8 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-1310">
+<meta name="app-build" content="20261231-1330">
 <meta name="theme-color" content="#0f5a3c">
+<script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
+function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -18,7 +20,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&family=Noto+Serif+SC:wght@700&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#f3efe4,#0d1712);--ink:light-dark(#18221c,#e9efe9);--mut:light-dark(#5d6b62,#9fb0a5);--felt:light-dark(#0f5a3c,#0b3d29);--card:light-dark(#fff,#15241c);--line:light-dark(#d9d2c0,#25392d);--acc:#c8371e;--ivory:#f8f3e4;--bam:#1e7a3f;--crak:#b8261a;--dot:#1d4fb8;--jok:#6b2fb3}
+:root{color-scheme:light dark;--bg:light-dark(#f3efe4,#1c2b23);--ink:light-dark(#18221c,#e9efe9);--mut:light-dark(#5d6b62,#b4c3b9);--felt:light-dark(#0f5a3c,#14533a);--card:light-dark(#fff,#283b30);--line:light-dark(#d9d2c0,#42594c);--acc:#c8371e;--ivory:#f8f3e4;--bam:#1e7a3f;--crak:#b8261a;--dot:#1d4fb8;--jok:#6b2fb3}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
@@ -127,7 +129,7 @@ body.peek .dock{top:var(--hh,0px);padding-top:8px}
 .playsw button{border:0;border-radius:9px;background:transparent;color:#fff;font-weight:800}.playsw button[aria-pressed=true]{background:#fff;color:#18221c}.playsw button:focus-visible{outline-color:#fff}
 /* Practice: blue instead of green, its own rack, and none of the Play screen (so no tips) */
 body:not(.practice) .prac-only,body.practice .picker,body.practice .res,body.practice #rack,body.practice #rack+.bar,body.practice #xbar{display:none!important}
-body.practice{--felt:light-dark(#274b86,#1a3159);--bg:light-dark(#e6ecf7,#0c121d);--card:light-dark(#fff,#151e2e);--line:light-dark(#c9d3e6,#27354d)}
+body.practice{--felt:light-dark(#274b86,#254273);--bg:light-dark(#e6ecf7,#1c2638);--card:light-dark(#fff,#29364d);--line:light-dark(#c9d3e6,#455777)}
 body.practice header p{color:#cfdcf3}body.practice .dock button:not(.grip),body.practice .sizebtn{background:#3d66a8;border-color:#5a82c2}
 #prack .t{touch-action:none;cursor:grab}#prack.done .t{touch-action:auto;cursor:default}#prack .t.held{opacity:.3}
 #prack .t.sel{outline:3px solid #ffd34d;outline-offset:1px;transform:translateY(-3px)}#prack .t.sel::after{content:"✓";position:absolute;top:-8px;right:-4px;background:#ffd34d;color:#3c230a;font-size:12px;font-weight:800;width:18px;height:18px;border-radius:9px;display:grid;place-items:center}
@@ -160,7 +162,7 @@ body.game .tabrow{margin-top:0}body.game #helpbtn{min-height:40px;width:40px}bod
 #game{padding-block:8px 16px;display:grid;gap:8px;max-width:560px;-webkit-user-select:none;user-select:none}
 #game .grack{min-height:0;padding:7px}#game .grack .t{aspect-ratio:5/6}#game .grack .t.go{outline:3px solid #ffd34d;outline-offset:1px}#game .grack .t.slot{visibility:hidden}
 .gadv{display:flex;align-items:center;gap:10px;min-height:62px;padding:6px 10px;border-radius:12px;border:1px solid var(--line);border-left:5px solid #8a8f97;background:var(--card);font-size:15px;line-height:1.25}
-.gadv p{margin:0;flex:1}.gadv b{font-size:18px}.gadv .t{width:34px}.gadv button{flex:none;min-height:46px;font-weight:800;padding:0 12px}.gadv.yes{border-left-color:#0f5a3c;background:light-dark(#eaf6ef,#16301f)}.gadv.yes button{background:#0f5a3c;border-color:#0f5a3c;color:#fff}
+.gadv p{margin:0;flex:1}.gadv b{font-size:18px}.gadv .t{width:34px}.gadv button{flex:none;min-height:46px;font-weight:800;padding:0 12px}.gadv.yes{border-left-color:#0f5a3c;background:light-dark(#eaf6ef,#1f4a33)}.gadv.yes button{background:#0f5a3c;border-color:#0f5a3c;color:#fff}
 .gturn{display:grid;grid-template-columns:1fr 1fr auto;gap:8px}.gfoot{display:flex;gap:8px;justify-content:space-between}.gfoot button{min-height:40px;font-size:15px}#gxp[aria-pressed=true]{background:#2f4fd0;border-color:#2f4fd0;color:#fff}.gadv.xpo{border-left-color:#2f4fd0}.gadv.xpo button:not(:disabled){background:#2f4fd0;border-color:#2f4fd0;color:#fff}.gadv button:disabled{opacity:.45}.gturn button{min-height:46px;font-weight:800;padding:0 10px}.gturn button[aria-pressed=true]{background:#0f5a3c;border-color:#0f5a3c;color:#fff}.gturn button:disabled{opacity:.45;cursor:default}
 .gpad{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:6px 4px}.gpad .t{width:100%;aspect-ratio:5/6;cursor:pointer}.gpad .t b{font-size:clamp(15px,4.6vw,22px)}.gpad .t i{font-size:clamp(7.5px,2.1vw,10px);margin-top:2px}.gpad .t[disabled]{opacity:.35;cursor:default}.gpad .t.nd{outline:2.5px solid #e0a100;outline-offset:0}
 .gpad .t s{position:absolute;top:-5px;right:-3px;background:#5b5f66;color:#fff;text-decoration:none;font-size:11px;font-weight:800;border-radius:9px;min-width:18px;height:18px;display:grid;place-items:center}.gpad .t s.m{background:var(--acc)}
@@ -188,7 +190,7 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 .fg{display:grid;gap:9px;grid-template-columns:minmax(0,1fr)}
 .fgopps{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}.fgopp{background:var(--card);border:2px solid var(--line);border-radius:11px;padding:5px 6px 7px;min-height:80px}.fgopp.act{border-color:#e8be46;box-shadow:0 0 0 2px #e8be4655}
 .fgopp strong{display:block;font-size:15px;line-height:1.25}.fgopp em,.fgall h4 em{font-style:normal;font-weight:600;font-size:12px;color:var(--mut)}.fgopp small{display:block;color:var(--mut);font-size:12px;line-height:1.3;margin-bottom:4px}.fgx{display:flex;flex-wrap:wrap;gap:5px 6px}.fgx>span{display:flex;gap:1px}.fgx .t{width:clamp(20px,5.9vw,23px);box-shadow:0 2px 0 #cfc3a2}.fgx .t b{font-size:12px}.fgx .t i{font-size:6.5px;margin-top:1px}
-.fgtab{background:light-dark(#0f5a3c,#0b3d29);color:#d9ecdf;border-radius:12px;padding:7px 10px 11px}.fgtab .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
+.fgtab{background:light-dark(#0f5a3c,#14533a);color:#d9ecdf;border-radius:12px;padding:7px 10px 11px}.fgtab .h{display:flex;justify-content:space-between;font-size:13px;font-weight:600;margin-bottom:6px}
 .fgdisc{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:5px 4px;min-height:124px;align-content:start}.fgdisc .t{width:100%;box-shadow:0 2px 0 #cfc3a2}.fgdisc .t b{font-size:clamp(12px,3.6vw,15px)}.fgdisc .t i{font-size:clamp(6px,1.8vw,8px);margin-top:1px}.fgdisc .t.last{outline:3px solid #ffd34d;outline-offset:1px}
 .fgdisc.many{grid-template-columns:repeat(14,minmax(0,1fr));gap:4px 3px}.fgdisc.many .t b{font-size:clamp(10px,3vw,14px)}.fgdisc.many .t i{font-size:clamp(5px,1.4vw,7px)}
 .fgadv{background:var(--card);border:1px solid var(--line);border-left:5px solid #274b86;border-radius:12px;padding:9px 12px;min-height:74px;display:grid;gap:8px;align-content:center;font-size:15.5px;line-height:1.35}.fgadv .l{display:flex;gap:11px;align-items:center}.fgadv p{margin:0;flex:1}.fgadv p b{font-size:17px}.fgadv .l>.t{width:40px}.fgadv .l>.t b{font-size:20px}
@@ -251,7 +253,7 @@ body.big .pass .t b{font-size:clamp(22px,6.4vw,30px)}body.big .pass .t i{font-si
 .none{color:var(--mut)}
 .news{background:var(--card);border:2px solid #e8be46;border-radius:14px;padding:12px 14px;margin:14px 0 16px;box-shadow:0 6px 16px -10px #0006}
 .news h3{margin:0;font-size:18px}.news .ntop{display:flex;justify-content:space-between;align-items:center}.news .cx{min-height:36px;min-width:36px;border:0;background:transparent;font-size:18px;color:var(--mut);padding:0}
-.news h4{margin:10px 0 0;font-size:15px;color:#0f5a3c}.news .nd{color:var(--mut);font-size:13px;margin:0 0 6px}
+.news h4{margin:10px 0 0;font-size:15px;color:light-dark(#0f5a3c,#7ed6a6)}.news .nd{color:var(--mut);font-size:13px;margin:0 0 6px}
 .news ul{margin:6px 0 10px;padding-left:20px;line-height:1.4;font-size:15px}.news li{margin-bottom:5px}.news .off{color:var(--mut);font-size:13px;white-space:nowrap}
 .news .cbar{margin:0}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
@@ -284,7 +286,7 @@ body.f-no-log #gamelog,body.f-no-log .wonbtn,body.f-no-share #share{display:none
 .pinlab{font-size:13px;font-weight:800;color:#9a6b00;margin-top:4px}
 .need .few{outline:2px solid #e3a008;outline-offset:1px;border-radius:4px}.need .note.fewn{color:#9a6b00}
 .callbox{background:var(--card);border:1px solid var(--line);border-left:5px solid #8a8f97;border-radius:12px;padding:10px 12px;margin-bottom:12px;display:grid;gap:8px}
-.callbox.yes{border-left-color:#0f5a3c;background:light-dark(#eaf6ef,#16301f)}.callbox.swap{border-left-color:var(--jok);background:light-dark(#f3edfb,#2a2238)}
+.callbox.yes{border-left-color:#0f5a3c;background:light-dark(#eaf6ef,#1f4a33)}.callbox.swap{border-left-color:var(--jok);background:light-dark(#f3edfb,#2a2238)}
 .callbox .ctop{display:flex;gap:10px;align-items:flex-start}.callbox .ctop>span:not(.t){flex:1;font-size:15px;line-height:1.35}.callbox .t{width:34px;flex:none}
 .callbox .cx{min-height:34px;min-width:34px;padding:0;border:0;background:transparent;font-size:18px;color:var(--mut)}
 .callbox>button{justify-self:start;min-height:40px}.hand.isdead{opacity:.72}
@@ -318,7 +320,7 @@ body:not(.admin) .admin-only{display:none!important}
 #admin{margin-top:6px}
 .atabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;background:light-dark(#e7e1d2,#2a2a26);padding:4px;border-radius:12px;margin:10px 0}
 .atab{min-height:46px;border:0;border-radius:9px;background:transparent;font-size:15px;font-weight:700;color:var(--ink)}
-.atab[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0003;color:#0f5a3c}
+.atab[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0003;color:light-dark(#0f5a3c,#7ed6a6)}
 .apanel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}.apanel>h3{margin:0 0 6px;font-size:19px}
 .apanel .gh{margin-top:0;padding-top:0;border-top:0}
 .ghneed{margin:0}.gh.on .ghneed{display:none}.gh:not(.on) .ghon{display:none}
@@ -569,12 +571,13 @@ body:not(.admin) .admin-only{display:none!important}
 @media(min-width:700px){.setdlg{align-items:center}.setsheet{border-radius:18px;max-height:90vh}}
 .sethead{display:flex;align-items:center;justify-content:space-between}.sethead h2{margin:0}.setsheet .cx{min-height:40px;min-width:40px;border:0;background:transparent;font-size:20px}
 #helptabs{margin:10px 0}#helpbody h3{margin:14px 0 4px}#helpbody p{margin:0;line-height:1.4}#helpbody ol,#helpbody ul{margin:4px 0 0;padding-left:22px;line-height:1.4}#helpbody li{margin:5px 0}#helpbody .off{color:var(--mut);font-size:14px}#helpdlg .helpgrid{margin-top:16px}#helpbody:focus{outline:none}#helpbody a{color:inherit;font-weight:700}
+body:not(.practice) .pkind button[aria-pressed=true]{background:#0f5a3c}
 .setnote{font-size:14px;color:var(--mut);margin:4px 0 10px}
 .presets{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}.presets button{flex-direction:column;align-items:flex-start;text-align:left;padding:10px 12px;min-height:72px;gap:2px}
-.presets small{font-weight:400;font-size:13px;color:var(--mut);line-height:1.25}.presets button[aria-pressed=true]{border:2px solid #0f5a3c;background:light-dark(#eaf6ef,#16301f)}
-.stabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:light-dark(#e7e1d2,#2a2a26);padding:4px;border-radius:12px;margin:8px 0 6px}
+.presets small{font-weight:400;font-size:13px;color:var(--mut);line-height:1.25}.presets button[aria-pressed=true]{border:2px solid #0f5a3c;background:light-dark(#eaf6ef,#1f4a33)}
+.stabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;background:light-dark(#e7e1d2,#14201a);padding:4px;border-radius:12px;margin:8px 0 6px}
 .stab{min-height:52px;flex-direction:column;gap:1px;padding:4px 2px;border:0;border-radius:9px;background:transparent;font-size:13px;font-weight:700;line-height:1.1;text-align:center;color:var(--ink)}
-.stab .cnt{font-size:11px;font-weight:600;color:var(--mut)}.stab[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0003;color:#0f5a3c}.stab[aria-selected=true] .cnt{color:#0f5a3c}
+.stab .cnt{font-size:11px;font-weight:600;color:var(--mut)}.stab[aria-selected=true]{background:var(--card);box-shadow:0 1px 3px #0003;color:light-dark(#0f5a3c,#7ed6a6)}.stab[aria-selected=true] .cnt{color:light-dark(#0f5a3c,#7ed6a6)}
 #spanel{min-height:0}.setver{text-align:center;font-size:13px;margin-top:12px}.helpgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}.helpgrid .btn,#shareapp{font-size:15px}.helpgrid .btn{text-decoration:none;text-align:center;padding:6px 10px;line-height:1.2}#sharemsg:empty{display:none}#setsrc{margin-top:14px}
 .setgrp{margin:14px 0 4px;font-size:13px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
 .sw{display:flex;align-items:center;gap:12px;padding:10px 2px;border-bottom:1px solid var(--line);cursor:pointer}.sw span{flex:1}.sw b{display:block;font-size:16px}.sw small{display:block;color:var(--mut);font-size:13px;line-height:1.3}
@@ -618,6 +621,9 @@ body.f-no-dead.f-no-jx .mode{display:none!important}
 <div id="setdlg" class="setdlg" hidden role="dialog" aria-modal="true" aria-labelledby="settitle"><div class="setsheet">
   <div class="sethead"><h2 id="settitle">Settings</h2><button type="button" id="setclose" class="cx" aria-label="Close settings">✕</button></div>
   <p class="setnote">Choose the features you want. Saved on this phone.</p>
+  <p class="setgrp" id="themel">Theme</p>
+  <div class="pkind k3" id="theme" role="group" aria-labelledby="themel"><button type="button" data-t="light">Light</button><button type="button" data-t="dark">Dark</button><button type="button" data-t="auto">Auto</button></div>
+  <p class="setnote">Auto matches your phone, iPad or computer.</p>
   <div class="presets" role="group" aria-label="Presets"><button type="button" id="psimple" aria-pressed="false"><b>Simple</b><small>Your rack, ranked hands and what you still need</small></button><button type="button" id="pall" aria-pressed="false"><b>Everything</b><small>All the helpers turned on</small></button></div>
   <div id="setlist"></div>
   <p class="setnote" id="setsrc"></p>
@@ -1101,6 +1107,7 @@ function drawLog(){const l=getLog(),pts=l.reduce((a,x)=>a+(x.pts||0),0);$('logsu
 const NEWS={id:'2026-12-31-2.25',date:'December 31, 2026',intro:'New in this update, then everything MJ Finder can do:',groups:[
   ['New',[
     ['','<b>Full game</b> under <b>Practice</b>: play a whole game against three computer players, from the Charleston to Mahjong. Pick Easy, Medium or Hard, and show or hide hints any time.'],
+    ['','<b>Theme</b> in Settings: Light, Dark or Auto, which matches your device. It starts on Light.'],
     ['','<b>Help</b>: tap the <b>?</b> by the tabs for how to use Play, Game or Practice.'],
     ['','<b>Game</b> on an iPad or Mac: bigger tiles on the rack, lined up with the tabs.'],
     ['','<b>Card page labels</b>: each hand says where it is on your printed card, such as <i>Page 2, Consecutive Run</i>.'],
@@ -1707,6 +1714,8 @@ $('psimple').onclick=()=>setF({...SIMPLE,...locals(F)});$('pall').onclick=()=>se
 $('setreset').onclick=()=>{try{localStorage.removeItem('mj.settings')}catch(e){}applyF();drawSet()};
 $('setmkdef').onclick=()=>{const c=curSet();Object.keys(LOCAL).forEach(k=>delete c[k]);if(same(c,SIMPLE))c.preset='simple';else if(same(c,ALL))c.preset='all';defSet=c;store.set('mj.defset',JSON.stringify(c));saveText($('cardtxt').value,true);drawSet();
   $('setmsg').className='bmsg ok';$('setmsg').textContent='Saved for the card. Publish the card (Admin → Publish tab) to send these to players.'};
+const drawTheme=()=>{const t=setTheme();$('theme').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.t===t)))};drawTheme();
+$('theme').onclick=e=>{const b=e.target.closest('[data-t]');if(b){store.set('mj.theme',b.dataset.t);drawTheme()}};
 let setOpener=null;
 /* ---------- Help: the ? by the tabs. Opens at the tab you're on. When a tab's buttons change, change its page here too ----------
    Each page: what the tab is for, then headings with steps (1) or a list (0). A list item can be [setting, text]: it says so when that setting is off */
