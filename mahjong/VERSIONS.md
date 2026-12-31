@@ -1,6 +1,6 @@
 # Mahjong Hand Finder versions
 
-Current version: **2.28** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
+Current version: **2.29** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
 
 The version number changes for each release. The build stamp changes every time the page is published, and phones use it to offer the update.
 
@@ -39,6 +39,7 @@ The version number changes for each release. The build stamp changes every time 
 | 2.26 | Dec 31, 2026 | Full game: 41 computer player names, each with its own drawn face, and tapping a tile in a Charleston hint marks it on your rack |
 | 2.27 | Dec 31, 2026 | Full game: pick which computer players sit at Left, Across and Right, or leave a seat on Random. Remembered on the phone |
 | 2.28 | Dec 31, 2026 | Full game: **Show timer** (off at first) times each pass and throw, with your averages at the end. The other players' faces sit above Right, Across and Left in the Charleston |
+| 2.29 | Dec 31, 2026 | Full game: **Friends on their own phones**. One phone invites 1 to 3 friends by QR code, text or a 4-letter code and runs the game; the phones link directly (PeerJS). Computer players fill empty seats. The game waits if a friend drops out, or the computer plays for them until they are back |
 
 ## How to release a new version
 

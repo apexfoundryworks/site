@@ -34,6 +34,7 @@ These match the **What's new** card in the app.
 
 - **Practice** tab at the top. Practice is blue, deals 13 random tiles and shows no tips.
 - **Full game**: play a whole game against three computer players, from the Charleston to Mahjong, with your card, at **Easy**, **Medium** or **Hard**. The **?** beside the tabs explains Play, Game and Practice. **Show hints** or **Hide hints** any time.
+- **Play with friends**: under **Full game**, pick **Friends on their own phones** and invite 1 to 3 friends by QR code, text or a 4-letter code. Computer players fill empty seats. The phone that invites runs the game, so it has to stay open. Everyone needs the internet. The phones link directly with [PeerJS](https://peerjs.com) (`vendor/peerjs.min.js`); the QR code comes from `vendor/qrcode.mjs`. Both are MIT licensed. Tests: `tests/friends.mjs`.
 - **Full Charleston**: right, across, left, then the optional second Charleston (left, across, right) and the courtesy pass. The other players pass too, so new tiles come in each time. Then choose your hand and compare every pass.
 - **One pass**: the short round. **Drag** tiles to arrange them, choose the hand you'd go for, and **tap 3** to pass.
 - **Compare with MJ Finder** shows your hand and passes beside the app's, the chance of making each hand, with a reason for each difference, a score and a streak.
