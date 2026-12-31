@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-1330">
+<meta name="app-build" content="20261231-1340">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -200,7 +200,7 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 /* your face-up tiles are smaller, beside their label, so the whole turn fits on a phone */
 .fgupr{display:flex;align-items:center;gap:9px;padding-bottom:3px}#fgup .fgx .t{width:clamp(25px,7.4vw,32px)}#fgup .fgx .t b{font-size:clamp(14px,4vw,17px)}#fgup .fgx .t i{font-size:clamp(6.5px,1.9vw,8.5px)}
 #fgrack .t{touch-action:none;cursor:grab}#fgrack .t.held{opacity:.3}#fgrack .t.new{outline:2px dashed #8fd0ff;outline-offset:2px}#fgrack .t.sel{outline:3px solid #ffd34d;outline-offset:1px;transform:translateY(-4px)}
-.fgbtn{position:sticky;bottom:0;z-index:4;background:var(--bg);display:flex;gap:7px;margin-inline:-4px;padding:4px 4px max(10px,env(safe-area-inset-bottom))}.fgbtn button{min-height:50px;font-weight:800;padding:0 12px}.fgbtn .go{flex:1;background:#274b86;border-color:#274b86;color:#fff;padding:0 8px}.fgbtn button:disabled{opacity:.5;cursor:default}.fgbtn .no{flex:1}.fgbtn button{white-space:nowrap}@media(max-width:429px){.fgbtn{gap:5px}.fgbtn button{padding:0 9px;font-size:15px}}@media(max-width:389px){.fgbtn button{padding:0 6px;font-size:13.5px}}
+.fgbtn{position:sticky;bottom:0;z-index:4;background:var(--bg);display:flex;gap:7px;margin-inline:-4px;padding:4px 4px max(10px,env(safe-area-inset-bottom))}.fgbtn button{min-height:50px;font-weight:800;padding:0 12px}.fgbtn .go{flex:1;background:#274b86;border-color:#274b86;color:#fff;padding:0 8px}.fgbtn button:disabled{opacity:.5;cursor:default}.fgbtn .no{flex:1}.fgbtn button{white-space:nowrap}@media(max-width:429px){.fgbtn{gap:5px}.fgbtn button{padding:0 9px;font-size:15px}}@media(max-width:389px){.fgbtn button{padding:0 6px;font-size:13.5px}}@media(max-width:359px){#fghint{white-space:normal;line-height:1.15;width:min-content}}
 .fgfoot{text-align:center;padding-bottom:12px}
 .fgres h2{font-size:31px;margin:2px 0 6px}.fgres h2.w{color:light-dark(#c8371e,#ff7a63)}.fgres h2:focus{outline:none}.fgres .pat .t{width:clamp(29px,8.6vw,38px)}.fgres .pat .t b{font-size:clamp(15px,4.4vw,19px)}.fgres .pat .t i{font-size:clamp(7px,2vw,9px)}.fgres .pat .t.lastt{outline:3px solid #ffd34d;outline-offset:1px}.fgres .pat{gap:10px 13px}
 .fgall h4{margin:12px 0 5px;font-size:15px}.fgall .fgx>span{min-width:0;max-width:100%}.fgall .fgx .t{width:26px;flex:0 1 26px}.fgall .fgx{gap:6px 10px}.fgacts{display:grid;gap:9px;padding-bottom:16px}.fgacts button{min-height:50px;font-weight:800}
