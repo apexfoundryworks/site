@@ -1,6 +1,6 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
-const VERSION = '1.7'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.8'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -400,7 +400,7 @@ function draw() {
   const a = document.activeElement, key = a && a !== document.body ? (a.id ? '#' + CSS.escape(a.id) : a.dataset?.act ? '[data-act="' + a.dataset.act + '"]' + ['c', 'v', 'to', 'k', 'i', 'n'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : a.dataset?.plan ? `[data-plan="${a.dataset.plan}"][data-f="${a.dataset.f}"]${a.type === 'checkbox' ? `[value="${CSS.escape(a.value)}"]` : ''}` : a.dataset?.add ? `[data-add="${CSS.escape(a.dataset.add)}"]` : a.dataset?.tick ? `[data-tick="${a.dataset.tick}"][value="${CSS.escape(a.value)}"]` : '') : '';
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
   $('#help').href = 'how-to.html#' + helpFor();
-  $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue();
+  $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue(); showHome();
   $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
   if (stack) $('.stack') && ($('.stack').scrollTop = stack);
@@ -414,9 +414,9 @@ let script = ''; // fetched ahead, because Safari only lets a click copy what is
 function go(v, push = true) {
   if (['setup', 'add'].includes(v) && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
   S.view = views[v] ? v : 'start'; if (v !== 'setup') S.err = ''; draw(); scrollTo(0, 0);
-  if (push) history.pushState({ v: S.view }, '', address());
+  if (push) endAdding(), history.pushState({ v: S.view }, '', address());
 }
-const address = () => location.pathname + (S.src?.kind === 'sheet' ? '#sheet=' + S.src.id + (keep.get('key:' + S.src.id, '') ? '' : '&key=' + S.src.pass) : '');
+const address = () => location.pathname + (S.src?.kind === 'sheet' ? '#sheet=' + S.src.id + (!adding && keep.get('key:' + S.src.id, '') ? '' : '&key=' + S.src.pass) : '');
 let timer; function toast(t, ms = 3500) { clearTimeout(timer); $('#toast').textContent = t; timer = setTimeout(() => $('#toast').textContent = '', ms); }
 
 // ---- Your name ----
@@ -437,7 +437,7 @@ function setSort(v) { if (S.view === 'picks') S.picksort = v; else { S.f.sort = 
 
 // ---- Everything the app does ---- [where it is, [name, what it does, 'o' for the trip owner only and 'g' for a Google Sheet, a screen of its own]]
 const FEATURES = [
-  ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Plan a new trip', 'Get the starter file, and have Claude find the courses'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
+  ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Add to Home Screen', 'On a phone or tablet, open your trip from an icon'], ['Plan a new trip', 'Get the starter file, and have Claude find the courses'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
   ['list', 'Narrow down', [['Filters', 'City, price, day, time, course type, rating and more'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
   ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Course details', 'Prices, policies, tees, phone, website and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
   ['picks', 'Picks', [['Everyone’s votes', 'Votes and notes, with the favorites first'], ['Who still has to vote', 'And how many picks they have left', 'g'], ['Vote-by date', 'A deadline every golfer sees', 'og'], ['Invite golfers', 'Add a golfer and send their private link', 'og', 'group'], ['Booking reminders', 'In your calendar for the day a course opens'], ['Print or save to Excel', 'Keep a copy of your picks']]],
@@ -448,6 +448,32 @@ function features() {
   d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
   d.showModal(); d.scrollTop = 0;
 }
+
+// ---- A Home Screen icon. /assets/install.js adds the button and shows the steps ----
+// An iPhone or iPad icon opens the address it was made from and can't see Safari's memory, so the golfer's own link goes back
+// in the address while they add it: for five minutes, or until they change screens. The part after # is never sent to a website.
+const APPLE = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+const ICON = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let adding = 0; const canon = $('link[rel=canonical]');
+function startAdding() {
+  if (!APPLE || S.src?.kind !== 'sheet') return;
+  clearTimeout(adding); adding = setTimeout(endAdding, 3e5); canon?.remove(); // Safari's Share can use the canonical address instead
+  history.replaceState({ v: S.view }, '', address()); showHome();
+}
+function endAdding() { if (!adding) return; clearTimeout(adding); adding = 0; if (canon) document.head.append(canon); history.replaceState(history.state, '', address()); showHome(); }
+function showHome() {
+  const on = S.view === 'start', k = S.src.kind, p = $('#paste'), ask = on && ICON && k === 'sample'; $('#home').hidden = !on || ICON;
+  $('#homesay').textContent = adding ? 'Your own link is in this page’s address for 5 minutes, so the icon can keep it. Don’t send this page to anyone until then.'
+    : APPLE && k === 'sheet' ? `Open this trip from an icon. It keeps your own link, so it opens as ${S.me}.`
+    : APPLE && k === 'file' ? 'Open the app from an icon. It has its own memory, so open your Excel file there again.' : 'Open the app from an icon on your Home Screen.';
+  if (!ask) p.innerHTML = ''; else if (!p.innerHTML) p.innerHTML = '<form id="pasteform"><label for="mylink">Voting with a group? Paste your own link here.</label><div><input id="mylink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"><button class="btn">Open</button></div><p class="err" id="linkerr" role="alert"></p></form>';
+}
+$('#home').addEventListener('click', e => e.target.closest('.a2hs-btn') && startAdding(), true);
+$('#paste').addEventListener('submit', e => {
+  e.preventDefault(); const t = $('#mylink').value, [id, key] = fromHash(t); if (!id || !key) { $('#linkerr').textContent = 'That isn’t a golfer’s link. Copy the whole link the trip owner sent you.'; return; }
+  try { sessionStorage.setItem('golftrip.pasted', '1'); } catch { /* private mode */ }
+  history.replaceState(history.state, '', `${location.pathname}#sheet=${id}&key=${key}`); location.reload();
+});
 
 // ---- What the buttons do ----
 const acts = {
@@ -580,9 +606,12 @@ async function lookForNew() {
 document.addEventListener('visibilitychange', lookForNew); setInterval(lookForNew, 6e5);
 
 // ---- Start: an invite link, then whatever was used last, then the sample courses ----
-const fromHash = () => [(location.hash.match(/sheet=([\w-]{20,200})/) || [])[1], (location.hash.match(/[&#]key=(k[0-9a-f]{32})\b/) || [])[1]];
+const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || [])[1], (t.match(/[&#]key=(k[0-9a-f]{32})\b/) || [])[1]];
 (async () => {
-  const [invited, key] = fromHash(), last = keep.get('src', {}), file = keep.get('file', null), id = invited || (last.kind === 'sheet' && last.id);
+  const last = keep.get('src', {}); let [invited, key] = fromHash(), pasted = ''; try { pasted = sessionStorage.getItem('golftrip.pasted'); sessionStorage.removeItem('golftrip.pasted'); } catch { /* private mode */ }
+  // An icon opens its first link every time. Once that has worked, or a newer link was pasted, what the icon remembers wins
+  if (ICON && key && !pasted) { if (keep.get('icon', '') === key && last.kind === 'sheet') invited = key = undefined; else keep.set('icon', key); }
+  const file = keep.get('file', null), id = invited || (last.kind === 'sheet' && last.id);
   let bad = '';
   try {
     if (id) try { await openSheet(id, invited && key); } catch (e) { bad = e.told ? e.message : 'The trip’s Google Sheet didn’t answer, so these are sample courses. Reload the page to try again.'; }
