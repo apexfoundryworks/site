@@ -1,0 +1,35 @@
+name: Punch Card tests
+on:
+  pull_request:
+    paths: ['punchcard/**', 'assets/back-to-apps.js', 'assets/install.js', 'index.html', '.github/workflows/punchcard-tests.yml']
+  push:
+    branches: [main]
+    paths: ['punchcard/**', 'assets/back-to-apps.js', 'assets/install.js', 'index.html', '.github/workflows/punchcard-tests.yml']
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    defaults:
+      run:
+        working-directory: punchcard/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node smoke.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: punchcard-screenshots-${{ matrix.browser }}
+          path: punchcard/tests/out/
+          if-no-files-found: ignore
