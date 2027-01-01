@@ -21,7 +21,16 @@
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
-<link rel="manifest" href="manifest.webmanifest">
+<script>
+// An icon on an iPhone or iPad has its own memory, and with a manifest it always opens the manifest's page. Without one it
+// opens the address it was made from, so app.js can put the golfer's own link there. Everything else gets the manifest.
+(function () {
+  var ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+  function add(tag, props, data) { var e = document.createElement(tag), k; for (k in props) e[k] = props[k]; for (k in data) e.dataset[k] = data[k]; document.head.appendChild(e); }
+  if (!apple) add('link', { rel: 'manifest', href: 'manifest.webmanifest' });
+  if (apple || /Android/.test(ua)) add('script', { src: '/assets/install.js' }, { target: '#home', name: 'Golf Trip', icon: 'icons/icon-192.png' });
+})();
+</script>
 <link rel="stylesheet" href="style.css">
 <script src="/assets/back-to-apps.js" defer></script>
 <script type="module" src="app.js"></script>
@@ -34,6 +43,8 @@
 </header>
 <div id="new" role="status"></div>
 <div id="due" role="status"></div>
+<div id="home"><p id="homesay"></p></div>
+<div id="paste"></div>
 <div id="view"><p class="loading">Loading courses…</p></div>
 <p id="toast" role="status" aria-live="polite"></p>
 <dialog id="ask" aria-labelledby="ask-title"></dialog>
