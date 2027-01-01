@@ -1,6 +1,6 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
-const VERSION = '1.8'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.9'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -373,7 +373,7 @@ const cap = () => S.f.max >= TOP ? 'Any price' : `Price under $${S.f.max}`;
 const nothing = () => '<div class="empty"><h3>No courses match</h3><p class="soft">Try a higher price, another day, or more cities.</p><div class="acts"><button type="button" class="btn" data-act="reset">Clear filters</button></div></div>';
 function found() {
   const l = matches(), days = S.list.days, t = S.f.time, est = l.some(c => !c.live);
-  return `<div class="row"><h2 class="title" aria-live="polite">${l.length} of ${inState().length} courses match</h2>${l.length ? `<div class="acts">${sortPick(S.f.sort, sorts())}<button type="button" class="btn" data-act="map" aria-pressed="${S.map}">${S.map ? 'Show list' : 'Show map'}</button><button type="button" class="btn go" data-act="go" data-to="review">Go through them</button></div>` : ''}</div>${l.length && S.map ? mapOf(l) : l.length ? `<table class="cards"><thead><tr>${sortHead('name', 'Course', S.f.sort)}${sortHead('city', 'City', S.f.sort)}${sortHead('rating', 'Rating', S.f.sort, 'n')}${days.map((d, i) => sortHead('day' + i, esc(d.label), S.f.sort, 'n')).join('')}${sortHead('book', 'Booking', S.f.sort)}${sortHead('vote', 'Want to play', S.f.sort)}</tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button></th><td>${esc(c.city)}${drive(c)[0] != null ? `<div class="soft drv">${drive(c)[0]} min drive</div>` : ''}</td><td class="n"><span class="lab2">Rating</span>${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td style="order:-1"><span class="${b.cls}">${b.text}</span>${daysOut(c)}</td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
+  return `<div class="row"><h2 class="title" aria-live="polite">${l.length} of ${inState().length} courses match</h2>${l.length ? `<div class="acts">${sortPick(S.f.sort, sorts())}<button type="button" class="btn" data-act="map" aria-pressed="${S.map}">${S.map ? 'Show list' : 'Show map'}</button><button type="button" class="btn go bigonly" data-act="go" data-to="review">Go through them</button></div>` : ''}</div>${l.length && S.map ? mapOf(l) : l.length ? `<table class="cards"><thead><tr>${sortHead('name', 'Course', S.f.sort)}${sortHead('city', 'City', S.f.sort)}${sortHead('rating', 'Rating', S.f.sort, 'n')}${days.map((d, i) => sortHead('day' + i, esc(d.label), S.f.sort, 'n')).join('')}${sortHead('book', 'Booking', S.f.sort)}${sortHead('vote', 'Want to play', S.f.sort)}</tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}" style="--n:${days.length > 4 ? 3 : days.length || 1}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="meta">${[esc(c.city), drive(c)[0] != null && drive(c)[0] + ' min drive', c.rating && `Rated ${c.rating.toFixed(1)}`].filter(Boolean).join('<i>·</i>')}</div></th><td class="desk">${esc(c.city)}${drive(c)[0] != null ? `<div class="soft drv">${drive(c)[0]} min drive</div>` : ''}</td><td class="n desk">${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td class="wide opens"><span class="${b.cls}">${b.text}</span>${daysOut(c)}</td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
 <p class="note">${est ? '~ means an estimate, because that course isn’t selling your dates yet. ' : ''}Gray prices are over your limit. A dash means no price was listed.${oldNote(l)}</p>` : nothing()}${S.owner ? '<p class="note">Don’t see a course? <button type="button" class="link" data-act="go" data-to="add">Add a course</button></p>' : ''}`;
 }
 const oldNote = l => { const n = l.filter(isOld).length; return n ? ` <span class="later age">${n === l.length ? 'These prices were' : n === 1 ? '1 price was' : `${n} prices were`} checked over 3 weeks ago, so check again before you book.</span>` : S.list.checked ? ` Prices were checked ${nice(day(S.list.checked))}${l.some(c => checkedOn(c) > S.list.checked) ? ' or later' : ''}.` : ''; };
@@ -401,12 +401,18 @@ function draw() {
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
   $('#help').href = 'how-to.html#' + helpFor();
   $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue(); showHome();
-  $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}>${t}</button>`).join('');
+  $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
+  $('#morename').textContent = S.me || 'Menu'; $('#more').setAttribute('aria-label', S.me ? `Menu, voting as ${S.me}` : 'Menu');
   if (stack) $('.stack') && ($('.stack').scrollTop = stack);
   for (const [id, k, v] of typed) { const x = document.getElementById(id); if (x?.dataset.keep === k) x.value = v; }
   if (key) $(key)?.focus({ preventScroll: true });
 }
+// On a phone the five screens are a row of icons along the bottom, and Features, Help and the name are behind one button
+const TABS = { start: 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', list: 'M4 6h16M7 12h10M10 18h4', review: 'M5 4h14v16H5zM9 12.500l2.200 2.200L15.500 10', picks: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.700L7 19l1.100-5.500L4 9.700 9.600 9z', plan: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4' };
+function more(on) { $('#tools').classList.toggle('open', on); $('#more').setAttribute('aria-expanded', on); }
+document.addEventListener('click', e => e.target.closest('#more') || more(false));
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tools.open')) { more(false); $('#more').focus(); } });
 // The Help topic that fits this screen
 const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', add: newer() ? 'add' : 'update' }[S.view] || 'group'; };
 const showDue = () => { const x = $('#due'); if (x) x.innerHTML = voteLine(); };
@@ -462,13 +468,13 @@ function startAdding() {
 }
 function endAdding() { if (!adding) return; clearTimeout(adding); adding = 0; if (canon) document.head.append(canon); history.replaceState(history.state, '', address()); showHome(); }
 function showHome() {
-  const on = S.view === 'start', k = S.src.kind, p = $('#paste'), ask = on && ICON && k === 'sample'; $('#home').hidden = !on || ICON;
+  const on = S.view === 'start', k = S.src.kind, p = $('#paste'), ask = on && ICON && k === 'sample'; $('#home').hidden = ICON || !(adding || (on && !keep.get('nohome', 0))); $('#nohome').hidden = !!adding; $('#home').classList.toggle('adding', !!adding);
   $('#homesay').textContent = adding ? 'Your own link is in this page’s address for 5 minutes, so the icon can keep it. Don’t send this page to anyone until then.'
-    : APPLE && k === 'sheet' ? `Open this trip from an icon. It keeps your own link, so it opens as ${S.me}.`
-    : APPLE && k === 'file' ? 'Open the app from an icon. It has its own memory, so open your Excel file there again.' : 'Open the app from an icon on your Home Screen.';
+    : APPLE && k === 'sheet' ? `Opens as ${S.me}, like an app.`
+    : APPLE && k === 'file' ? 'Open your Excel file there again.' : 'Opens like an app.';
   if (!ask) p.innerHTML = ''; else if (!p.innerHTML) p.innerHTML = '<form id="pasteform"><label for="mylink">Voting with a group? Paste your own link here.</label><div><input id="mylink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"><button class="btn">Open</button></div><p class="err" id="linkerr" role="alert"></p></form>';
 }
-$('#home').addEventListener('click', e => e.target.closest('.a2hs-btn') && startAdding(), true);
+document.addEventListener('click', e => e.target.closest('.a2hs-btn') && startAdding(), true);
 $('#paste').addEventListener('submit', e => {
   e.preventDefault(); const t = $('#mylink').value, [id, key] = fromHash(t); if (!id || !key) { $('#linkerr').textContent = 'That isn’t a golfer’s link. Copy the whole link the trip owner sent you.'; return; }
   try { sessionStorage.setItem('golftrip.pasted', '1'); } catch { /* private mode */ }
@@ -478,6 +484,7 @@ $('#paste').addEventListener('submit', e => {
 // ---- What the buttons do ----
 const acts = {
   renewapp: async () => { sendPlan(); await waiting; await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); location.reload(); },
+  more: () => more(!$('#tools.open')), nohome: () => { keep.set('nohome', 1); showHome(); },
   features: () => features(), close: () => $('#menu').close(), feature: d => { $('#menu').close(); go(d.to); },
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
   map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
