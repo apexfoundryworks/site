@@ -2383,7 +2383,7 @@ if (typeof module !== 'undefined') module.exports = BF;
   function flag(k) { try { return sessionStorage.getItem(k) === '1'; } catch (e) { return false; } }
   var ref = document.referrer, here = location.origin + '/';
   // mahjong/index.html does the same check, because it redirects and would hide the site's page
-  if (ref.indexOf(here) === 0 && !/^(mahjong|golf|boltforge|enigma|bombe|typewriter)\//.test(ref.slice(here.length))) {
+  if (ref.indexOf(here) === 0 && !/^(mahjong|golf|boltforge|enigma|bombe|typewriter|punchcard)\//.test(ref.slice(here.length))) {
     try { sessionStorage.setItem('apexFromSite', '1'); } catch (e) { /* private mode */ }
   }
   var fromFolder = flag('apexFromFolder');

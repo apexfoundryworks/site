@@ -1,0 +1,1 @@
+`preact-htm.js` is `preact/standalone.module.js` from the npm package htm 3.1.1, with a notice added at the top. It holds Preact (MIT licence, copyright Jason Miller) and htm (Apache License 2.0, copyright Google).
