@@ -123,7 +123,7 @@ thead th:has(.sorter) { padding: 0; }
 .steps { margin: 0 0 12px; padding-left: 22px; } .steps li { margin-bottom: 4px; }
 
 /* Connect a sheet, and the directions page */
-.guide .panel > p { margin-bottom: 12px; } .guide .panel > .note { margin: 4px 0 0; } .guide li:last-child { margin-bottom: 14px; }
+.guide .panel > p { margin-bottom: 12px; } .guide .panel > .note { margin: 4px 0 0; } .guide li:last-child { margin-bottom: 14px; } .setup ul:not([class]) { margin: 0; padding-left: 24px; }
 .guide img { display: block; width: 100%; height: auto; margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; }
 .faq dt { font-weight: 700; } .faq dd { margin-bottom: 14px; }
 .setup { max-width: 800px; margin: 0 auto; padding: 34px 24px 60px; display: grid; gap: 20px; }
@@ -168,3 +168,25 @@ dialog form { display: grid; gap: 14px; margin-top: 14px; }
 }
 @media (max-width: 1120px) and (min-width: 620px) { .cards tbody { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; } .cards tr { margin: 0; } }
 @media print { .remove, .sortby, .sorter span, .bar, .acts, .decide, #toast { display: none; } body { background: #fff; } .picks { padding: 0; } @page { size: landscape; } }
+
+/* Notes, the map, the group and the day plan */
+.said { overflow-wrap: anywhere; } .tally .said, .facts .said { font-weight: 400; } .drv { font-size: 14px; }
+.mynote { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 10px; } .mynote label { grid-column: 1 / -1; }
+.link:not(form) { min-height: 44px; padding: 0; border: 0; background: none; color: var(--deep); font-size: 15px; font-weight: 600; text-decoration: underline; text-underline-offset: 3px; display: inline-flex; align-items: center; }
+form.link { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } form.link > input { min-width: 0; flex: 1 1 200px; } form.link label { flex: 1 1 100%; }
+.people, .two ul.next { list-style: none; margin: 0; padding: 0; } .people li, .next li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 2px 16px; min-height: 48px; margin: 0; border-top: 1px solid #dce5df; } .people li { padding: 4px 0; } .people li:first-child, .next li:first-child { border-top: 0; }
+.next li > div:first-child { display: flex; flex-wrap: wrap; gap: 0 10px; } .next .acts { gap: 0 16px; } .next + .btn { margin-top: 10px; } .people .acts { align-items: center; }
+.map { display: grid; grid-template-columns: minmax(0, 3fr) minmax(220px, 1fr); gap: 18px; background: #fff; border-radius: 12px; padding: 14px; align-items: start; }
+.map svg { display: block; width: 100%; height: auto; border-radius: 8px; background: var(--ground); font: 600 14px Barlow, sans-serif; }
+.map text { text-anchor: middle; fill: var(--ink); } .ring { fill: none; stroke: #b4c8bc; stroke-width: 1.5; stroke-dasharray: 4 5; } .map .ringt { fill: var(--soft); font-weight: 400; } .home { fill: var(--ink); } .map .homet { font-weight: 700; }
+.pin circle { fill: #fff; stroke: var(--deep); stroke-width: 2; } .p-Yes circle { fill: var(--yes); stroke: var(--yes); } .p-Maybe circle { fill: var(--hot); stroke: var(--hot); } .p-No circle { fill: var(--no); stroke: var(--no); } .p-Yes text, .p-Maybe text, .p-No text { fill: #fff; }
+.map ol { margin: 0; padding-left: 26px; } .map li { margin-bottom: 6px; } .map li div { padding: 2px 8px; border-radius: 6px; } .map .name { display: block; } .map .soft { font-size: 14px; }
+.days { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; align-items: start; }
+.round { display: grid; gap: 8px; margin-bottom: 14px; padding-bottom: 14px; border-bottom: 1px solid #dce5df; } .round:last-child { margin: 0; padding: 0; border: 0; } .bits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; } .bits label { font-size: 15px; color: var(--soft); }
+.bits input { width: 100%; height: 46px; border: 1px solid var(--edge); border-radius: 9px; padding: 0 10px; background: #fff; color: var(--ink); } .done { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 600; } .plan .remove { display: inline-block; }
+@media (max-width: 1120px) { .map { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { #steps { gap: 2px; } #steps button { padding: 0 3px; font-size: 14px; } .mynote { grid-template-columns: minmax(0, 1fr); } }
+@media print { .link, .next .acts, [data-add], .plan .note { display: none !important; } .panel { border: 1px solid var(--line); break-inside: avoid; } }
+@media (max-width: 374px) { #steps { flex-wrap: wrap; } }
+.tools { display: flex; align-items: center; gap: 16px; } a.who { display: inline-flex; align-items: center; }
+@media print { .tools { display: none; } }

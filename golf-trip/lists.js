@@ -19,6 +19,8 @@ function table(rows) {
 const text = c => String(c?.v ?? '').trim();
 const num = c => { const v = c?.v; if (typeof v === 'number') return v; const m = String(v ?? '').replace(/[$,]/g, '').match(/^\s*(\d+(\.\d+)?)/); return m ? +m[1] : null; };
 
+const spot = (c, most) => { const n = parseFloat(c?.v); return Math.abs(n) <= most && n !== 0 ? n : null; };
+
 export function readList(tabs, title) {
   const find = n => { const k = Object.keys(tabs).find(x => norm(x) === n); return k ? table(tabs[k]) : null; };
   const main = find('courses') || Object.values(tabs).map(table).find(Boolean);
@@ -35,10 +37,13 @@ export function readList(tabs, title) {
     let d = days.find(x => x.label === label); if (!d) days.push(d = { label, short: label.slice(0, 3), cols: [] });
     d.cols[t] = i;
   });
-  let first = '';
+  let first = '', last = '', stay = null;
   for (const rows of Object.values(tabs)) for (const r of rows.slice(0, 6)) for (const c of r) {
-    const m = !first && String(c?.v ?? '').match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}) ?[–—-] ?(?:([A-Z][a-z]{2})[a-z]* )?\d{1,2},? (20\d\d)/);
-    if (m) first = `${m[4] - (MONTHS.indexOf((m[3] || '').toLowerCase()) >= 0 && MONTHS.indexOf(m[3].toLowerCase()) < MONTHS.indexOf(m[1].toLowerCase()) ? 1 : 0)}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    const m = !first && String(c?.v ?? '').match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}) ?[–—-] ?(?:([A-Z][a-z]{2})[a-z]* )?(\d{1,2}),? (20\d\d)/);
+    const s = !stay && String(c?.v ?? '').match(/^\s*Staying at:\s*([^<(]{3,150}?)\s*(?:\((-?[\d.]+),\s*(-?[\d.]+)\))?\s*$/i);
+    if (s) stay = { address: s[1], lat: spot({ v: s[2] }, 90), lng: spot({ v: s[3] }, 180) };
+    if (m) last = `${m[5]}-${String(MONTHS.indexOf((m[3] || m[1]).toLowerCase()) + 1).padStart(2, '0')}-${m[4].padStart(2, '0')}`;
+    if (m) first = `${m[5] - (MONTHS.indexOf((m[3] || '').toLowerCase()) >= 0 && MONTHS.indexOf(m[3].toLowerCase()) < MONTHS.indexOf(m[1].toLowerCase()) ? 1 : 0)}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
   }
   const seen = new Set();
   const courses = main.list.filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).map((r, i) => {
@@ -56,10 +61,11 @@ export function readList(tabs, title) {
       holes: num(any('holes')), par: num(any('par')), back, slope: num(any('back tee slope', 'slope')), mid: text(any('middle tees')), cart: text(any('cart')),
       walk: /^yes/i.test(text(any('walking allowed'))), range: /^yes/i.test(text(any('driving range'))),
       short: (num(any('par')) ?? 72) < 62 || num(any('holes')) === 9, prepaid: text(b.get(/^prepaid/)) || text(r.get(/^prepaid/)), cancel: text(b.get('cancellation')) || text(r.get('cancellation')),
+      mins: num(any('drive minutes')), miles: num(any('drive miles')), lat: spot(any('latitude'), 90), lng: spot(any('longitude'), 180),
       prices: days.length ? days.map(x => x.cols && [0, 1, 2].map(t => live ? num(p?.r[x.cols[t]]) : avg[t])) : [avg]
     };
   });
-  return { title, first, days: days.length ? days.map(({ label, short }) => ({ label, short })) : [{ label: 'Price', short: 'Price' }], courses };
+  return { title, first, last, stay, days: days.length ? days.map(({ label, short }) => ({ label, short })) : [{ label: 'Price', short: 'Price' }], courses };
 }
 
 // ---- Excel in ----

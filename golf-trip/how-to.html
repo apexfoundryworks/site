@@ -21,11 +21,12 @@
 <body>
 <header class="bar"><h1>Golf trip planner</h1><a class="btn" href="./">Open the app</a></header>
 <main class="setup guide">
-<div><h2 class="title">How to use it</h2><p>You need a list of courses for the place you’re going. Claude, an AI assistant, can research it for you. Then you narrow the list down here and vote as a group.</p></div>
+<div><h2 class="title">How to use it</h2><p>You need a list of courses for the place you’re going. Claude, an AI assistant, can research it for you. Then you narrow the list down here and vote as a group.</p>
+<p class="soft" style="margin-top:8px">Jump to: <a href="#group">vote as a group</a>, <a href="#sheet">change your Google Sheet safely</a>, <a href="#questions">questions</a></p></div>
 
 <section class="panel"><h2>1. Fill in the starter file</h2>
 <ol><li>Download the file and open it in Excel, Numbers, or Google Sheets.</li>
-<li>On the first tab, fill in the yellow cells. You must give the city, state, first day, and last day.</li>
+<li>On the first tab, fill in the yellow cells. You must give the city, state, first day, and last day. Add where you’re staying if you want drive times and a map.</li>
 <li>Save it as an Excel file (.xlsx) under a new name, such as “Scottsdale trip”. Leave the other tabs alone, because they tell Claude what to do.</li></ol>
 <a class="btn go" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a>
 <img src="starter.png" alt="The first tab of the starter file: questions on the left, yellow cells for your answers, and examples on the right" loading="lazy"></section>
@@ -40,24 +41,45 @@
 <section class="panel"><h2>3. Narrow it down and pick</h2>
 <ol><li>In the app, click <b>Choose an Excel file</b> and pick the file from Claude.</li>
 <li>On <b>Location</b>, choose the cities.</li>
-<li>On <b>Narrow down</b>, filter by price, day, course type, or rating. Click a heading to sort.</li>
-<li>On <b>Go through</b>, look at one course at a time and choose Yes, Maybe, or No.</li>
-<li><b>Picks</b> shows your choices, the cost, and when to book each one. You can print the list or save it to Excel.</li></ol>
+<li>On <b>Narrow down</b>, filter by price, day, course type, or rating. Click a heading to sort, or <b>Show map</b> to see what’s close together.</li>
+<li>On <b>Go through</b>, look at one course at a time and choose Yes, Maybe, or No. You can add a short note, such as “too far”.</li>
+<li><b>Picks</b> shows your choices, the cost, and when to book each one. Add a reminder to your calendar for the day a course opens. You can print the list or save it to Excel.</li>
+<li>On <b>Day plan</b>, click <b>Fill in from votes</b>, or add courses yourself. Put in tee times and costs as you book.</li></ol>
 <p class="note">On your own? You’re done. Your file and votes stay in that browser on that device.</p></section>
 
-<section class="panel"><h2>4. Vote as a group</h2>
+<section class="panel" id="group"><h2>4. Vote as a group</h2>
 <p>To share votes, put the courses in a Google Sheet. One person sets it up, and the others only open a link. Do this before you vote, because votes you’ve already made don’t move over.</p>
 <ol><li>Upload the Excel file from Claude to Google Drive and open it with Google Sheets.</li>
 <li>Choose <b>File</b>, then <b>Save as Google Sheets</b>.</li>
 <li>In the app, click <b>Use a Google Sheet</b> and follow the steps there. They take about five minutes.</li>
-<li>Go to <b>Picks</b>, click <b>Invite golfers</b>, and send the link to your group.</li></ol></section>
+<li>Add each golfer’s name, and send each one their own link. To add more later, go to <b>Picks</b> and click <b>Invite golfers</b>.</li>
+<li>On <b>Location</b>, enter where you’re staying and click <b>Get drive times</b>.</li></ol>
+<p class="note">Picks shows who still has to vote. Golfers see the day plan, and only the person who set up the sheet can change it.</p></section>
 
-<section class="panel"><h2>Questions</h2>
-<dl class="faq"><dt>Who can see our votes?</dt><dd>Only people with your invite link. Each group has its own sheet, so other groups never see yours. There’s no password, so anyone with the link can see your group’s votes and add their own.</dd>
-<dt>What if the link gets out?</dt><dd>In your sheet’s Apps Script, choose <b>Deploy</b>, then <b>Manage deployments</b>, and archive the old one. Then make a new deployment and send the new link.</dd>
+<section class="panel" id="sheet"><h2>Change your Google Sheet safely</h2>
+<p>You connect the sheet once. After that, everyone uses the app, and it saves votes, notes, and the day plan in the sheet for you. Open the sheet again only to change course information, such as a price. The app shows the change the next time it’s opened or reloaded.</p>
+<p><b>Safe to do</b></p>
+<ul><li>Update prices and other facts. In a file from Claude, change prices on <b>Prices by day</b>, because the prices on <b>Courses</b> are usually formulas that fill in from there.</li>
+<li>Change colors, and resize rows or columns.</li>
+<li>Add, move, or hide columns. The app finds columns by their heading and ignores extra ones.</li>
+<li>Change formulas. The app reads the result that a cell shows.</li></ul>
+<p><b>Leave these as they are</b></p>
+<ul><li><b>Tab names:</b> Courses, Prices by day, Course details, and Booking policies.</li>
+<li><b>Headings:</b> especially Course, and day headings such as “Fri 19 morning”. Keep them within the top 15 rows.</li>
+<li><b>Course names:</b> spell each one the same on every tab, and don’t rename one after voting starts. Votes are matched to the name.</li>
+<li><b>The app’s own tabs:</b> Golfers, Votes, Day plan, and Drive times. Make those changes in the app.</li></ul>
+<p><b>Sort in the app, not in the sheet</b></p>
+<p>Sorting in the app is always safe and never changes your sheet. Sorting a tab in the sheet can put prices beside the wrong course if its formulas point to rows on another tab. Files made from the current starter file are meant to be safe to sort. If you’re not sure, don’t sort the sheet.</p>
+<p class="note">If a cell shows #REF! or #N/A, fix it first. That price or fact will be missing or wrong in the app.</p></section>
+
+<section class="panel" id="questions"><h2>Questions</h2>
+<dl class="faq"><dt>Who can see our votes?</dt><dd>Only the golfers you add. Each group has its own sheet, so other groups never see yours. A golfer’s link works like a key: whoever has it can see the group’s votes and vote as that golfer.</dd>
+<dt>What if the link gets out?</dt><dd>On <b>Picks</b>, click <b>Invite golfers</b>, then <b>New link</b> beside that golfer. The old link stops working.</dd>
+<dt>Is everything still there if I close the app?</dt><dd>Yes. With a Google Sheet, votes, notes and the day plan are in the sheet, so they’re safe on any device. Without one, they’re in that browser on that device. Safari can clear them if you go about a week without opening the app, so use <b>Save to Excel</b> on Picks to keep a copy.</dd>
+<dt>The app says my link is missing or asks who I am.</dt><dd>Open your own link again. Your votes are still in the sheet.</dd>
 <dt>Can I make the list without Claude?</dt><dd>Yes. Type your courses into the blank tabs of the starter file, from row 5 down. The Column guide tab explains each column. Only the course name is required.</dd>
 <dt>How do I change or remove a vote?</dt><dd>Choose a different answer to change it. To remove it, click <b>Remove</b> on Picks.</dd>
-<dt>Why did my votes disappear?</dt><dd>Without a Google Sheet, votes stay in one browser on one device. A private window forgets them when you close it.</dd>
+<dt>Why did my votes disappear?</dt><dd>Without a Google Sheet, votes stay in one browser on one device. A private window forgets them when you close it, and clearing your browser’s history and website data removes them.</dd>
 <dt>Are the first courses I see real?</dt><dd>No. They’re made up, so you can try the app before you have your own list.</dd></dl></section>
 <div class="acts"><a class="btn go" href="./">Open the app</a></div>
 </main>
