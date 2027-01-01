@@ -63,6 +63,8 @@ async function fresh(opts = {}) {
   return { ctx, page };
 }
 const add = async (page, tiles) => { for (const t of tiles) await page.click(`#picker .t[data-t="${t}"]`); };
+// on a phone, New game and Deal a practice hand are under More
+const more = async (page, id) => { if (!(await page.isVisible(id))) await page.click('#barmore'); await page.click(id); };
 const topHand = page => page.evaluate(() => { const d = document.querySelector('#results .hand'); return d ? d.querySelector('.nm').textContent + ' | ' + d.querySelector('.away').textContent : ''; });
 
 // 1. Card file in the repo is valid
@@ -139,7 +141,7 @@ await test('View opens the card at the #1 pick, even from another hand', async (
 });
 
 await test('Charleston suggests 3 tiles and never a joker', async () => {
-  await page.click('#newgame');
+  await more(page, '#newgame');
   await add(page, ['F', 'F', '2B', '0', '2B', '6B', '2C', '2C', '2C', 'J', '6D', '6D', '6D', 'N']);
   const t = await page.evaluate(() => [...document.querySelector('.pass .tiles').querySelectorAll('.t')].map(x => x.textContent));
   ok(t.length === 3, 'got ' + t.length);
@@ -199,7 +201,7 @@ await test('hand probability: a percent and dot by each hand at 13 tiles, update
 });
 
 await test('dead tiles mark a hand Dead when its pair can no longer be made', async () => {
-  await page.click('#newgame');
+  await more(page, '#newgame');
   await add(page, ['2B', '2B', '0', '6B', '2C', '2C', '2C', '2C', '6D', '6D', '6D', '6D', 'N', 'J']);
   await page.click('#mdead');
   for (let i = 0; i < 8; i++) await page.click('#picker .t[data-t="F"]');
@@ -209,7 +211,7 @@ await test('dead tiles mark a hand Dead when its pair can no longer be made', as
 });
 
 await test('call helper says to call a tile that completes an exposed group', async () => {
-  await page.click('#newgame');
+  await more(page, '#newgame');
   await add(page, ['F', 'F', '2B', '2B', '2B', '4B', '4B', '4B', '4B', '6B', '6B', '6B', 'N']);
   await page.click('#mdead'); await page.click('#picker .t[data-t="6B"]');
   const box = await page.$eval('#results', r => (r.querySelector('.callbox') || {}).textContent || 'no call box: ' + r.textContent.slice(0, 300));
@@ -273,7 +275,7 @@ await test('hide hands that have pairs', async () => {
 await test('Match my rack to the #1 hand: groups, faded tiles still needed, spare tiles below, kept after a reload', async () => {
   const read = sel => page.$$eval(sel, l => l.map(x => x.querySelector('b').textContent + x.querySelector('i').textContent[0]).join(' '));
   const own = '#rack .t:not(.want)', rackH = () => page.$eval('#rack', r => r.offsetHeight);
-  await page.click('#newgame');
+  await more(page, '#newgame');
   await add(page, ['F', 'F', '2B', '2B', '2B', '4B', '4B', '4B', '6B', '6B', 'N', 'J']);
   const std = await read(own);
   await page.check('#matchtop');
@@ -300,9 +302,9 @@ await test('Match my rack to the #1 hand: groups, faded tiles still needed, spar
 });
 
 await test('practice deal gives 14 tiles and New game clears them (Undo restores)', async () => {
-  await page.click('#deal');
+  await more(page, '#deal');
   ok((await page.$$eval('#rack .t', l => l.length)) === 14, 'deal not 14');
-  await page.click('#newgame');
+  await more(page, '#newgame');
   ok((await page.$$eval('#rack .t', l => l.length)) === 0, 'not cleared');
   await page.click('#undo');
   ok((await page.$$eval('#rack .t', l => l.length)) === 14, 'undo did not restore');
@@ -317,7 +319,7 @@ await test('bigger tiles setting is remembered', async () => {
 });
 
 await test('Settings: Simple hides the helpers and still ranks hands', async () => {
-  await page.click('#newgame');
+  await more(page, '#newgame');
   await add(page, ['F', 'F', '2B', '2B', '2B', '4B', '4B', '4B', '4B', '6B', '6B', '6B', 'N']);
   await page.click('#setbtn'); await page.click('#psimple'); await page.click('#setclose');
   ok(!(await page.isVisible('.mode')), 'mode switch still shown');
@@ -395,13 +397,13 @@ await test('pull bar on the rack shows the title after scrolling down', async ()
 });
 
 await test('Share hand link opens the same rack, and Undo brings yours back', async () => {
-  await page.click('#newgame'); await add(page, ['2B', '2B', '4B', 'N']);
+  await more(page, '#newgame'); await add(page, ['2B', '2B', '4B', 'N']);
   const link = await page.evaluate(() => { navigator.share = undefined; return null; });
   await page.evaluate(() => navigator.clipboard.writeText = async t => { window.__copied = t; });
   await page.click('#share');
   const url = await page.evaluate(() => window.__copied);
   ok(url && url.includes('#hand=2B.2B.4B.N'), 'bad link ' + url);
-  await page.click('#newgame'); await add(page, ['E']);
+  await more(page, '#newgame'); await add(page, ['E']);
   await page.goto(url); await page.waitForTimeout(800);
   ok((await page.$$eval('#rack .t', l => l.length)) === 4, 'shared rack not opened');
   ok(!(await page.evaluate(() => location.hash)), 'link left in the address bar');
@@ -625,7 +627,7 @@ await test('Game: card page labels, and locking exposed groups rules out hands a
   ok(await page.$$eval('#results .hand .nm', l => l.every(x => /^Page \d+, /.test(x.textContent))), 'Play has no page labels');
   await page.screenshot({ path: path.join(out, `play-exposed-${browserName}.png`) });
   const pass = await page.$$eval('#results .pass .t', l => l.map(x => x.dataset.t)); ok(!pass.includes('4C') && !pass.includes('2C'), 'Play suggests passing an exposed tile: ' + pass);
-  await page.click('#newgame'); ok((await st('mj.exp')).length === 0, 'New game kept the exposed groups');
+  await more(page, '#newgame'); ok((await st('mj.exp')).length === 0, 'New game kept the exposed groups');
   ok(before.length === 3, 'Game did not show 3 hands'); ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 /* Full game. The page also hands out its private state here, so a test can set up a table and check all four racks. */
@@ -788,6 +790,27 @@ await test('Full game: 12 whole games by computer players never lose a tile, and
       if (FG.st !== 'over') bad.push('did not end'); else if (FG.res.i !== null) { wins++; if (FG.res.r.s.miss) bad.push('won without a hand'); } calls += FG.seats ? FG.seats.reduce((a, s) => a + s.exp.length, 0) : 0; }
     return { bad, wins, calls }; });
   ok(!r.bad.length, r.bad.join()); ok(r.wins >= 2 && r.calls >= 6, JSON.stringify(r)); ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+
+await test('Icon buttons: one row on phones, the plain buttons on wider screens', async () => {
+  const f = await fullGame(), { page, ctx } = f, kids = q => page.$$eval(q + ' > .ic', l => l.filter(x => x.offsetWidth).map(x => x.id).join());
+  // in every row: nothing spills out, labels fit their button, and everything is on one line
+  const neat = q => page.evaluate(q => { const r = document.querySelector(q), b = [...r.children].filter(x => x.offsetWidth && getComputedStyle(x).position !== 'absolute'); return document.documentElement.scrollWidth <= innerWidth && b.every(x => x.scrollWidth <= x.clientWidth + 1) && Math.max(...b.map(x => x.getBoundingClientRect().top)) < Math.min(...b.map(x => x.getBoundingClientRect().bottom)); }, q);
+  const widths = [320, 375, 390, 430];
+  for (const w of widths) { await page.setViewportSize({ width: w, height: 800 }); ok(await neat('#rack+.bar'), 'Play row at ' + w); }
+  ok(await kids('#rack+.bar') === 'undo,clear,xpose,share,barmore', await kids('#rack+.bar')); ok(await page.isHidden('#newgame'), 'the More menu starts open');
+  await page.click('#barmore'); ok(await page.isVisible('#newgame') && await page.getAttribute('#barmore', 'aria-expanded') === 'true', 'More did not open');
+  await page.keyboard.press('Escape'); ok(await page.isHidden('#newgame'), 'Escape did not close More');
+  await page.click('#barmore'); await page.click('#apptitle'); ok(await page.isHidden('#newgame'), 'a tap outside did not close More');
+  await more(page, '#newgame'); ok(await page.isHidden('#newgame'), 'More stayed open after a pick');
+  await page.click('#mgame'); ok(await kids('.gturn') === 'gthey,gdrew,gundo,gxp,gnew', await kids('.gturn')); for (const w of widths) { await page.setViewportSize({ width: w, height: 800 }); ok(await neat('.gturn'), 'Game row at ' + w); }
+  await page.setViewportSize({ width: 1000, height: 800 }); await page.waitForTimeout(80); ok(await kids('.gfoot') === 'gnew,gxp' && await page.isHidden('.gturn svg'), 'Game did not go back to plain buttons');
+  await page.click('#mplay'); ok(await page.isVisible('#newgame') && await page.isVisible('#deal') && await page.isHidden('#barmore'), 'Play did not go back to plain buttons');
+  await page.setViewportSize({ width: 390, height: 800 }); await page.click('#mprac'); await page.click('#fgdeal'); await page.evaluate(() => fgBegin()); await f.table({ turn: 0, seats: [{}, {}, {}, {}], next: '9B 9B' }); await f.phase('throw');
+  ok(await kids('.fgbtn') === 'fghint,fgcard,fgsort,fgquit', await kids('.fgbtn')); for (const w of widths) { await page.setViewportSize({ width: w, height: 800 }); ok(await neat('.fgbtn'), 'full game row at ' + w); }
+  await page.click('#fgquit'); ok(await page.getAttribute('#fgquit', 'aria-label') === 'Tap again to end this game' && await page.isVisible('#fgrack'), 'End did not ask first');
+  await page.setViewportSize({ width: 1000, height: 800 }); await page.waitForTimeout(80); ok(await kids('.fgfoot') === 'fgquit', 'End game is not under the table on a wide screen');
+  await page.click('#fgquit'); ok(await page.isVisible('#fgdeal'), 'End did not end the game'); ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
 await test('Full game: Easy, Medium and Hard, kept for the next game, and hints that never change', async () => {
