@@ -1,0 +1,36 @@
+name: Typewriter tests
+on:
+  pull_request:
+    paths: ['typewriter/**', 'assets/back-to-apps.js', 'index.html', '.github/workflows/typewriter-tests.yml']
+  push:
+    branches: [main]
+    paths: ['typewriter/**', 'assets/back-to-apps.js', 'index.html', '.github/workflows/typewriter-tests.yml']
+  workflow_dispatch:
+jobs:
+  smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        browser: [chromium, webkit]
+    defaults:
+      run:
+        working-directory: typewriter/tests
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node engine.mjs
+      - run: npm install
+      - run: npx playwright install --with-deps ${{ matrix.browser }}
+      - run: node smoke.mjs
+        env:
+          BROWSER: ${{ matrix.browser }}
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: typewriter-screenshots-${{ matrix.browser }}
+          path: typewriter/tests/out/
+          if-no-files-found: ignore

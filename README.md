@@ -8,6 +8,7 @@ Free game, golf and 3D printing apps that run in the browser.
 |---|---|
 | Mahjong Hand Finder | https://apexfoundryworks.com/mahjong/ |
 | BoltForge (bolts, nuts and washers to 3D print) | https://apexfoundryworks.com/boltforge/ |
+| Typewriter (a lever machine and an IBM ball machine) | https://apexfoundryworks.com/typewriter/ |
 | Golf Stats | https://apexfoundryworks.com/golf/ |
 
 The site also has a [blog](https://apexfoundryworks.com/blog/), [FAQ](https://apexfoundryworks.com/faq/), [About page](https://apexfoundryworks.com/about/) and [contact form](https://apexfoundryworks.com/contact/).
