@@ -52,6 +52,10 @@ button:disabled { opacity: .45; cursor: default; }
 .key.down .cap, .key.on .cap { transform: translateY(calc(4px * var(--s))); box-shadow: inset 0 0 0 calc(2.5px * var(--s)) #C8D3D3, 0 calc(1px * var(--s)) 0 var(--under); }
 #app[data-kind=ball] .key.down .cap, #app[data-kind=ball] .key.on .cap { box-shadow: inset 0 calc(-5px * var(--s)) 0 rgba(0, 0, 0, .14), 0 calc(1px * var(--s)) 0 var(--under); }
 
+/* iPhones and iPads only: Silent Mode can mute the page, and the page cannot tell */
+#hint { position: absolute; top: 8px; z-index: 1; display: flex; align-items: center; padding-left: 14px; border-radius: 99px; background: var(--bar); box-shadow: 0 3px 10px rgba(0, 0, 0, .35); font-size: 14px; font-weight: 600; white-space: nowrap; }
+#hint button { width: 40px; height: 36px; border: 0; background: none; font-size: 20px; line-height: 1; }
+
 /* Typing speed */
 #passage { position: absolute; top: 10px; z-index: 1; max-width: calc(100% - 16px); padding: 9px 18px; border-radius: 8px; background: var(--bar); box-shadow: 0 3px 10px rgba(0, 0, 0, .35); color: var(--muted); font: 500 var(--passage, 18px)/1.35 ui-monospace, Menlo, Consolas, monospace; pointer-events: none; }
 #passage div { white-space: pre-wrap; }
@@ -128,6 +132,7 @@ button:disabled { opacity: .45; cursor: default; }
 .short .actions { width: 280px; }
 .short .cap { flex-direction: row; gap: 7px; font-size: 16px; }
 .short .cap small { order: 1; font-size: 13px; opacity: .85; }
+.short #hint { top: auto; bottom: calc(5 * var(--h) + 14px); left: 8px; }
 .short #passage { top: 4px; padding: 3px 10px; }
 @media (max-width: 480px) {
   #bar { gap: 8px; padding-inline: 10px; }

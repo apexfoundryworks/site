@@ -55,6 +55,7 @@ const button = (page, name) => page.getByRole('button', { name, exact: true });
 /* ---------- Mac ---------- */
 if (part('mac')) {
   const page = await open('mac', { viewport: { width: 1280, height: 800 }, acceptDownloads: true });
+  check('mac: no Silent Mode hint', await page.isHidden('#hint'));
   check('mac: nothing typed yet', (await page.textContent('#status')).startsWith('Type on your keyboard'));
   await page.keyboard.type('Dear Ann,');
   await page.keyboard.press('Enter');
@@ -167,6 +168,11 @@ for (const name of devices) {
   for (const k of ['O', 'K']) await page.getByRole('button', { name: k, exact: true }).tap();
   check(name + ': fits', await fits(page));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(out, file + '.png') });
+  if (name.startsWith('iPhone')) {
+    check(name + ': Silent Mode hint', await page.isVisible('#hint'));
+    await page.tap('#hintClose'); await page.reload();
+    check(name + ': the hint stays closed', await page.isHidden('#hint'));
+  }
   await button(page, 'Time me').tap(); await idle(page); await page.waitForTimeout(300);
   check(name + ': timer fits', await fits(page));
   await page.screenshot({ path: path.join(out, file + '-timer.png') });

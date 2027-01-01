@@ -2,7 +2,7 @@
    Follows TypewriterModel.swift in the Mac app. Everything is saved in this browser only. */
 (function () {
 'use strict';
-const VERSION = '1.1';
+const VERSION = '1.2';
 const TW = window.TW, { Page, Passage, TypingTest, Motion, SWING } = TW;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -41,8 +41,9 @@ const sound = {
   },
   ignoreSilentSwitch() {
     if (!isApple) return;
-    if (navigator.audioSession) { try { navigator.audioSession.type = settings.soundOn ? 'playback' : 'auto'; return; } catch (e) { /* use the older way */ } }
-    // Before iOS 17, playing a silent recording alongside has the same effect.
+    if (navigator.audioSession) { try { navigator.audioSession.type = settings.soundOn ? 'playback' : 'auto'; } catch (e) { /* the recording may still do it */ } }
+    // Some iPhones and apps do not follow that setting, but do go by a recording being played. This one is silent.
+    // Neither is certain to work, so the page also shows a hint about Silent Mode.
     if (!this.silence) {
       const bytes = new Uint8Array(44 + 8000).fill(128), view = new DataView(bytes.buffer), text = (at, t) => [...t].forEach((c, i) => { bytes[at + i] = c.charCodeAt(0); });
       text(0, 'RIFF'); view.setUint32(4, 8036, true); text(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
@@ -54,8 +55,9 @@ const sound = {
   },
   /* Call from a key, click or lifted finger. Safe to call every time. */
   wake() {
-    if (!settings.soundOn || this.isRunning) return;
-    this.ignoreSilentSwitch();
+    if (!settings.soundOn) return;
+    if (!this.silence || this.silence.paused) this.ignoreSilentSwitch();
+    if (this.isRunning) return;
     // One that will not start after a few taps is stuck, which can happen on an iPhone after a call. Begin again.
     if (this.context && ++this.tries > 6) { this.context.close().catch(() => {}); this.context = this.motor = null; }
     if (!this.context) {
@@ -392,7 +394,7 @@ function layout() {
   const keys = $('keyboard');
   const scale = Math.min(width / 1280, height / 748);
   keys.style.setProperty('--s', scale);
-  keys.style.setProperty('--h', Math.min(56, Math.max(28, height * (width > height ? 0.5 : 0.46) / 5)) + 'px');
+  $('desk').style.setProperty('--h', Math.min(56, Math.max(28, height * (width > height ? 0.5 : 0.46) / 5)) + 'px');
   $('passage').style.setProperty('--passage', small ? '14px' : Math.max(13, 18 * scale) + 'px');
   painter.resize(width, $('paper').clientHeight, small);
   if (m.view === 'sheet') drawPulledPage();
@@ -461,6 +463,7 @@ function refresh() {
   $('tools').hidden = !!m.test; $('timer').hidden = !m.test;
   $('openDrawer').disabled = !!m.held;
   $('pull').textContent = m.view === 'sheet' ? 'Put page back' : 'Pull out page';
+  $('hint').hidden = !isApple || !settings.soundOn || settings.hintSeen || !!m.test || m.view !== 'machine';
   refreshKeys(); refreshTimer(); refreshPassage(); refreshScore(); refreshSetup(); wantFrame();
   clearTimeout(typedTimer); typedTimer = setTimeout(() => { $('typed').textContent = m.page.text; }, 400);
 }
@@ -645,6 +648,7 @@ $('stopTimer').onclick = stopTimer;
 $('pull').onclick = () => toggle('sheet');
 $('newSheet').onclick = newSheet;
 $('openDrawer').onclick = () => toggle('drawer');
+$('hintClose').onclick = () => { settings.hintSeen = true; saveSettings(); refresh(); };
 $('setupButton').onclick = () => openSetup($('setup').hidden);
 $('score').onclick = (e) => { if (e.target.closest('[data-again]')) setTimer(m.result.minutes); else if (e.target.closest('[data-done]')) putPageBack(); };
 
@@ -679,7 +683,7 @@ document.querySelectorAll('[data-step]').forEach((b) => {
   };
 });
 document.querySelectorAll('[data-spacing]').forEach((b) => { b.onclick = () => { if (m.busy || m.held) return; m.page.setSpacing(+b.dataset.spacing); play('shift'); changed(); }; });
-$('soundOn').onchange = (e) => { settings.soundOn = e.target.checked; saveSettings(); sound.ignoreSilentSwitch(); sound.wake(); sound.runMotor(); if (settings.soundOn) play('key0'); refreshSetup(); };
+$('soundOn').onchange = (e) => { settings.soundOn = e.target.checked; saveSettings(); sound.ignoreSilentSwitch(); sound.wake(); sound.runMotor(); if (settings.soundOn) play('key0'); refresh(); };
 $('humOn').onchange = (e) => { settings.humOn = e.target.checked; saveSettings(); sound.runMotor(); };
 $('volume').oninput = (e) => { settings.volume = e.target.value / 100; sound.setVolume(); };
 $('volume').onchange = () => { saveSettings(); play('key0'); };
