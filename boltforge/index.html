@@ -28,6 +28,7 @@
 :root{--bg:#f4f5f8;--panel:#ffffff;--ink:#1d2330;--mute:#5d6577;--line:#d9dde6;--accent:#2f6fed;--accent-ink:#fff;--field:#f1f3f8;--stage:#e6e9f0}
 @media (prefers-color-scheme:dark){:root{--bg:#14171d;--panel:#1c2029;--ink:#e8ebf2;--mute:#9aa3b5;--line:#2b3140;--accent:#5b8cff;--accent-ink:#0d1220;--field:#252a36;--stage:#10131a}}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 html,body{height:100%;margin:0}
 body{font:14px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;background:var(--bg);color:var(--ink);display:flex;flex-direction:column}
 header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
@@ -100,28 +101,28 @@ details.more summary{list-style:none;cursor:pointer;background:var(--field);bord
 details.more summary::-webkit-details-marker{display:none}
 .morebody{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center}
 .exports{display:flex;gap:8px}
-.short{display:none}
 .mobileonly{display:none}
 header .a2hs-btn{background:var(--field);color:var(--accent);border-color:var(--line);border-radius:7px;font-size:14px;padding:6px 11px}
 header .a2hs-btn:hover{border-color:var(--accent)}
 input,select,textarea{font-size:16px}
 body{height:100vh;height:100dvh}
 @media (max-width:760px){
-  header{gap:6px 8px;padding-bottom:6px}
+  /* Title, 3D view and More on the first row; Part/Plate and Add to plate share the second */
+  header{position:relative;gap:8px;padding-bottom:8px;padding-left:max(12px,env(safe-area-inset-left));padding-right:max(12px,env(safe-area-inset-right))}
+  header h1{flex:1 0 auto}
+  .tabs{order:1;flex:1 0 50%}.tabs button{flex:1}
+  #addPlate{order:2;flex:none}
   header h1{font-size:16px;margin-right:0}
   #toast{display:none}
   button{min-height:40px}
-  .tabs button{padding:6px 14px}
-  #addPlate{padding:6px 9px;font-size:13px}
-  details.more summary{display:block;min-height:40px;line-height:26px}
+  details.more summary{display:block;min-height:40px;line-height:26px;font-size:13px;padding:6px 9px}
+  details.more{position:static}
   .mobileonly{display:inline-block}
   body.hide3d .stage{display:none}
   body.hide3d main{grid-template-rows:1fr}
-  #viewToggle{padding:6px 9px;font-size:13px;margin-left:auto}
-  #viewToggle+details.more{margin-left:0}
-  .long{display:none}.short{display:inline}
+  #viewToggle{padding:6px 7px;font-size:13px}
   .grow{display:none}
-  .morebody{display:none;position:fixed;left:12px;right:12px;top:calc(env(safe-area-inset-top) + 58px);z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
+  .morebody{display:none;position:absolute;left:12px;right:12px;top:calc(100% + 6px);z-index:5;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;box-shadow:0 8px 28px rgba(0,0,0,.28)}
   details.more[open] .morebody{display:flex}
   .exports{position:fixed;left:0;right:0;bottom:0;z-index:4;padding:10px max(14px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left));background:var(--panel);border-top:1px solid var(--line)}
   .exports button{flex:1;min-height:46px;font-size:16px}
@@ -133,12 +134,17 @@ body{height:100vh;height:100dvh}
   .check input{width:22px;height:22px}
   .cards{gap:8px}
   .card{padding:6px 3px;min-height:112px}
-  .viewbtns{right:6px;top:6px;gap:5px}
-  .viewbtns button,.viewbtns label{min-height:32px;padding:3px 8px}
-  .hud{bottom:6px;font-size:11px}
-  #sbSum{display:block;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 8px}
+  /* View buttons, 3D view and summary stack, so nothing sits on top of the part */
+  .stage{display:flex;flex-direction:column;gap:6px;padding:8px 12px}
+  .viewbtns{position:static;order:-1;gap:8px}
+  .viewbtns button,.viewbtns label{flex:1 1 auto;justify-content:center;min-height:38px;padding:3px 8px;font-size:13px}
+  #gl{position:relative;flex:1 1 0;min-height:0;height:auto}
+  .hud{position:relative;left:auto;right:auto;bottom:auto}
+  .hud #warn{max-height:54px;overflow:auto;pointer-events:auto}
+  #sbSum{display:flex;align-items:center;gap:8px;color:var(--ink);background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:4px 4px 4px 10px}
+  #sbSum>span{flex:1;min-width:0}#sbSum .ok,#sbSum .bad{white-space:nowrap}.sbtoggle{flex:none;margin:0;min-height:36px;padding:2px 12px;font-size:13px}
   #sbSum:empty{display:none}
-  #sbRows{display:none;max-width:none;margin-top:4px}.hud.open #sbRows{display:block}
+  #sbRows{display:none;position:absolute;left:0;right:0;bottom:calc(100% + 6px);max-width:none}.hud.open #sbRows:not(:empty){display:block}
   .hud #ver{display:none}
   .group{padding:8px 11px 12px}
   .kind .seg button{min-height:44px}
@@ -150,7 +156,7 @@ body{height:100vh;height:100dvh}
 <header>
   <h1>BoltForge <a class="by" href="https://apexfoundryworks.com/" target="_blank" rel="noopener">by Apex Foundry Works</a></h1>
   <div class="tabs" role="group" aria-label="Part or plate"><button id="modePart" class="on" aria-pressed="true">Part</button><button id="modePlate" aria-pressed="false">Plate</button></div>
-  <button id="addPlate" title="Put this part on the plate (up to 10 parts)"><span class="long">Add to plate</span><span class="short">+ Plate</span></button>
+  <button id="addPlate" title="Put this part on the plate (up to 10 parts)">Add to plate</button>
   <span id="toast" role="status" aria-live="polite"></span>
   <span class="grow"></span>
   <button id="viewToggle" class="mobileonly" aria-pressed="true">3D view: On</button>
@@ -180,7 +186,7 @@ body{height:100vh;height:100dvh}
 // BoltForge core: geometry for bolts, nuts, washers, split bolts, plate layout, STL / 3MF export, presets.
 // A port of the FastenerKit Swift sources. Pure functions, no DOM, so it runs in the browser and in Node.
 const BF = (() => {
-  const VERSION = '4.13';
+  const VERSION = '4.14';
   const PI = Math.PI, TAU = 2 * Math.PI;
   const clamp = (x, lo, hi) => Math.min(Math.max(x, lo), Math.max(lo, hi));
   const r1 = x => Math.round(x * 10) / 10;
@@ -1935,7 +1941,7 @@ if (typeof module !== 'undefined') module.exports = BF;
       rows.append(h('div', { class: 'sbrow' }, h('span', { class: 'sbk' }, k), h('span', { class: 'sbv' }, val)));
     }
     sum.textContent = '';
-    sum.append(d.summary, ' ', h('span', { class: d.fit.ok ? 'ok' : 'bad' }, d.fit.ok ? '✓ fits plate' : '✗ too big'), d.dirty ? ' ' + d.dirty : '');
+    sum.append(h('span', null, d.summary, ' ', h('span', { class: d.fit.ok ? 'ok' : 'bad' }, d.fit.ok ? '✓ fits plate' : '✗ too big'), d.dirty ? ' ' + d.dirty : ''));
     sum.append(h('button', { type: 'button', class: 'sbtoggle', onclick: () => document.getElementById('hud').classList.toggle('open') }, 'Details'));
   }
   function clearStatus(msg) { statusEl.textContent = msg; document.getElementById('sbRows').textContent = ''; document.getElementById('sbSum').textContent = ''; }

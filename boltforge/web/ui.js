@@ -481,7 +481,7 @@
       rows.append(h('div', { class: 'sbrow' }, h('span', { class: 'sbk' }, k), h('span', { class: 'sbv' }, val)));
     }
     sum.textContent = '';
-    sum.append(d.summary, ' ', h('span', { class: d.fit.ok ? 'ok' : 'bad' }, d.fit.ok ? '✓ fits plate' : '✗ too big'), d.dirty ? ' ' + d.dirty : '');
+    sum.append(h('span', null, d.summary, ' ', h('span', { class: d.fit.ok ? 'ok' : 'bad' }, d.fit.ok ? '✓ fits plate' : '✗ too big'), d.dirty ? ' ' + d.dirty : ''));
     sum.append(h('button', { type: 'button', class: 'sbtoggle', onclick: () => document.getElementById('hud').classList.toggle('open') }, 'Details'));
   }
   function clearStatus(msg) { statusEl.textContent = msg; document.getElementById('sbRows').textContent = ''; document.getElementById('sbSum').textContent = ''; }
