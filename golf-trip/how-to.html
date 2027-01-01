@@ -22,7 +22,7 @@
 <header class="bar"><h1>Golf trip planner</h1><a class="btn" href="./">Open the app</a></header>
 <main class="setup guide">
 <div><h2 class="title">How to use it</h2><p>You need a list of courses for the place you’re going. Claude, an AI assistant, can research it for you. Then you narrow the list down here and vote as a group.</p>
-<p class="soft" style="margin-top:8px">Jump to: <a href="#group">vote as a group</a>, <a href="#after">after the voting</a>, <a href="#add">add a course</a>, <a href="#update">update your sheet’s script</a>, <a href="#sheet">change your Google Sheet safely</a>, <a href="#questions">questions</a></p></div>
+<p class="soft" style="margin-top:8px">Jump to: <a href="#group">vote as a group</a>, <a href="#after">after the voting</a>, <a href="#add">add a course</a>, <a href="#update">update your sheet’s script</a>, <a href="#sheet">change your Google Sheet safely</a>, <a href="#privacy">privacy</a>, <a href="#questions">questions</a></p></div>
 
 <section class="panel"><h2>1. Fill in the starter file</h2>
 <ol><li>Download the file and open it in Excel, Numbers, or Google Sheets.</li>
@@ -102,6 +102,25 @@
 <p><b>Sort in the app, not in the sheet</b></p>
 <p>Sorting in the app is always safe and never changes your sheet. Sorting a tab in the sheet can put prices beside the wrong course if its formulas point to rows on another tab. Files made from the current starter file are meant to be safe to sort. If you’re not sure, don’t sort the sheet.</p>
 <p class="note">If a cell shows #REF! or #N/A, fix it first. That price or fact will be missing or wrong in the app.</p></section>
+
+<section class="panel" id="privacy"><h2>Your information and privacy</h2>
+<p>There’s no account, no ads and no tracking. Your courses and votes are never sent to this website, so its maker can’t see them or get them back for you. Where they’re kept depends on how you use the app.</p>
+<p><b>On your own, with an Excel file</b></p>
+<ul><li>Your courses, votes, notes and day plan stay in the browser you’re using, on that device.</li>
+<li>Nothing syncs. Another phone, computer or browser won’t have them.</li>
+<li>They’re gone if you clear your browser’s website data or close a private window. Safari can also clear them after about a week of use without opening the app. Use <b>Save to Excel</b> on Picks to keep a copy of your picks.</li></ul>
+<p><b>As a group, with a Google Sheet</b></p>
+<ul><li>Everything the group shares is in the trip owner’s Google account, not only on your device. That’s why it shows up on every golfer’s phone.</li>
+<li>Every golfer with a link can see the courses, everyone’s names, votes and notes, the day plan, who owes what, and where you’re staying.</li>
+<li>A link works like a key, so keep yours to yourself. Your browser remembers it, so use <b>New link</b> if you opened it on a shared computer.</li>
+<li>The sheet’s Golfers tab holds every link. Anyone who can open the sheet itself can see them all.</li>
+<li>Removing a golfer stops their link and hides their votes, but the votes stay in the sheet until the owner deletes them there.</li></ul>
+<p><b>When something goes to another company</b></p>
+<ul><li><b>Google Maps</b> gets the address where you’re staying and the courses when the owner gets drive times or adds a course after that, and when you open a map or directions link.</li>
+<li><b>Your calendar</b> gets a tee time or reminder only when you add it. Google gets it if you choose Google Calendar.</li>
+<li><b>Claude</b> gets what’s in your starter file if you attach it to a chat.</li>
+<li><b>GitHub</b>, which hosts this website, can see your internet address when you open the app, as any web host can. It doesn’t get your courses or votes.</li></ul>
+<p class="note">The site’s <a href="/terms/">terms and privacy page</a> covers all the apps here.</p></section>
 
 <section class="panel" id="questions"><h2>Questions</h2>
 <dl class="faq"><dt>Who can see our votes?</dt><dd>Only the golfers you add. Each group has its own sheet, so other groups never see yours. A golfer’s link works like a key: whoever has it can see the group’s votes and vote as that golfer.</dd>
