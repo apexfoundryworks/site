@@ -97,19 +97,20 @@ const showWhole = card => store.open({ kind: 'whole', card })
 function repunch(card) { state.sheet = { kind: 'repunch', card }; refresh() }
 
 function Hopper() {
+  const narrow = useNarrow()
   const { cards } = deck(), busy = isBusy(), list = store.chosen(), one = list.length === 1 ? list[0] : null, [picks, setPicks] = useState(false)
   useEffect(() => setPicks(false), [state.deckID])
   return html`<section class="hopper">
     <div class="row">
       <${Languages} value=${deck().language} disabled=${busy} onChange=${store.setLanguage} />
       <span class="gap"></span>
-      ${one && html`<${Button} disabled=${busy} onClick=${() => store.edit(one)}>Edit card<//>`}
+      ${one && html`<${Button} disabled=${busy} onClick=${() => store.edit(one)}>${narrow ? 'Edit' : 'Edit card'}<//>`}
       ${list.length ? html`<${Button} disabled=${busy} onClick=${store.removeChosen}>${one ? 'Remove' : `Remove ${list.length} cards`}<//>` : html`<${Button} onClick=${() => set({ place: null, tool: 'keypunch' })}>Punch a card<//>`}
       ${one && html`<${Button} icon="more" label="More for this card" aria-haspopup="menu" onClick=${e => menu(e, cardItems(one, cards.indexOf(one)))} />`}
     </div>
     ${cards.length ? html`<${Stack} picks=${picks} />` : html`<p class="nothing">The hopper is empty. Punch some cards, paste a program, or drop a program file here.</p>`}
     <div class="row note">
-      ${one ? html`<span>New cards here:</span><${Button} onClick=${() => insert('before', one)}>Insert before<//><${Button} onClick=${() => insert('after', one)}>Insert after<//>`
+      ${one ? html`${!narrow && html`<span>New cards here:</span>`}<${Button} onClick=${() => insert('before', one)}>Insert before<//><${Button} onClick=${() => insert('after', one)}>Insert after<//>`
         : html`<span>${list.length ? `${list.length} cards chosen. Drag one to move them all, or cut, copy and paste them.` : 'Drag the bars to move a card.'}</span>`}
       <span class="gap"></span>
       ${cards.length > 1 && html`<button type="button" class="link" aria-pressed=${picks} onClick=${() => setPicks(!picks)}>${picks ? 'Done choosing' : 'Choose several'}</button>`}
@@ -255,7 +256,7 @@ function Data() {
   const items = [['New tray', store.newTray], ['Move the deck’s data cards to a tray', store.dataToTray, start == null], null,
     ['Rename tray', () => store.open({ kind: 'name', title: 'Rename data tray', value: tray.name, button: 'Rename', done: store.renameTray }), !tray], ['Delete tray', store.deleteTray, !tray]]
   return html`<div class="data">
-    <div class="row"><label>Data <select value=${tray?.id ?? ''} disabled=${busy} title="What the program reads when it runs" onChange=${e => store.chooseTray(e.target.value)}>
+    <div class="row"><label class="labelled">Data <select value=${tray?.id ?? ''} disabled=${busy} title="What the program reads when it runs" onChange=${e => store.chooseTray(e.target.value)}>
       <option value="">Cards in the deck</option>${d.trays.map(t => html`<option value=${t.id}>${t.name}</option>`)}</select></label>
       <${Button} disabled=${busy} aria-haspopup="menu" title="A tray keeps a set of data beside the deck" onClick=${e => menu(e, items)}>Tray<//></div>
     ${tray && html`<textarea key=${tray.id} aria-label="Data cards" spellcheck=${false} autocapitalize="characters" disabled=${busy} value=${tray.text} onBlur=${store.endTrayEdit}

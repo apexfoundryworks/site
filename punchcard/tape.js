@@ -162,6 +162,6 @@ export function Tape() {
             <div class="switches">${[7, 6, 5, 4, 3, 2, 1, 0].map(bit => html`<button type="button" class=${Math.floor(bit / 3) % 2 ? 'pale' : ''} aria-pressed=${!!(strip.switches & 1 << bit)} aria-label=${`Channel ${bit + 1}`} onClick=${() => { strip.switches ^= 1 << bit; refresh() }}></button>`)}
               <${Button} onClick=${() => punch([strip.switches])}>Punch row<//></div></div>
           <div class="row"><strong>${position < rows.length ? tape.name(now) : 'END'}</strong><span>Row ${Math.min(position + 1, rows.length).toLocaleString()} of ${rows.length.toLocaleString()}<br />Octal ${padded(now, 8, 3)}, binary ${padded(now, 2, 8)}</span></div>
-          <label>Reader speed <select value=${strip.speed} onChange=${e => { strip.speed = +e.target.value; if (isReading) read(); refresh() }}><option value="10">Teletype, 10 a second</option><option value="300">High speed, 300 a second</option></select></label>
+          <label class="labelled">Reader speed <select value=${strip.speed} onChange=${e => { strip.speed = +e.target.value; if (isReading) read(); refresh() }}><option value="10">Teletype, 10 a second</option><option value="300">High speed, 300 a second</option></select></label>
         </section></div></main>`
 }
