@@ -700,10 +700,14 @@ if (!ONLY || ONLY === 'Mac') {
 
 // The Apex site around the app: the bar back to the app folder, and other apps' offline copies.
 if (!ONLY || ONLY === 'Mac') {
-  await test('Site', 'Apex apps bar only when opened from the folder; no usage counts', async () => {
+  await test('Site', 'bar back to the homepage or the app folder, none from its own icon; no usage counts', async () => {
     const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
     let page = await openApp(ctx); current = page;
-    ok(await page.locator('.apex-back').count() === 0, 'no bar when opened directly');
+    ok(await page.locator('.apex-back').getAttribute('href') === '/', 'in a browser the bar links to the homepage');
+    const icon = await browser.newContext({ viewport: { width: 390, height: 844 } });
+    await icon.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }));
+    ok(await (await openApp(icon)).locator('.apex-back').count() === 0, 'no bar when opened from its own Home Screen icon');
+    await icon.close();
     ok(!await page.evaluate(() => golfStats.statsOn() || golfStats.statCount('', 'x')), 'usage counts are off');
     await tap(page, '#menuBtn'); await tap(page, '#sheet [data-act=settings]');
     ok(await page.locator('[data-setting=stats]').count() === 0, 'no usage switch in Settings');
