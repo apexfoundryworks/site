@@ -400,7 +400,7 @@ function draw() {
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
   $('#view').innerHTML = views[S.view](); showDue();
   $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}>${t}</button>`).join('');
-  $('#who').innerHTML = S.me ? `Voting as <strong>${esc(S.me)}</strong>` : 'Add your name';
+  $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
   if (stack) $('.stack') && ($('.stack').scrollTop = stack);
   for (const [id, k, v] of typed) { const x = document.getElementById(id); if (x?.dataset.keep === k) x.value = v; }
   if (key) $(key)?.focus({ preventScroll: true });
@@ -431,8 +431,23 @@ async function copy(t, done) { try { await navigator.clipboard.writeText(t); toa
 
 function setSort(v) { if (S.view === 'picks') S.picksort = v; else { S.f.sort = v; save(); } draw(); }
 
+// ---- Everything the app does ---- [where it is, [name, what it does, 'o' for the trip owner only and 'g' for a Google Sheet, a screen of its own]]
+const FEATURES = [
+  ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Plan a new trip', 'Get the starter file, and have Claude find the courses'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
+  ['list', 'Narrow down', [['Filters', 'City, price, day, time, course type, rating and more'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
+  ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Course details', 'Prices, policies, tees, phone, website and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
+  ['picks', 'Picks', [['Everyone’s votes', 'Votes and notes, with the favorites first'], ['Who still has to vote', 'And how many picks they have left', 'g'], ['Vote-by date', 'A deadline every golfer sees', 'og'], ['Invite golfers', 'Add a golfer and send their private link', 'og', 'group'], ['Booking reminders', 'In your calendar for the day a course opens'], ['Print or save to Excel', 'Keep a copy of your picks']]],
+  ['plan', 'Day plan', [['Plan each day', 'Courses, tee times, costs and what’s booked', 'o'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
+];
+function features() {
+  const d = $('#menu'), group = S.src.kind === 'sheet', can = !group || S.owner;
+  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
+  d.showModal(); d.scrollTop = 0;
+}
+
 // ---- What the buttons do ----
 const acts = {
+  features: () => features(), close: () => $('#menu').close(), feature: d => { $('#menu').close(); go(d.to); },
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
   map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
   unplan: d => { savePlan(S.plan.filter((_, i) => i !== +d.i)); draw(); },

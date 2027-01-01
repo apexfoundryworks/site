@@ -200,3 +200,7 @@ form.link { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } form.
 .payer { display: block; font-size: 15px; color: var(--soft); } .payer select { color: var(--ink); } .split { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; border: 0; } .split legend { padding: 0; font-size: 15px; color: var(--soft); } .split .done { font-weight: 400; }
 @media print { #due { display: none; } }
 .two ul.people { padding: 0; } .two .people li { margin: 0; }
+#menu { width: min(980px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); } #menu h2 { margin: 0; } .feats { columns: 3; column-gap: 24px; margin-top: 14px; } .feats section { break-inside: avoid; margin-bottom: 18px; } .feats h3 { font-size: 17px; padding-bottom: 4px; border-bottom: 2px solid var(--deep); }
+.feats button { display: block; width: 100%; min-height: 44px; padding: 7px 6px; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; line-height: 1.25; } .feats button:hover { background: var(--head); } .feats .soft { display: block; font-size: 15px; } .tag { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 6px; background: var(--head); color: var(--deep); font-size: 13px; font-weight: 600; }
+@media (max-width: 860px) { .feats { columns: 2; } } @media (max-width: 560px) { .feats { columns: 1; } #menu { padding: 16px; } }
+@media (max-width: 480px) { .tools { gap: 12px; } #who .as { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
