@@ -1,7 +1,7 @@
 /**
  * Golf Trip Planner: lets the web app read this sheet's courses, and save the group's votes, notes and day plan.
- * It writes to four tabs of its own, which it adds when they are first needed:
- *   Golfers (each golfer's private link), Votes, Day plan, and Drive times.
+ * It writes to tabs of its own, which it adds when they are first needed:
+ *   Golfers (each golfer's private link), Votes, Day plan, Drive times, Paid back, Price checks, and Trip settings.
  * When the owner adds a course in the app, it also adds one row at the bottom of each course tab.
  * It never changes the courses that are already there.
  * Keep the Golfers tab private: anyone with a golfer's link can vote as that golfer.
@@ -11,8 +11,11 @@ const TABS = ['Courses', 'Prices by day', 'Course details', 'Booking policies'];
 const MINE = {
   'Golfers': ['Golfer', 'Link', 'Owner'],
   'Votes': ['Golfer', 'Course', 'Vote', 'Changed', 'Note'],
-  'Day plan': ['Day', 'Time', 'Course', 'Cost', 'Booked'],
-  'Drive times': ['Course', 'Minutes', 'Miles', 'Latitude', 'Longitude', 'From']
+  'Day plan': ['Day', 'Time', 'Course', 'Cost', 'Booked', 'Paid by', 'Split between'],
+  'Drive times': ['Course', 'Minutes', 'Miles', 'Latitude', 'Longitude', 'From'],
+  'Paid back': ['From', 'To', 'Amount'],
+  'Price checks': ['Course', 'Checked'],
+  'Trip settings': ['Setting', 'Value']
 };
 const STAY = 'Where you’re staying';
 
@@ -48,8 +51,11 @@ function doPost(e) {
     let lost = null;
     if (routes) saveRoutes_(book, routes);
     else if ('course' in ask) saveVote_(book, me, ask);
-    else if ('newCourse' in ask) lost = addCourse_(book, owner_(me), ask.newCourse);
+    else if ('newCourse' in ask) { lost = addCourse_(book, owner_(me), ask.newCourse); if (ask.on) try { saveCheck_(book, me, ask.newCourse.course, ask.on); } catch (err) { /* the course is in, which is what matters */ } }
     else if ('plan' in ask) savePlan_(book, owner_(me), ask.plan);
+    else if ('paidBack' in ask) savePaidBack_(book, owner_(me), ask.paidBack);
+    else if ('checked' in ask) saveCheck_(book, owner_(me), ask.checked, ask.on);
+    else if ('voteBy' in ask) saveVoteBy_(book, owner_(me), ask.voteBy);
     else if ('add' in ask) addGolfer_(book, owner_(me), ask);
     else if ('renew' in ask) renewGolfer_(book, owner_(me), ask);
     else if ('remove' in ask) removeGolfer_(book, owner_(me), ask.remove);
@@ -140,12 +146,43 @@ function savePlan_(book, me, plan) {
     const day = String(r[0]), time = String(r[1] || ''), course = String(r[2]), cost = r[3] === '' || r[3] == null ? '' : Number(r[3]);
     if (!/^[\w][\w -]{0,19}$/.test(day) || !/^(\d\d:\d\d)?$/.test(time) || !(cost === '' || (cost >= 0 && cost < 100000))) no_('That plan was not understood.');
     if (known.indexOf(course) < 0) no_('That course is no longer in the sheet.');
-    return [day, time, course, cost, r[4] ? 'Yes' : ''];
+    const payer = String(r[5] || ''), players = String(r[6] || '');
+    if ((payer && !person_(payer)) || (players && !players.split(', ').every(person_))) no_('That plan was not understood.');
+    return [day, time, course, cost, r[4] ? 'Yes' : '', payer, payer ? players : ''];
   });
   const tab = tab_(book, 'Day plan');
-  if (tab.getLastRow() > 1) tab.getRange(2, 1, tab.getLastRow() - 1, 5).clearContent();
+  if (tab.getLastRow() > 1) tab.getRange(2, 1, tab.getLastRow() - 1, MINE['Day plan'].length).clearContent();
   if (rows.length) put_(tab, 2, rows);
 }
+function person_(v) { return /^\p{L}[\p{L}\p{M}\p{N} .'’-]{0,29}$/u.test(v); }
+
+// ---- Money one golfer has paid back to another: the owner's app sends the whole list ----
+function savePaidBack_(book, me, list) {
+  if (!Array.isArray(list) || list.length > 500) no_('That was not understood.');
+  const rows = list.map(function (r) {
+    const from = String(r[0]), to = String(r[1]), amount = Number(r[2]);
+    if (!person_(from) || !person_(to) || same_(from, to) || !(amount > 0 && amount < 1000000)) no_('That was not understood.');
+    return [from, to, amount];
+  });
+  const tab = tab_(book, 'Paid back');
+  if (tab.getLastRow() > 1) tab.getRange(2, 1, tab.getLastRow() - 1, 3).clearContent();
+  if (rows.length) put_(tab, 2, rows);
+}
+
+// ---- The day a course's price was last checked, and the day votes are due ----
+function date_(v) { return /^20\d\d-[01]\d-[0-3]\d$/.test(String(v)) ? String(v) : no_('That date was not understood.'); }
+function saveCheck_(book, me, name, on) {
+  const course = clean_(name, 80), day = date_(on);
+  if (!courses_(book).some(function (c) { return c.course === course; })) no_('That course is no longer in the sheet.');
+  keep_(book, 'Price checks', course, day);
+}
+function saveVoteBy_(book, me, on) { keep_(book, 'Trip settings', 'Vote by', on === '' ? '' : date_(on)); }
+function keep_(book, name, what, value) {
+  const rows = rows_(book, name), at = rows.findIndex(function (r) { return String(r[0]) === what; });
+  put_(tab_(book, name), (at < 0 ? rows.length : at) + 2, [[what, value]]);
+}
+// Dates are saved as text, but someone may have typed one over
+function day_(v) { return v instanceof Date ? Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd') : /^20\d\d-\d\d-\d\d$/.test(String(v)) ? String(v) : ''; }
 
 // ---- A new course: one row at the bottom of each course tab ----
 function course_(v) {
@@ -304,13 +341,16 @@ function state_(book, me) {
   all.forEach(function (g) { names[g.name.toLowerCase()] = g.name; });
   return {
     v: 2,
-    adds: true, // tells the app that this copy of the script can add courses
+    script: 1.5, // tells the app what this copy of the script can do
     me: { name: me.name, owner: me.owner },
     golfers: all.map(function (g) { return me.owner ? [g.name, g.owner, g.link] : [g.name, g.owner]; }),
     votes: rows_(book, 'Votes').map(function (r) { return [names[String(r[0]).trim().toLowerCase()], String(r[1]), String(r[2]), String(r[4])]; })
       .filter(function (r) { return r[0] && r[1] && (r[2] || r[3]); }),
-    plan: rows_(book, 'Day plan').map(function (r) { return [String(r[0]), String(r[1]), String(r[2]), r[3] === '' ? '' : Number(r[3]), r[4] === 'Yes']; })
-      .filter(function (r) { return r[0] && r[2]; })
+    plan: rows_(book, 'Day plan').map(function (r) { return [String(r[0]), String(r[1]), String(r[2]), r[3] === '' ? '' : Number(r[3]), r[4] === 'Yes', String(r[5]), String(r[6])]; })
+      .filter(function (r) { return r[0] && r[2]; }),
+    paidBack: rows_(book, 'Paid back').map(function (r) { return [String(r[0]), String(r[1]), Number(r[2])]; }).filter(function (r) { return r[0] && r[1] && r[2] > 0; }),
+    checks: rows_(book, 'Price checks').map(function (r) { return [String(r[0]), day_(r[1])]; }).filter(function (r) { return r[0] && r[1]; }),
+    voteBy: rows_(book, 'Trip settings').reduce(function (v, r) { return same_(r[0], 'Vote by') ? day_(r[1]) : v; }, '')
   };
 }
 

@@ -22,7 +22,7 @@
 <header class="bar"><h1>Golf trip planner</h1><a class="btn" href="./">Open the app</a></header>
 <main class="setup guide">
 <div><h2 class="title">How to use it</h2><p>You need a list of courses for the place you’re going. Claude, an AI assistant, can research it for you. Then you narrow the list down here and vote as a group.</p>
-<p class="soft" style="margin-top:8px">Jump to: <a href="#group">vote as a group</a>, <a href="#add">add a course</a>, <a href="#sheet">change your Google Sheet safely</a>, <a href="#questions">questions</a></p></div>
+<p class="soft" style="margin-top:8px">Jump to: <a href="#group">vote as a group</a>, <a href="#after">after the voting</a>, <a href="#add">add a course</a>, <a href="#update">update your sheet’s script</a>, <a href="#sheet">change your Google Sheet safely</a>, <a href="#questions">questions</a></p></div>
 
 <section class="panel"><h2>1. Fill in the starter file</h2>
 <ol><li>Download the file and open it in Excel, Numbers, or Google Sheets.</li>
@@ -56,6 +56,15 @@
 <li>On <b>Location</b>, enter where you’re staying and click <b>Get drive times</b>. <b>See it in Google Maps</b> shows whether it’s the right place.</li></ol>
 <p class="note">Picks shows who still has to vote. Golfers see the day plan, and only the person who set up the sheet can change it.</p></section>
 
+<section class="panel" id="after"><h2>Deadlines, tee times and money</h2>
+<ul><li><b>Vote by:</b> the trip owner sets a date on <b>Picks</b>. Every golfer sees it in the app, with how many picks they have left. People can still vote after it.</li>
+<li><b>Price age:</b> the app shows when prices were last checked, and flags any older than three weeks. After checking one with the course, the trip owner can click <b>I checked it today</b> on <b>Go through</b>. To change the price itself, edit the sheet.</li>
+<li><b>Days out:</b> under each booking date is how many days ahead that course sells tee times.</li>
+<li><b>Tee times in your calendar:</b> once a round on <b>Day plan</b> has a tee time and is marked Booked, every golfer can add it to their calendar. If the time changes later, add it again and delete the old one.</li>
+<li><b>Share the plan:</b> on <b>Day plan</b>, click <b>Copy plan</b> or <b>Share plan</b> to send it to your group chat as text.</li>
+<li><b>Who owes what:</b> if one golfer pays for a round, the trip owner types in the cost for each golfer and chooses who paid and who it was for. Day plan then shows who owes whom. Click <b>Mark as paid</b> when someone pays it back. The app only keeps track, and doesn’t move money.</li></ul>
+<p class="note">The vote-by date, price checks and who owes what need a Google Sheet.</p></section>
+
 <section class="panel" id="add"><h2>Add a course that isn’t listed</h2>
 <p>With a Google Sheet, the person who set up the trip can add a course in the app:</p>
 <ol><li>On <b>Location</b>, click <b>Add a course</b>. If the app asks you to <a href="#update">update your sheet’s script</a>, do that first.</li>
@@ -70,7 +79,7 @@
 <p class="note">Claude can look up the details. In the chat where it made your file, ask: “Add [course name] in [city] to my golf trip. Give me one row to paste at the bottom of each course tab.” Check the price with the course.</p></section>
 
 <section class="panel" id="update"><h2>Update your sheet’s script</h2>
-<p>Do this only when the app asks. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p>
+<p>Adding a course, the vote-by date, price checks and who owes what need the newest script. If you connected your sheet before January 2, 2027, update it once. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p>
 <ol><li>In the app, go to <b>Location</b>, click <b>Add a course</b>, then <b>Copy the script</b>.</li>
 <li>Open your Google Sheet. Choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
 <li>Delete what’s in the editor, paste the new script, and click the save icon.</li>
@@ -81,7 +90,7 @@
 <section class="panel" id="sheet"><h2>Change your Google Sheet safely</h2>
 <p>You connect the sheet once. After that, everyone uses the app, and it saves votes, notes, and the day plan in the sheet for you. You can also add a course in the app. Open the sheet again only to change course information, such as a price. The app shows the change the next time it’s opened or reloaded.</p>
 <p><b>Safe to do</b></p>
-<ul><li>Update prices and other facts. In a file from Claude, change prices on <b>Prices by day</b>, because the prices on <b>Courses</b> are usually formulas that fill in from there.</li>
+<ul><li>Update prices and other facts. When you’ve checked them all again, change the “checked” date at the top of <b>Prices by day</b>, written like “Checked Jan 1, 2027”. In a file from Claude, change prices on <b>Prices by day</b>, because the prices on <b>Courses</b> are usually formulas that fill in from there.</li>
 <li>Change colors, and resize rows or columns.</li>
 <li>Add, move, or hide columns. The app finds columns by their heading and ignores extra ones.</li>
 <li>Change formulas. The app reads the result that a cell shows.</li></ul>
@@ -89,7 +98,7 @@
 <ul><li><b>Tab names:</b> Courses, Prices by day, Course details, and Booking policies.</li>
 <li><b>Headings:</b> especially Course, and day headings such as “Fri 19 morning”. Keep them within the top 15 rows.</li>
 <li><b>Course names:</b> spell each one the same on every tab, and don’t rename one after voting starts. Votes are matched to the name.</li>
-<li><b>The app’s own tabs:</b> Golfers, Votes, Day plan, and Drive times. Make those changes in the app.</li></ul>
+<li><b>The app’s own tabs:</b> Golfers, Votes, Day plan, Drive times, Paid back, Price checks, and Trip settings. Make those changes in the app.</li></ul>
 <p><b>Sort in the app, not in the sheet</b></p>
 <p>Sorting in the app is always safe and never changes your sheet. Sorting a tab in the sheet can put prices beside the wrong course if its formulas point to rows on another tab. Files made from the current starter file are meant to be safe to sort. If you’re not sure, don’t sort the sheet.</p>
 <p class="note">If a cell shows #REF! or #N/A, fix it first. That price or fact will be missing or wrong in the app.</p></section>

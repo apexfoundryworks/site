@@ -193,3 +193,10 @@ form.link { display: flex; flex-wrap: wrap; gap: 10px; align-items: end; } form.
 .addform { display: grid; gap: 20px; } .addform label { display: block; font-weight: 600; } .addform :is(input, select) { display: block; width: 100%; height: 46px; margin-top: 4px; border: 1px solid var(--edge); border-radius: 9px; padding: 0 12px; background: #fff; font-weight: 400; }
 .addform .pair { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 16px; align-items: end; } .addform .three { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; } .addform fieldset { border: 0; margin: 14px 0 0; padding: 0; min-width: 0; } .addform legend { padding: 0; margin-bottom: 4px; font-weight: 700; } .addform .three label { font-weight: 400; } .addform .err:empty { display: none; }
 @media (max-width: 480px) { .addform .pair { grid-template-columns: minmax(0, 1fr); } }
+.setup .note .link, .note .link { display: inline; min-height: 0; } .sub { font-size: 16px; margin: 14px 0 4px; }
+#due p { padding: 10px 20px; background: #fce3c6; text-align: center; } #due .link { display: inline; min-height: 0; margin-left: 6px; }
+.age { font-size: 14px; white-space: normal; } .checkrow { margin-top: 10px; justify-content: flex-start; gap: 4px 18px; }
+.due { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: 16px; font-weight: 600; } .due input { width: auto; }
+.payer { display: block; font-size: 15px; color: var(--soft); } .payer select { color: var(--ink); } .split { display: flex; flex-wrap: wrap; gap: 0 18px; margin: 0; padding: 0; border: 0; } .split legend { padding: 0; font-size: 15px; color: var(--soft); } .split .done { font-weight: 400; }
+@media print { #due { display: none; } }
+.two ul.people { padding: 0; } .two .people li { margin: 0; }

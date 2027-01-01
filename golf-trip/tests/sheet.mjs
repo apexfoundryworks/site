@@ -21,5 +21,5 @@ export function pretendSheet(tabs, title = 'Our trip') {
       copyTo(to, type) { if (type !== 'formula') return; set(to.y, to.x, parts(raw(y, x)).map((p, i) => i % 2 ? p : p.replace(REF, (m, t, a, c, b, r) => (t ? t + '!' : '') + a + (a ? c : abc(num(c) + to.x - x)) + b + (b ? r : +r + to.y - y))).join('')); } }; } };
   for (const [n, r] of Object.entries(tabs)) mk(n, r.map(x => [...x]));
   const book = { getName: () => title, getSheetByName: n => sheets[n] || null, getNumSheets: () => 9, insertSheet: n => mk(n, []) };
-  return { sheets, mk, value, google: { SpreadsheetApp: { getActiveSpreadsheet: () => book, flush() {}, CopyPasteType: { PASTE_FORMULA: 'formula', PASTE_FORMAT: 'format' } }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: {} }, Utilities: { getUuid: () => crypto.randomUUID() }, Session: {} } };
+  return { sheets, mk, value, google: { SpreadsheetApp: { getActiveSpreadsheet: () => book, flush() {}, CopyPasteType: { PASTE_FORMULA: 'formula', PASTE_FORMAT: 'format' } }, LockService: { getScriptLock: () => ({ waitLock() {}, releaseLock() {} }) }, ContentService: { createTextOutput: t => ({ setMimeType: () => t }), MimeType: {} }, Utilities: { getUuid: () => crypto.randomUUID() }, Session: { getScriptTimeZone: () => 'UTC' } } };
 }
