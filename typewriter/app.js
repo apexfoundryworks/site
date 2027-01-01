@@ -2,7 +2,7 @@
    Follows TypewriterModel.swift in the Mac app. Everything is saved in this browser only. */
 (function () {
 'use strict';
-const VERSION = '1.2';
+const VERSION = '1.3';
 const TW = window.TW, { Page, Passage, TypingTest, Motion, SWING } = TW;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -417,7 +417,7 @@ function buildKeys() {
   const space = '<button type="button" tabindex="-1" class="key" data-key=" " style="--w:430;--f:4" aria-label="Space"><span class="cap"></span></button>';
   const [r1, r2, r3, r4] = TW.ROWS.map((r) => [...r].map(letter).join('')), mend = m.kind === 'lever' ? 'ribbon' : 'correct';
   const rows = compact
-    ? [r1, r2, r3, tool('shift', 1.5) + r4 + tool('back', 1.5), tool('lock', 1.5) + tool('tab', 1.2) + space + tool(mend, 1.9) + tool('home', 2.2)]
+    ? [r1, r2, r3, tool('shift', 1.9) + r4 + tool('back', 1.9), tool('lock', 1.5) + tool('tab', 1.2) + space + tool(mend, 1.9) + tool('home', 2.2)]
     : [r1 + tool('back'), tool('tab') + r2 + tool(mend), tool('lock') + r3 + tool('home'), tool('shift') + r4 + tool('shift'), space];
   $('keyboard').innerHTML = `<div class="well">${rows.map((r) => `<div class="keys">${r}</div>`).join('')}</div>`;
   refreshKeys();
@@ -462,7 +462,9 @@ function refresh() {
   press(document.querySelectorAll('[data-machine]'), (b) => b.dataset.machine === m.kind);
   $('tools').hidden = !!m.test; $('timer').hidden = !m.test;
   $('openDrawer').disabled = !!m.held;
-  $('pull').textContent = m.view === 'sheet' ? 'Put page back' : 'Pull out page';
+  const pulled = m.view === 'sheet';   // a narrow screen leaves out the word "page"
+  $('pullLabel').innerHTML = pulled ? 'Put <span class="wide">page </span>back' : 'Pull out<span class="wide"> page</span>';
+  $('pull').setAttribute('aria-label', pulled ? 'Put page back' : 'Pull out page');
   $('hint').hidden = !isApple || !settings.soundOn || settings.hintSeen || !!m.test || m.view !== 'machine';
   refreshKeys(); refreshTimer(); refreshPassage(); refreshScore(); refreshSetup(); wantFrame();
   clearTimeout(typedTimer); typedTimer = setTimeout(() => { $('typed').textContent = m.page.text; }, 400);

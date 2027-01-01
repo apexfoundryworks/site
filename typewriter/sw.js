@@ -1,6 +1,6 @@
 // Typewriter offline copy. The network comes first, so a new version shows at once; with no signal the saved copy opens.
-const CACHE = 'typewriter-1.2';
-const V = '?v=1.2';
+const CACHE = 'typewriter-1.3';
+const V = '?v=1.3';
 const FILES = ['./', 'style.css' + V, 'engine.js' + V, 'machine.js' + V, 'app.js' + V, 'manifest.webmanifest', 'fonts/SpecialElite-Regular.ttf', 'fonts/CourierPrime-Regular.ttf', 'icons/icon-192.png', '../assets/back-to-apps.js'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // Only this app's old caches: the other apps keep theirs on the same address.

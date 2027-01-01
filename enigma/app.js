@@ -144,24 +144,66 @@ const KNOCKS = {   // start, decay, tone in Hz, tone level, noise level of each 
   wheel: [[0, .005, 2600, .14, .26], [.022, .006, 1900, .10, .16]],
   plug: [[0, .012, 420, .30, .20], [.03, .005, 1700, .10, .20]],
 };
-let audio;
+// iPhones and iPads have two rules of their own, handled here as on the Typewriter page. A finger allows sound when it
+// lifts, not when it lands. And the silent switch mutes plain web audio, unless the page says that it plays media.
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
+let audio, silence, missed, tries = 0;
 const buffers = {};
-function play(kind) {
-  if (!soundOn || !self.AudioContext) return;
+function ignoreSilentSwitch() {
+  if (!isApple) return;
+  if (navigator.audioSession) { try { navigator.audioSession.type = soundOn ? 'playback' : 'auto'; } catch { /* the recording may still do it */ } }
+  // Some iPhones ignore that setting, but go by a recording being played. This one is a second of silence.
+  if (!silence) {
+    const bytes = new Uint8Array(44 + 8000).fill(128), v = new DataView(bytes.buffer), word = (at, t) => bytes.set([...t].map(c => c.charCodeAt(0)), at);
+    word(0, 'RIFF'); v.setUint32(4, 8036, true); word(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); word(36, 'data'); v.setUint32(40, 8000, true);
+    silence = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes)));
+    silence.loop = true;
+  }
+  if (!soundOn || document.hidden) silence.pause(); else if (silence.paused) silence.play().catch(() => {});
+}
+/** Starts the sound. Call from a key, a click or a lifted finger, as often as you like. */
+function wake() {
+  const Context = self.AudioContext || self.webkitAudioContext;
+  if (!soundOn || !Context) return;
+  if (!silence || silence.paused) ignoreSilentSwitch();
+  if (audio?.state === 'running') return;
   try {
-    audio ||= new AudioContext();
-    if (audio.state !== 'running') audio.resume();
-    if (!buffers[kind]) {
-      const rate = audio.sampleRate, b = buffers[kind] = audio.createBuffer(1, rate * .2, rate), out = b.getChannelData(0);
-      for (let i = 0; i < out.length; i++) for (const [start, decay, hz, tone, noise] of KNOCKS[kind]) {
-        const u = i / rate - start;
-        if (u >= 0) out[i] += Math.exp(-u / decay) * (tone * Math.sin(2 * Math.PI * hz * u) + noise * (Math.random() * 2 - 1));
-      }
+    // One that will not start after a few taps is stuck, which can happen after a phone call. Begin again.
+    if (audio && ++tries > 6) { audio.close().catch(() => {}); audio = null; }
+    if (!audio) {
+      tries = 0;
+      const mine = audio = new Context();
+      mine.onstatechange = () => { if (mine === audio) started(); };
     }
-    const s = audio.createBufferSource();
-    s.buffer = buffers[kind]; s.connect(audio.destination); s.start();
+    audio.resume().then(started).catch(() => {});
   } catch { /* no sound device: the machine just stays silent */ }
 }
+// The very first key lands before the sound starts, so it is heard a moment late instead of not at all.
+function started() {
+  if (audio?.state !== 'running') return;
+  tries = 0;
+  const first = missed;
+  missed = null;
+  if (first && performance.now() - first.at < 600) play(first.kind);
+}
+function play(kind) {
+  if (!soundOn) return;
+  if (audio?.state !== 'running') { missed = { kind, at: performance.now() }; return; }
+  if (!buffers[kind]) {
+    const rate = audio.sampleRate, b = buffers[kind] = audio.createBuffer(1, rate * .2, rate), out = b.getChannelData(0);
+    for (let i = 0; i < out.length; i++) for (const [start, decay, hz, tone, noise] of KNOCKS[kind]) {
+      const u = i / rate - start;
+      if (u >= 0) out[i] += Math.exp(-u / decay) * (tone * Math.sin(2 * Math.PI * hz * u) + noise * (Math.random() * 2 - 1));
+    }
+  }
+  const s = audio.createBufferSource();
+  s.buffer = buffers[kind]; s.connect(audio.destination); s.start();
+}
+addEventListener('pointerdown', e => { if (e.pointerType !== 'touch') wake(); }, true);
+for (const lifted of ['pointerup', 'touchend', 'click', 'keydown']) addEventListener(lifted, wake, true);
+document.addEventListener('visibilitychange', () => { if (silence) ignoreSilentSwitch(); });
+ignoreSilentSwitch();
 
 // MARK: Pictures
 
@@ -617,7 +659,7 @@ const clicks = {
   tilt: () => tilt(seesFront() ? 0 : lastView), 'open-rotors': openRotors, 'open-text': () => { $('enter').showModal(); $('enter-box').focus(); },
   copy: copyOutput, reset, undo, 'open-help': openHelp,
   signal: () => { toggle('signal', signalOn = !signalOn); drawNow(); if (signalOn && tall) $('path').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
-  sound: () => { toggle('sound', soundOn = !soundOn); store.set('sound', soundOn); play('up'); },
+  sound: () => { toggle('sound', soundOn = !soundOn); store.set('sound', soundOn); ignoreSilentSwitch(); wake(); play('up'); },
   'open-words': () => {
     $('words').showModal();
     $('words-box').replaceChildren();

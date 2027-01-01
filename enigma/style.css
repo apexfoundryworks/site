@@ -56,8 +56,9 @@ main { position: relative; flex: 1; min-height: 0; display: flex; align-items: c
 #slip dl { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; margin: 12px 0 0; font: 700 .95rem/1.4 var(--type); }
 #slip dd { margin: 0; }
 @media (max-width: 620px) {
-  .tall .bar { padding: 7px 8px; }
-  .tall .bar h1 { padding-left: 4px; }
-  .tall .bar nav { flex: 1 0 100%; flex-wrap: nowrap; justify-content: space-between; gap: 4px; }
-  .tall .bar nav > button { flex: 1 1 auto; min-height: 42px; padding: 4px 5px; font-size: .8rem; line-height: 1.1; }
+  .tall .bar { padding: 7px 10px 9px; }
+  .tall .bar h1 { padding-left: 3px; }
+  /* Six equal buttons in two rows, so that no label wraps. */
+  .tall .bar nav { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .tall .bar nav > button { min-height: 40px; padding: 4px 6px; font-size: .92rem; white-space: nowrap; }
 }
