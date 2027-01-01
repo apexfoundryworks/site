@@ -22,9 +22,16 @@
     .btn:hover, .btn:focus-visible { background: #a50d26; }
     .links { margin-top: 22px; font-size: .92rem; }
     .links a { color: #0b1f3a; margin: 0 8px; }
+    /* iPhone and iPad: newer Safari ignores theme-color and colours the strip behind the clock from a bar
+       fixed to the top edge. Without one, page text scrolls up behind the clock. */
+    .clock-strip { display: none; }
+    @supports (-webkit-touch-callout: none) {
+      .clock-strip { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 10; height: 12px; background: #0b1f3a; }
+    }
   </style>
 </head>
 <body>
+  <div class="clock-strip" aria-hidden="true"></div>
   <header><a href="/">APEX FOUNDRY WORKS</a></header>
   <main>
     <div class="card">
