@@ -19,6 +19,19 @@ function table(rows) {
 const text = c => String(c?.v ?? '').trim();
 const num = c => { const v = c?.v; if (typeof v === 'number') return v; const m = String(v ?? '').replace(/[$,]/g, '').match(/^\s*(\d+(\.\d+)?)/); return m ? +m[1] : null; };
 
+// The Scorecards tab: a line for par, for handicap and for each tee. A course with three nines has a card for each pair
+function scorecards(t) {
+  const out = new Map(); if (!t) return out;
+  for (const r of t.list) {
+    const row = text(r.get('row', 'tee')), what = norm(row), name = text(r.get('card')), holes = Array.from({ length: 18 }, (_, i) => num(r.get(String(i + 1)))); if (!row || holes.every(x => x == null)) continue;
+    const k = norm(r.name), l = out.get(k) || out.set(k, []).get(k); let c = l.find(x => norm(x.name) === norm(name)); if (!c) l.push(c = { name, par: null, hcp: null, wpar: null, whcp: null, tees: [], source: '' });
+    const src = r.get('source'); c.source ||= web(src.url) || text(src); const key = { par: 'par', handicap: 'hcp', 'women\'s par': 'wpar', 'women\'s handicap': 'whcp' }[what.replace(/’/g, "'")];
+    if (key) c[key] = holes; else c.tees.push({ name: row, yards: holes, rating: num(r.get('rating')), slope: num(r.get('slope')) });
+  }
+  for (const [k, l] of out) { const ok = l.filter(c => c.par && c.tees.length); for (const c of ok) c.holes = [c.par, ...c.tees.map(t => t.yards)].every(x => x.slice(9).every(y => y == null)) ? 9 : 18; out.set(k, ok); }
+  return out;
+}
+
 const spot = (c, most) => { const n = parseFloat(c?.v); return Math.abs(n) <= most && n !== 0 ? n : null; };
 
 export function readList(tabs, title) {
@@ -26,7 +39,7 @@ export function readList(tabs, title) {
   const main = find('courses') || Object.values(tabs).map(table).find(Boolean);
   if (!main || !main.list.length) throw new Error('No courses found. The list needs a column headed “Course”.');
   const join = t => new Map((t?.list || []).map(r => [norm(r.name), r]));
-  const pt = find('prices by day'), prices = join(pt), details = join(find('course details')), rules = join(find('booking policies'));
+  const pt = find('prices by day'), prices = join(pt), details = join(find('course details')), rules = join(find('booking policies')), cards = scorecards(find('scorecards'));
   const none = { get: () => ({}) };
 
   // "Wed 24 morning" style headings give the days
@@ -59,7 +72,7 @@ export function readList(tabs, title) {
     const acc = norm(any('access', 'type').v), phone = text(any('phone')), site = any('website'), stateCode = text(any('state')).toUpperCase() || (address.match(/\b([A-Z]{2}) \d{5}/) || [])[1] || '';
     const back = num(any('back tee yards', 'yards'));
     return {
-      name: r.name, rank: num(r.get('rank')) ?? i + 1, city: text(any('city')) || 'Other', state: STATES[stateCode] || Object.values(STATES).find(s => s.toUpperCase() === stateCode) || text(any('state')) || 'Other',
+      name: r.name, cards: cards.get(k) || [], rank: num(r.get('rank')) ?? i + 1, city: text(any('city')) || 'Other', state: STATES[stateCode] || Object.values(STATES).find(s => s.toUpperCase() === stateCode) || text(any('state')) || 'Other',
       rating: num(r.get('golfer rating', 'rating')), reviews: num(r.get('reviews')), live, basis, status: text(r.get(/^booking status/)), phone, out: num(r.get('days out to book')),
       book: web(r.get('book').url || r.get('book').v), card: web(r.get('scorecard').url || r.get('scorecard').v), why: text(r.get(/^why/)),
       site: web(site.url) || (/^[\w.-]+\.[a-z]{2,}$/i.test(text(site)) ? 'https://' + text(site) : web(text(site))), address,

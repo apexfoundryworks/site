@@ -1,6 +1,6 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
-const VERSION = '1.10'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.11'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -154,7 +154,8 @@ function sendPlan() {
   send({ plan: now }, () => { if (S.plan === now) S.plan = was; }, 'The day plan didn’t reach the sheet. Check your connection and try again.');
 }
 // ---- Who owes what ---- rounds one golfer paid for, minus what has been paid back
-const NEW = 1.5, newer = () => S.script >= NEW, sharers = r => (r[6] || '').split(', ').filter(Boolean), dollars = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const NEW = 1.5, newer = () => S.script >= NEW, NEWEST = 1.6, current = () => S.script >= NEWEST, // NEW is enough for everything but scorecards
+   sharers = r => (r[6] || '').split(', ').filter(Boolean), dollars = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
 let paying = 0;
 function debts() {
   const owe = new Map(), add = (from, to, n) => { const [k, x] = from < to ? [from + '>' + to, n] : [to + '>' + from, -n]; owe.set(k, (owe.get(k) || 0) + x); };
@@ -281,6 +282,20 @@ const sortPick = (now, l) => `<label class="sortby">Sort by <select id="sort">${
 const SORTS = ['rank:1', 'price:1', 'price:-1', 'rating:-1', 'book:1', 'name:1', 'city:1', 'vote:-1'], sorts = () => S.list.courses.some(c => drive(c)[0] != null) ? [...SORTS, 'drive:1'] : SORTS, PICKSORTS = ['votes:-1', 'vote:-1', 'from:1', 'from:-1', 'book:1', 'name:1'];
 const from = c => { const p = c.prices.map(d => d[0]).filter(x => x != null); if (p.length) return [Math.min(...p), 'morning']; const q = c.prices.flat().filter(x => x != null); return q.length ? [Math.min(...q), 'later'] : [null, '']; };
 
+// ---- Scorecard ----
+const sumOf = l => l.every(x => x != null) ? l.reduce((t, x) => t + x, 0) : null, yards = n => n.toLocaleString('en-US');
+function scorecard(c) {
+  if (!c.cards.length) return '';
+  const card = c.cards.find(x => (x.name || 'Main') === S.card) || c.cards[0], size = t => sumOf(t.yards.slice(0, card.holes)) || 0, aim = card.holes === 9 ? 3100 : 6200;
+  const tee = card.tees.find(t => same(t.name, S.tee || '')) || [...card.tees].sort((a, b) => Math.abs(size(a) - aim) - Math.abs(size(b) - aim))[0];
+  const all = l => sumOf(l.slice(0, card.holes)), line = (k, full, l, a, cls = '') => l ? `<tr${cls && ` class="${cls}"`}><th scope="row"><abbr title="${full}">${k}</abbr></th>${l.slice(a, a + 9).map(x => `<td>${x ?? '–'}</td>`).join('')}<td class="sum">${/^H/.test(k) ? '' : sumOf(l.slice(a, a + 9)) ?? '–'}</td></tr>` : '';
+  const nine = a => `<table><caption>${card.holes === 9 ? 'Nine holes' : a ? 'Back nine' : 'Front nine'}</caption><thead><tr><th scope="col">Hole</th>${Array.from({ length: 9 }, (_, i) => `<th scope="col">${a + i + 1}</th>`).join('')}<th scope="col" class="sum">${a ? 'In' : 'Out'}</th></tr></thead><tbody>${line('Yards', `Yards from ${esc(tee.name)}`, tee.yards, a, 'yds')}${line('Par', 'Par', card.par, a)}${line('Hcp', 'Handicap', card.hcp, a)}${line('W par', 'Women’s par', card.wpar, a)}${line('W hcp', 'Women’s handicap', card.whcp, a)}</tbody></table>`;
+  const pick = (act, l, on, name) => `<div class="seg" role="group" aria-label="${name}">${l.map(x => `<button type="button" data-act="${act}" data-c="${esc(x)}" aria-pressed="${x === on}">${esc(x)}</button>`).join('')}</div>`, t = all(tee.yards), p = all(card.par), site = /^https?:/.test(card.source) && new URL(card.source).hostname.replace(/^www\./, '');
+  return `<section class="panel scorecard"><h2>Scorecard</h2>${c.cards.length > 1 ? pick('card', c.cards.map(x => x.name || 'Main'), card.name || 'Main', 'Nines') : ''}${card.tees.length > 1 ? pick('tees', card.tees.map(x => x.name), tee.name, 'Tees') : ''}
+<p><b>${esc(tee.name)}</b>${[t && ` ${yards(t)} yards`, p && ` par ${p}`, tee.rating && ` rating ${tee.rating.toFixed(1)}`, tee.slope && ` slope ${tee.slope}`].filter(Boolean).map(x => ',' + x).join('').replace(/^,/, ':')}</p>
+<div class="nines">${nine(0)}${card.holes === 9 ? '' : nine(9)}</div>${card.source ? `<p class="note">${site ? `From <a href="${esc(card.source)}" target="_blank" rel="noopener">${esc(site)}</a>. Yardages can change, so check the card at the course.` : esc(card.source) + '.'}</p>` : ''}</section>`;
+}
+
 // ---- Screens ----
 const buttons = c => `<div class="vote" role="group" aria-label="Your vote for ${esc(c.name)}">${VOTES.map(v => `<button type="button" data-act="vote" data-c="${esc(c.name)}" data-v="${v}" aria-pressed="${voteOf(c.name) === v}">${v}</button>`).join('')}</div>`;
 const tally = c => VOTES.map(v => [v, names(c.name, v)]).filter(x => x[1].length).map(([v, n]) => `<div><b>${v}:</b> ${esc(n.join(', '))}</div>`).join('') + S.votes.filter(v => v[1] === c.name && v[3]).map(v => `<div class="said"><b>${esc(v[0])}:</b> “${esc(v[3])}”</div>`).join('') || '<span class="soft">No votes yet</span>';
@@ -289,7 +304,7 @@ const views = {
     const states = [...new Set(S.list.courses.map(c => c.state))].sort(), list = cityList(), all = S.cities.length === list.length, n = inState().filter(c => S.cities.includes(c.city)).length, k = S.src.kind;
     return `<main class="start"><div><h2 class="title">Where do you want to play?</h2>
 <section><h2>Course list</h2><div class="file"><div><b>${esc(S.src.name)}</b><span class="soft">${S.list.courses.length} courses, ${k === 'sheet' ? 'from a Google Sheet' : k === 'file' ? 'from your Excel file' : 'made up, so you can try the app'}</span></div></div>
-<div class="source">${k === 'sheet' ? '<button type="button" class="btn" data-act="go" data-to="trips">My trips</button>' : ''}${k === 'sheet' ? '' : `<label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label>`}${k === 'sheet' && S.owner ? '<button type="button" class="btn" data-act="go" data-to="add">Add a course</button>' : ''}${k === 'sheet' ? '' : '<button type="button" class="btn" data-act="go" data-to="setup">Use a Google Sheet</button>'}${k !== 'file' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
+<div class="source">${k === 'sheet' ? '<button type="button" class="btn" data-act="go" data-to="trips">My trips</button>' : ''}${k === 'sheet' ? '' : `<label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label>`}${k === 'sheet' && S.owner ? '<button type="button" class="btn" data-act="go" data-to="add">Add a course</button>' : ''}${k === 'sheet' && S.owner && !current() ? '<button type="button" class="btn" data-act="go" data-to="update">Update the sheet’s script</button>' : ''}${k === 'sheet' ? '' : '<button type="button" class="btn" data-act="go" data-to="setup">Use a Google Sheet</button>'}${k !== 'file' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
 ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>` : ''}
 <p class="note">${k === 'sheet' ? 'Votes, notes and the day plan are saved in the sheet, so your whole group sees them. <a href="how-to.html#sheet">Changing the sheet safely</a>' : (k === 'sample' ? 'Choose your own Excel file or Google Sheet to see real courses. ' : '') + 'Votes stay on this device. To vote as a group, use a Google Sheet.'}</p></section>
 <section><h2>Plan a new trip</h2><ol class="steps"><li>Get the starter file, and fill in the city, state and dates.</li><li>Attach it to a chat with Claude, and ask it to build the workbook.</li><li>Choose the Excel file it makes here.</li></ol><div class="acts"><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a><a class="btn" href="how-to.html">Read the directions</a></div></section>
@@ -319,6 +334,7 @@ ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>
 <section class="course"><div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p>${c.site || c.book ? `<p class="sites">${[c.site && link(c.site, 'Website'), c.book && link(c.book, 'See tee times')].filter(Boolean).join('')}</p>` : ''}</div><div><p class="${b.cls}">${b.text}</p>${daysOut(c)}</div></div>
 <div class="grid"><table><thead><tr><th scope="col">${c.live ? 'Price' : 'Estimate'}</th>${days.map(d => `<th scope="col">${esc(d.label)}</th>`).join('')}</tr></thead><tbody>${TIMES.map((t, k) => `<tr><th scope="row">${t}</th>${c.prices.map(p => `<td class="${fits(p[k]) ? '' : 'over'}">${money(p[k], c.live)}</td>`).join('')}</tr>`).join('')}</tbody></table>${checkedOn(c) || (S.owner && newer()) ? `<div class="row checkrow">${checkedText(c)}${S.owner && newer() && checkedOn(c) !== today() ? `<button type="button" class="link" data-act="checked" data-c="${esc(c.name)}">I checked it today</button>` : ''}</div>` : ''}</div>
 ${c.why ? `<p>${esc(c.why)}</p>` : ''}
+${scorecard(c)}
 <dl class="facts">${fact('Booking', esc(c.status) + (c.book ? `${c.status ? '<br>' : ''}${link(c.book, 'See tee times')}` : ''))}${fact('Phone', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : '')}${fact('Prepaid', esc(c.prepaid))}${fact('Cancellation', esc(c.cancel))}${fact('Course', [c.holes && c.holes + ' holes', c.par && 'par ' + c.par].filter(Boolean).join(', '))}${fact('Back tees', c.back ? c.back.toLocaleString('en-US') + ' yards' + (c.slope ? ', slope ' + c.slope : '') : '')}${fact('Middle tees', esc(c.mid))}${fact('Cart', esc(c.cart))}${fact('Address', c.address ? link(mapLink(placeOf(c)), esc(c.address)) : S.src.kind === 'sample' ? '' : link(mapLink(placeOf(c)), 'Find it in Google Maps'))}${fact('Drive', driveText(c) + (route(c) ? `${driveText(c) ? '<br>' : ''}${link(route(c), 'Directions')}` : ''))}${fact('Courses nearby', near(c).map(([x, n]) => `${esc(x.name)} <span class="soft">(${far(n)})</span>`).join('<br>'))}${fact('Scorecard', c.card ? link(c.card, 'See the scorecard') : '')}${fact('Votes', tally(c))}</dl>
 <form class="mynote" id="noteform" data-c="${esc(c.name)}"><label for="note"><b>Your note</b> <span class="soft">${S.src.kind === 'sheet' ? 'Your group sees it.' : 'Only on this device.'}</span></label><input type="text" id="note" data-keep="${esc(c.name)}" maxlength="200" autocomplete="off" placeholder="Too far, or played it and loved it" value="${esc(S.notes[c.name] ?? noteOf(c.name))}"><button class="btn">Save note</button></form>
 <div class="decide"><button type="button" class="btn" data-act="step" data-n="-1">Back</button>${buttons(c)}<button type="button" class="btn" data-act="step" data-n="1">Skip</button></div></section></main>`;
@@ -356,16 +372,21 @@ ${tees.length ? `<div class="acts">${tees.length > 1 ? `<button type="button" cl
 <p class="note" style="margin:0">If a link gets out, choose New link, and the old one stops working. The links are also in the sheet’s Golfers tab, so share the sheet itself only with people you trust.</p>
 <div><button type="button" class="btn" data-act="go" data-to="picks">Back to picks</button></div></main>`;
   },
-  add() {
-    if (S.src.kind !== 'sheet' || !S.owner) return `<main class="setup"><p>${S.src.kind === 'sheet' ? 'Only the trip owner can add a course.' : 'To add a course here, use a Google Sheet. <a href="how-to.html#add">Add one to an Excel file</a>'}</p></main>`;
-    const back = '<button type="button" class="btn" data-act="go" data-to="start">Back</button>';
-    if (!newer()) return `<main class="setup"><div><h2 class="title">Update your sheet’s script</h2><p class="soft">Adding courses, a vote-by date, price checks and who owes what need the newest script in your Google Sheet. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p></div>
+  update() {
+    if (S.src.kind !== 'sheet' || !S.owner) return '<main class="setup"><p>Only the trip owner can update the script.</p></main>';
+    if (current()) return '<main class="setup"><div><h2 class="title">Your sheet is up to date</h2><p class="soft">It has the newest script.</p></div><div class="acts"><button type="button" class="btn" data-act="go" data-to="start">Back</button></div></main>';
+    return `<main class="setup"><div><h2 class="title">Update your sheet’s script</h2><p class="soft">${newer() ? 'Showing scorecards needs' : 'Scorecards, adding courses, a vote-by date, price checks and who owes what need'} the newest script in your Google Sheet. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p></div>
 <section class="panel"><ol><li>Open your sheet in Google Sheets. Choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
 <li>Delete what’s in the editor, paste the new script, and click the save icon.<div class="acts" style="margin-top:8px"><button type="button" class="btn go" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li>
 <li>Click <b>Deploy</b>, then <b>Manage deployments</b>. Don’t choose New deployment, because that makes a different link.</li>
 <li>Click the pencil. Under <b>Version</b>, choose <b>New version</b>, then click <b>Deploy</b>.</li>
 <li>Come back here and click <b>I’ve updated it</b>.</li></ol></section>
-<div class="acts"><button type="button" class="btn go" data-act="updated">I’ve updated it</button>${back}</div></main>`;
+<div class="acts"><button type="button" class="btn go" data-act="updated">I’ve updated it</button><button type="button" class="btn" data-act="go" data-to="start">Back</button></div></main>`;
+  },
+  add() {
+    if (S.src.kind !== 'sheet' || !S.owner) return `<main class="setup"><p>${S.src.kind === 'sheet' ? 'Only the trip owner can add a course.' : 'To add a course here, use a Google Sheet. <a href="how-to.html#add">Add one to an Excel file</a>'}</p></main>`;
+    const back = '<button type="button" class="btn" data-act="go" data-to="start">Back</button>';
+    if (!newer()) return views.update();
     const states = [...new Set(S.list.courses.map(c => c.state))], days = S.list.days.filter(d => d.label !== 'Price'), live = S.live && days.length;
     const box = (id, label, more = '', type = 'text') => `<label>${label}<input id="c-${id}" data-keep="add" type="${type}" autocomplete="off" ${type === 'number' ? 'min="0" step="any" inputmode="decimal"' : 'maxlength="200"'} ${more}></label>`;
     const prices = (id, name) => `<fieldset><legend>${name}</legend><div class="three">${TIMES.map((t, i) => box(`${id}-${i}`, t, 'max="9999" placeholder="$"', 'number')).join('')}</div></fieldset>`;
@@ -456,11 +477,11 @@ function more(on) { $('#tools').classList.toggle('open', on); $('#more').setAttr
 document.addEventListener('click', e => e.target.closest('#more') || more(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tools.open')) { more(false); $('#more').focus(); } });
 // The Help topic that fits this screen
-const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', add: newer() ? 'add' : 'update', trips: 'trips', newtrip: 'list' }[S.view] || 'group'; };
+const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', add: newer() ? 'add' : 'update', update: 'update', trips: 'trips', newtrip: 'list' }[S.view] || 'group'; };
 const showDue = () => { const x = $('#due'); if (x) x.innerHTML = voteLine(); };
 let script = ''; // fetched ahead, because Safari only lets a click copy what is already here
 function go(v, push = true) {
-  if (['setup', 'add'].includes(v) && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
+  if (['setup', 'add', 'update'].includes(v) && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
   if (v === 'trips') checkTrips();
   S.view = views[v] ? v : 'start'; if (v !== 'setup') S.err = ''; draw(); scrollTo(0, 0);
   if (push) endAdding(), history.pushState({ v: S.view }, '', address());
@@ -488,7 +509,7 @@ function setSort(v) { if (S.view === 'picks') S.picksort = v; else { S.f.sort = 
 const FEATURES = [
   ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Add to Home Screen', 'On a phone or tablet, open your trip from an icon'], ['My trips', 'Switch trips, and look back at past ones', '', 'trips'], ['Plan a new trip', 'Get the starter file, and have Claude find the courses', '', 'newtrip'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
   ['list', 'Narrow down', [['Filters', 'City, price, day, time, course type, rating and more'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
-  ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Course details', 'Tap a course’s name anywhere to see its website, prices, policies and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
+  ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Scorecard', 'Yards, par and handicap for each hole, from the tees you choose'], ['Course details', 'Tap a course’s name anywhere to see its website, prices, policies and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
   ['picks', 'Picks', [['Everyone’s votes', 'Votes and notes, with the favorites first'], ['Who still has to vote', 'And how many picks they have left', 'g'], ['Vote-by date', 'A deadline every golfer sees', 'og'], ['Invite golfers', 'Add a golfer and send their private link', 'og', 'group'], ['Booking reminders', 'In your calendar for the day a course opens'], ['Print or save to Excel', 'Keep a copy of your picks']]],
   ['plan', 'Day plan', [['Plan each day', 'Courses, tee times, costs and what’s booked', 'o'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
 ];
@@ -539,6 +560,7 @@ const acts = {
   tee: d => { const l = (d.i === '*' ? teeTimes() : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
   share: async () => { const text = planText(); if (navigator.share && phone.matches) { try { await navigator.share({ text }); } catch { /* closed */ } } else copy(text, 'Plan copied. Paste it into your group chat.'); },
   payback: d => savePaidBack([...S.paidBack, [d.c, d.to, +d.n]]), unpay: d => savePaidBack(S.paidBack.filter((_, i) => i !== +d.i)),
+  tees: d => { S.tee = d.c; draw(); }, card: d => { S.card = d.c; draw(); },
   checked: d => { const was = S.checks; S.checks = [...was.filter(x => x[0] !== d.c), [d.c, today()]]; draw(); send({ checked: d.c, on: today() }, () => { S.checks = was; }, 'That didn’t reach the sheet. Check your connection and try again.'); },
   ics: d => { const l = d.c === '*' ? JSON.parse(d.l) : [d.c], e = l.map(n => S.list.courses.find(c => c.name === n)).map(c => [c, booking(c)]).filter(x => x[1].on).map(x => remind(...x)); download(new Blob([calendar(e)], { type: 'text/calendar' }), e.length === 1 ? `Book ${e[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf booking reminders.ics'); toast('Open the file to add it to your calendar.', 5000); },
   todo: () => { const c = ranked().find(x => !voteOf(x.name)); if (!c) return; S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: ['Public', 'Resort', 'Semi-private', 'Private'], flags: [LEFT] }; S.cities = cityList().map(x => x[0]); S.at = ''; save(); go('review'); toast('Showing only the picks you haven’t voted on. Clear filters to see the rest.', 6000); },
@@ -566,7 +588,7 @@ const acts = {
   },
   sample: () => { openSample(); S.view = 'start'; history.replaceState({ v: 'start' }, '', address()); draw(); scrollTo(0, 0); },
   copyscript: () => script ? copy(script, 'Script copied. Paste it into Apps Script.') : toast('The script is still loading. Please try again.'),
-  updated: async () => { const src = S.src; toast('Checking…'); try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass); if (S.src !== src) return; take(d); draw(); toast(newer() ? 'Your sheet is up to date.' : 'Your sheet still has the older script. Check that you chose New version, then Deploy.', 7000); } catch (e) { toast(e.told ? e.message : 'The sheet didn’t answer. Please try again.', 7000); } },
+  updated: async () => { const src = S.src; toast('Checking…'); try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass); if (S.src !== src) return; take(d); if (current()) { const v = S.view; await openSheet(src.id); S.view = v === 'update' ? 'start' : v; } draw(); toast(current() ? 'Your sheet is up to date.' : 'Your sheet still has the older script. Check that you chose New version, then Deploy.', 7000); } catch (e) { toast(e.told ? e.message : 'The sheet didn’t answer. Please try again.', 7000); } },
   invite: () => {
     if (S.src.kind !== 'sheet') { toast('To vote as a group, connect a Google Sheet first.', 5000); return go('setup'); }
     if (S.owner) go('group'); else toast('The trip owner sends the links. Ask them to add your golfer.', 5000);
