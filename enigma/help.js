@@ -67,6 +67,10 @@ export default [
       ['Blue', 'The way back through the rotors and the plugboard to the lamp.']] },
     'The current never returns on the wire it came in on, so a letter can never turn into itself. That weakness helped the codebreakers at Bletchley Park.',
   ]],
+  ['Sound', [
+    'The Sound button turns the sounds of the keys, rotors and cables on and off. While it is on, they play on an iPhone or iPad in Silent Mode too, and may pause your music.',
+    'No sound? Turn up the volume. If it stays quiet, turn off Silent Mode.',
+  ]],
   ['Keyboard shortcuts', [
     { list: [
       ['A to Z', 'Press a key on the machine'],
