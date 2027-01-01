@@ -30,12 +30,14 @@
 <header class="bar">
   <h1>Golf trip planner</h1>
   <nav aria-label="Steps" id="steps"></nav>
-  <div class="tools"><a class="who" id="help" href="how-to.html">Help</a><button type="button" class="who" data-act="who" id="who"></button></div>
+  <div class="tools"><button type="button" class="who" data-act="features" id="features" aria-haspopup="dialog">Features</button><a class="who" id="help" href="how-to.html">Help</a><button type="button" class="who" data-act="who" id="who"></button></div>
 </header>
+<div id="new" role="status"></div>
 <div id="due" role="status"></div>
 <div id="view"><p class="loading">Loading courses…</p></div>
 <p id="toast" role="status" aria-live="polite"></p>
 <dialog id="ask" aria-labelledby="ask-title"></dialog>
+<dialog id="menu" aria-labelledby="menu-title"></dialog>
 <noscript><p class="loading">This app needs JavaScript turned on.</p></noscript>
 </body>
 </html>
