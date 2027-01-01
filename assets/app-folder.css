@@ -5,6 +5,7 @@ html:not(.app-view) #app-folder { display: none; }
 html.app-view, html.app-view body { height: 100%; overflow: hidden; }
 /* the strip behind the iPhone clock takes the page colour, so it must match the top of the wallpaper */
 html.app-view, html.app-view body { background: #0b1f3a; }
+html.app-view body > .clock-strip,
 html.app-view body > header,
 html.app-view body > main,
 html.app-view body > footer { display: none; }
