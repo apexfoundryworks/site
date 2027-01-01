@@ -28,6 +28,7 @@
   - **Their jokers** – when another player exposes a group with a joker, tap the tile that joker stands for.
 - **Pull-down bar:** after you scroll down, a small bar appears under the rack. Pull it down (or tap it) to show the title, gear and Admin button above the rack without losing your place. Push it up, tap it again or keep scrolling to hide them.
 - **Undo** steps back one change (tiles, dead tiles or jokers). **Clear** empties your rack.
+- **On a phone**, the buttons are a row of icons with short labels. In Play, **New game** and **Deal a practice hand** are under **More**.
 - **New game** clears your rack, dead tiles, their jokers and your pinned hand in one tap. Undo brings the game back.
 - **Share hand** sends a link to your rack (and your dead tiles) by Messages, email or anything on the share sheet. Opening the link loads that rack; **Undo** brings back the tiles you had.
 - **Deal a practice hand** deals 14 random tiles, for practicing hand choice and Charleston passes.

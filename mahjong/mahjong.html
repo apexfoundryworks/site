@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20270101-0110">
+<meta name="app-build" content="20270101-1745">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -92,8 +92,9 @@ body.peek .dock{top:var(--hh,0px);padding-top:8px}
     <div class="bar"><button type="button" id="psort">Sort by suit</button><button type="button" id="pdeal">New tiles</button><span class="count" id="pcount" aria-live="polite" aria-atomic="true"></span></div></div>
   <div class="rack" id="rack"></div>
   <div class="bar">
-    <button id="undo">Undo</button><button id="clear">Clear</button><button type="button" id="xpose" aria-pressed="false">Expose</button>
+    <button id="undo" data-ic="undo">Undo</button><button id="clear" data-ic="clear">Clear</button><button type="button" id="xpose" aria-pressed="false" data-ic="expose">Expose</button><button type="button" id="barmore" data-ic="more" aria-expanded="false" aria-controls="moremenu">More</button>
     <span class="count" id="count" aria-live="polite" aria-atomic="true">0 / 14</span>
+    <div id="moremenu" hidden></div>
   </div>
   <div class="xbar" id="xbar" hidden><p id="xmsg" role="status"></p><button type="button" id="xlock" class="primary">Lock</button></div>
   <button type="button" id="grip" class="grip" aria-label="Show the title and settings" aria-expanded="false" hidden><span></span></button>
@@ -202,6 +203,20 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 #fgrack .t{touch-action:none;cursor:grab}#fgrack .t.held{opacity:.3}#fgrack .t.new{outline:2px dashed #8fd0ff;outline-offset:2px}#fgrack .t.sel{outline:3px solid #ffd34d;outline-offset:1px;transform:translateY(-4px)}
 .fgbtn{position:sticky;bottom:0;z-index:4;background:var(--bg);display:flex;gap:7px;margin-inline:-4px;padding:4px 4px max(10px,env(safe-area-inset-bottom))}.fgbtn button{min-height:50px;font-weight:800;padding:0 12px}.fgbtn .go{flex:1;background:#274b86;border-color:#274b86;color:#fff;padding:0 8px}.fgbtn button:disabled{opacity:.5;cursor:default}.fgbtn .no{flex:1}.fgbtn button{white-space:nowrap}@media(max-width:429px){.fgbtn{gap:5px}.fgbtn button{padding:0 9px;font-size:15px}}@media(max-width:389px){.fgbtn button{padding:0 6px;font-size:13.5px}}@media(max-width:359px){#fghint{white-space:normal;line-height:1.15;width:min-content}}
 .fgfoot{text-align:center;padding-bottom:12px}
+/* phones: a row of icons with short labels, like Enigma. ic() draws them and icPlace() moves the buttons into the row */
+#barmore,.ic svg{display:none}
+@media(max-width:620px){
+.ic{--ico:light-dark(#0f5a3c,#8fd6b0);flex-direction:column;gap:2px}body.practice .ic{--ico:light-dark(#274b86,#a9c4f2)}
+.ic svg{display:block;width:24px;height:24px;flex:none;fill:none;stroke:var(--ico);stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ic span{font-size:0}.ic span::after{content:attr(data-s);font-size:min(11.5px,3vw)}
+#rack+.bar .ic,.gturn .ic,.fgbtn .ic{flex:1 1 0;min-height:48px;padding:0;border:0;background:none;font-weight:700;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
+#rack+.bar{display:flex;gap:0;position:relative;margin-top:6px}#rack+.bar .ic{--ico:#ffd770}#rack+.bar .count{flex:1.25 1 0}#barmore{display:inline-flex}
+#rack+.bar #xpose[aria-pressed=true],.gturn #gxp[aria-pressed=true]{--ico:#fff;background:#2f4fd0;color:#fff}
+#moremenu{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:grid;gap:6px;width:220px;padding:8px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px #0007}
+.dock #moremenu button{justify-content:flex-start;background:none;border:0;color:var(--ink)}
+.gturn{display:flex;gap:0}.gturn .ic[aria-pressed=true]{--ico:#fff}.gfoot:empty,.gamerow:empty{display:none}
+.fgbtn{align-items:center;gap:2px}.fgbtn .ic{flex:0 0 46px}.fgbtn #fghint{width:auto}.fgbtn .ic.on{background:light-dark(#cbdaf5,#35507c)}.fgbtn .ic.arm{--ico:#fff;background:#b8261a;color:#fff}.fgbtn .no,.fgbtn .go{margin-left:4px}}
+@media(max-width:359px){.fgbtn .ic{flex-basis:39px}}
 .fgres h2{font-size:31px;margin:2px 0 6px}.fgres h2.w{color:light-dark(#c8371e,#ff7a63)}.fgres h2:focus{outline:none}.fgres .pat .t{width:clamp(29px,8.6vw,38px)}.fgres .pat .t b{font-size:clamp(15px,4.4vw,19px)}.fgres .pat .t i{font-size:clamp(7px,2vw,9px)}.fgres .pat .t.lastt{outline:3px solid #ffd34d;outline-offset:1px}.fgres .pat{gap:10px 13px}
 .fgall h4{margin:12px 0 5px;font-size:15px}.fgall .fgx>span{min-width:0;max-width:100%}.fgall .fgx .t{width:26px;flex:0 1 26px}.fgall .fgx{gap:6px 10px}.fgacts{display:grid;gap:9px;padding-bottom:16px}.fgacts button{min-height:50px;font-weight:800}
 @media(max-height:780px) and (max-width:699px){.fg{gap:7px}.fgopp{min-height:72px;padding-block:3px 5px}.fgdisc{min-height:80px}.fgdisc .t{aspect-ratio:5/6}.fgrk .t{aspect-ratio:1}.fgadv{min-height:62px;padding-block:6px}.fgrk{padding-block:7px 9px}}
@@ -250,7 +265,7 @@ body.fgplay header{position:sticky;top:0;z-index:6}@media(max-width:389px){.fgop
   <div id="news" class="news" role="region" aria-labelledby="newstitle" hidden></div>
   <h2>Tap tiles to add them</h2>
   <div class="mode" role="group" aria-label="Tapping a tile adds it to"><button type="button" id="mrack" class="on" aria-pressed="true">My rack</button><button type="button" id="mdead" aria-pressed="false">Dead tiles</button><button type="button" id="mjx" aria-pressed="false">Their jokers</button></div>
-  <div class="gamerow"><button type="button" id="newgame">New game</button><button type="button" id="share">Share hand</button><button type="button" id="deal">Deal a practice hand</button></div>
+  <div class="gamerow"><button type="button" id="newgame">New game</button><button type="button" id="share" data-ic="share" data-s="Share">Share hand</button><button type="button" id="deal">Deal a practice hand</button></div>
   <p class="hint" id="phint">Tap a tile on the rack to take it back.</p>
   <div class="deadbox" id="deadbox" hidden><div class="dtop"><strong>Dead tiles</strong> <span class="meta">discarded or exposed, yours too</span><button type="button" id="dclear">Clear</button></div><div class="tiles" id="dead"></div></div>
   <div class="deadbox jxbox" id="jxbox" hidden><div class="dtop"><strong>Jokers on other racks</strong> <span class="meta">tap the tile each exposed joker stands for</span><button type="button" id="jclear">Clear</button></div><div class="tiles" id="jx"></div></div>
@@ -748,6 +763,27 @@ const XS={on:false,sel:[]};
 const GM={on:false,tap:'they',msg:''};
 let mode='rack',history=[],lastDisc=store.get('mj.lastdisc')||'';
 const $=id=>document.getElementById(id);
+/* ---------- icon buttons on phones ---------- */
+// a button with data-ic gets an icon and, in data-s, the short label phones show under it. The full label stays as its text
+const ICON={undo:'<path d="M9 5 4.5 9.5 9 14M5 9.5h9a5 5 0 0 1 0 10h-2"/>',clear:'<path d="M5 7h14M10 4h4M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7M10.3 11v5.5M13.7 11v5.5"/>',
+  expose:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',share:'<path d="M12 15V3.5M8 7l4-3.8L16 7M7 10.5H5.5v10h13v-10H17"/>',
+  more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',neu:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  hints:'<path d="M9 17.5c0-2-3-3.3-3-7a6 6 0 0 1 12 0c0 3.7-3 5-3 7zM9.7 21h4.6"/>',card:'<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
+  sort:'<path d="M7.5 4.5v15M4 16l3.5 3.5L11 16M14 6h6.5M14 11h4.8M14 16h3"/>',end:'<path d="M10 4H5.5v16H10M14.5 8l4 4-4 4M18 12H9.5"/>',
+  gthey:'<rect x="12" y="4" width="8.5" height="12" rx="1.5"/><path d="M3 20h17.5M3 10h5.5M6 7l3 3-3 3"/>',gdrew:'<rect x="7.7" y="3" width="8.6" height="10" rx="1.5"/><path d="M12 21.5v-5M9.3 18.7 12 16l2.7 2.7"/>'};
+const PHONE=matchMedia('(max-width:620px)');
+function icLab(b,t,s){const x=b.classList.contains('ic')&&b.querySelector('span');if(!x){b.textContent=t;return}x.textContent=t;x.dataset.s=s||t;b.setAttribute('aria-label',t)}
+function icPlace(){const ph=PHONE.matches,put=(id,to,before)=>{const b=$(id);if(b&&to)to.insertBefore(b,before||null)};
+  document.querySelectorAll('[data-ic]:not(.ic)').forEach(b=>{const t=b.textContent;b.classList.add('ic');b.innerHTML=`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[b.dataset.ic]}</svg><span></span>`;icLab(b,t,b.dataset.s)});
+  const row=document.querySelector('.gamerow'),gt=document.querySelector('.gturn'),gf=document.querySelector('.gfoot'),fb=document.querySelector('.fgbtn'),ff=document.querySelector('.fgfoot');
+  if(ph){put('share',$('barmore').parentNode,$('barmore'));put('newgame',$('moremenu'));put('deal',$('moremenu'));put('gxp',gt);put('gnew',gt);if(fb)put('fgquit',fb,$('fgno'))}
+  else{['newgame','share','deal'].forEach(i=>put(i,row));put('gnew',gf);put('gxp',gf);if(ff)put('fgquit',ff);moreOpen(false)}}
+function moreOpen(on){$('moremenu').hidden=!on;$('barmore').setAttribute('aria-expanded',String(on))}
+$('barmore').onclick=()=>moreOpen($('moremenu').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('#barmore'))moreOpen(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('moremenu').hidden){moreOpen(false);$('barmore').focus()}});
+PHONE.addEventListener('change',icPlace);
+icPlace();
 
 /* Pull-down bar on the rack: when the title has scrolled away, pull (or tap) to show the title, gear and Admin button above the rack */
 const hdr=document.querySelector('header');let peekY=0,peekT=0;
@@ -793,7 +829,7 @@ function drawRack(r){
   const xi=expIdx(),xs=new Set(xi.flat());
   $('rack').innerHTML=!hand.length?'<span class="empty">Your tiles will show here</span>':r&&F.match&&$('matchtop').checked&&!XS.on?rackGroups(r)
     :xi.map((g,gi)=>g.map((i,k)=>rackTile(i,gi,k===0)).join('')).join('')+hand.map((t,i)=>xs.has(i)?'':rackTile(i)).join('');
-  $('xpose').setAttribute('aria-pressed',String(XS.on));$('xpose').textContent=XS.on?'Cancel':'Expose';$('xpose').disabled=!XS.on&&hand.length<3;
+  $('xpose').setAttribute('aria-pressed',String(XS.on));icLab($('xpose'),XS.on?'Cancel':'Expose');$('xpose').disabled=!XS.on&&hand.length<3;
   $('xbar').hidden=!XS.on;if(XS.on){$('xlock').disabled=!xPick();$('xmsg').textContent=xHint()}}
 function renderRack(){
   sortHand();syncExp();
@@ -1141,8 +1177,9 @@ function drawLog(){const l=getLog(),pts=l.reduce((a,x)=>a+(x.pts||0),0);$('logsu
   $('logundo').onclick=()=>{const k=getLog();k.pop();store.set('mj.log',JSON.stringify(k));drawLog()};
   $('logclear').onclick=()=>{if(!logArm){logArm=true;$('logclear').textContent='Tap again to clear all wins';return}logArm=false;store.set('mj.log','[]');drawLog()}}
 /* ---------- What's new: shown once after an update (not on a first visit) ---------- */
-const NEWS={id:'2027-01-01-2.30',date:'January 1, 2027',intro:'New in this update, then everything MJ Finder can do:',groups:[
+const NEWS={id:'2027-01-01-2.31',date:'January 1, 2027',intro:'New in this update, then everything MJ Finder can do:',groups:[
   ['New',[
+    ['','<b>New buttons on phones</b>: a row of icons with short labels in Play, Game and the full game. <b>New game</b> and <b>Deal a practice hand</b> are under <b>More</b> in Play.'],
     ['','<b>Full game</b> under <b>Practice</b>: play a whole game against three computer players, from the Charleston to Mahjong. Pick Easy, Medium or Hard, and show or hide hints any time.'],
     ['','<b>Full game</b> with <b>Friends on their own phones</b>: invite 1 to 3 friends with a QR code, a text or a 4-letter code. Computer players fill the empty seats.'],
     ['','<b>Full game</b> hints: <b>Show on card</b> opens your card with that hand highlighted, and <b>Show tiles I need</b> fades the tiles you are missing. The end of a game has <b>Show on card</b> too.'],
@@ -1375,15 +1412,15 @@ function gRender(){const el=$('game'),rk=hand.length&&card.hands.length?rankNow(
       return tile(t,go?'go':on?'sel':'',`role="button" tabindex="0" data-t="${t}" data-i="${i}" ${XS.on?`aria-pressed="${on}"`:''} aria-label="${XS.on?'Exposed: ':p==='throw'?'Throw ':p==='setup'?'Take back ':''}${tname(t)}"`)}).join('')+Array(Math.max(0,14-hand.length)).fill(tile('J','slot','aria-hidden="true"')).join('');
   const pad=ORDER.map(t=>{const n=c[t]||0,d=dc[t]||0,they=p==='they',off=p==='throw'||n+d>=maxOf(t)||they&&t==='J',k=they||p==='throw'?d:n;
     return tile(t,nd.has(t)&&p!=='setup'?'nd':'',`role="button" tabindex="0" data-t="${t}" ${off?'disabled aria-disabled="true"':''} aria-label="${they?'They threw':p==='drew'?'I drew':'Add'} ${tname(t)}"`).replace('</span>',(k?`<s class="${they||p==='throw'?'':'m'}">${k}</s>`:'')+'</span>')}).join('');
-  const turn=(id,l,on)=>`<button type="button" id="${id}" aria-pressed="${on}" ${p==='setup'||p==='throw'?'disabled':''}>${l}</button>`;
+  const turn=(id,l,on)=>`<button type="button" id="${id}" data-ic="${id}" aria-pressed="${on}" ${p==='setup'||p==='throw'?'disabled':''}>${l}</button>`;
   const hid=[rk.hideC&&'Hide C',rk.hideP&&'Hide pairs'].filter(Boolean).join(' and ');
   el.innerHTML=`<div class="rack grack" id="grack" role="group" aria-label="Your rack">${rack}</div>${adv}
-    <div class="gturn">${turn('gthey','They threw',p==='they')}${turn('gdrew','I drew',p==='drew')}<button type="button" id="gundo" ${history.length?'':'disabled'}>Undo</button></div>
+    <div class="gturn">${turn('gthey','They threw',p==='they')}${turn('gdrew','I drew',p==='drew')}<button type="button" id="gundo" data-ic="undo" ${history.length?'':'disabled'}>Undo</button></div>
     <div class="gpad" id="gpad" role="group" aria-label="Tiles">${pad}</div>
     ${top.length?`<p class="ghead">${hid?`${hid} on. `:''}${exp.length?`${pl(exp.length,'exposed group')}${rk.gone?`, ${rk.gone} hands ruled out`:''}. `:''}Gold outline: your #1 hand needs it.</p>`:''}
     <div class="ghands">${top.map((r,i)=>`<div class="gmh" role="button" tabindex="0" data-i="${i}"><div class="gt"><span class="gn">${hlab(r.h)}</span>${probHTML(r)}<span class="ga ${r.s.dead?'dead':''}">${r.s.dead?'Dead':r.s.miss?r.s.miss+' away':'Mahjong!'}</span></div>${cardLine(r.h)}</div>`).join('')}</div>
-    <div class="gfoot"><button type="button" id="gnew">New game</button><button type="button" id="gxp" aria-pressed="${XS.on}" ${!XS.on&&hand.length<3?'disabled':''}>${XS.on?'Cancel':exp.length?`Exposed (${exp.length})`:'Expose a group'}</button></div>`;
-  const on=(id,f)=>{const x=$(id);if(x)x.onclick=f};
+    <div class="gfoot"><button type="button" id="gnew" data-ic="neu">New game</button><button type="button" id="gxp" data-ic="expose" data-s="${XS.on?'Cancel':exp.length?'Exposed':'Expose'}" aria-pressed="${XS.on}" ${!XS.on&&hand.length<3?'disabled':''}>${XS.on?'Cancel':exp.length?`Exposed (${exp.length})`:'Expose a group'}</button></div>`;
+  icPlace();const on=(id,f)=>{const x=$(id);if(x)x.onclick=f};
   on('gthey',()=>{GM.tap='they';GM.msg='';renderRack()});on('gdrew',()=>{GM.tap='drew';GM.msg='';setDisc('');renderRack()});
   on('gundo',()=>{GM.msg='';$('undo').onclick()});on('gcall',()=>{GM.msg='';callTake(GM.callGrp)});
   on('gxp',()=>{GM.msg='';xToggle(!XS.on)});on('xglock',xLock);on('gswap',()=>swapJoker(GM.swap));
@@ -1595,7 +1632,7 @@ function fgWhoOn(){const b=document.querySelector('.fgwho');if(!b)return;fgWhoDr
 function fgLvOn(){fgWhoOn();const b=document.querySelector('.fglv');b.onclick=e=>{const x=e.target.closest('[data-lv]');if(!x)return;store.set('mj.fglv',x.dataset.lv);b.querySelectorAll('[data-lv]').forEach(y=>y.setAttribute('aria-pressed',y===x));b.querySelector('p').textContent=FGLV[fgLv()][1]}}
 const fgOn=()=>PR.on&&PR.kind==='game',fgSig=()=>{let h=0;for(const c of card.hands.map(handKey).join())h=Math.imul(h,31)+c.charCodeAt(0)|0;return card.hands.length+'.'+h};
 // hints: one switch for the Charleston and the game, off until you turn it on, then kept on this phone
-const fgTips=()=>store.get('mj.fgtips')==='1',fgTipSet=on=>store.set('mj.fgtips',on?'1':'0'),fgTipBtn=b=>{const on=fgTips();b.textContent=on?'Hide hints':'Show hints'};
+const fgTips=()=>store.get('mj.fgtips')==='1',fgTipSet=on=>store.set('mj.fgtips',on?'1':'0'),fgTipBtn=b=>{const on=fgTips();icLab(b,on?'Hide hints':'Show hints','Hints');b.classList.toggle('on',on)};
 /* the timer, off until you turn it on. It counts only while the game is on screen: while you pick 3 to pass, and while whoever's turn it is picks a tile to throw. FG.tt keeps your times for the averages at the end */
 const fgTime=()=>!FG.net&&store.get('mj.fgtime')==='1',   // no timer with friends yet
   fgMS=ms=>{const s=Math.floor(ms/1000);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
@@ -1761,15 +1798,15 @@ function fgStart(){if(frWith()){frStart();return}const s=fgStats();
   $('fgtips').onchange=()=>fgTipSet($('fgtips').checked);fgSwitchOn();frWhoOn();
   fgLvOn();if($('fgdeal'))$('fgdeal').onclick=fgDeal}
 function fgDeal(){fgReset();FG.st='char';PR.full=true;pDeal();scrollTo(0,0)}
-const fgEnd=()=>FG.net==='guest'?'Leave game':'End game';
+const fgEndS=()=>FG.net==='guest'?'Leave':'End',fgEnd=()=>FG.net==='guest'?'Leave game':'End game';
 // End game asks once more before it ends
-function fgQuit(b){let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent=FG.net==='guest'?'Tap again to leave':'Tap again to end this game';setTimeout(()=>{arm=0;if(b.isConnected)b.textContent=fgEnd()},4000);return}fgReset();PR.tiles=[];PR.passes=[];PR.got=[];pRender();scrollTo(0,0)}}
+function fgQuit(b){let arm=0;b.onclick=()=>{if(!arm){arm=1;b.classList.add('arm');icLab(b,FG.net==='guest'?'Tap again to leave':'Tap again to end this game','Sure?');setTimeout(()=>{arm=0;if(b.isConnected){b.classList.remove('arm');icLab(b,fgEnd(),fgEndS())}},4000);return}fgReset();PR.tiles=[];PR.passes=[];PR.got=[];pRender();scrollTo(0,0)}}
 function fgPlay(){
   $('practice').innerHTML=`<div class="fg"><div class="fgopps" id="fgopps"></div><div class="fgtab" id="fgtab"></div><div class="fgadv">${fgMyCk()}<div id="fgsay" role="status"></div><div id="fgneed"></div><div id="fgmore" style="display:contents"></div></div>
     <div class="fgrk"><div class="fgupr" id="fgupr"><span class="lab">Face up</span><div id="fgup" role="img"></div></div><div class="rack" id="fgrack" role="group" aria-label="Your tiles"></div></div>
-    <div class="fgbtn"><button type="button" id="fghint"></button><button type="button" id="fgcard">Card</button><button type="button" id="fgsort">Sort</button><button type="button" id="fgno" class="no">No thanks</button><button type="button" id="fggo" class="go"></button></div>
-    <div class="fgfoot"><span>${FG.net?'Game '+FG.code:'Computer players: '+FGLV[FG.seats[1].lv??2][0]}</span><button type="button" class="fgend" id="fgquit">${fgEnd()}</button></div></div>`;
-  FG.busy=dragRack($('fgrack'),{locked:()=>FG.st!=='play',tap:fgTap,move:(id,to)=>moveTile(FG.seats[0].tiles,id,to),draw:f=>{fgSave();fgDraw();if(f!=null)fgFocus(f)},after:()=>fgDraw()});
+    <div class="fgbtn"><button type="button" id="fghint" data-ic="hints" data-s="Hints">Show hints</button><button type="button" id="fgcard" data-ic="card">Card</button><button type="button" id="fgsort" data-ic="sort">Sort</button><button type="button" id="fgno" class="no">No thanks</button><button type="button" id="fggo" class="go"></button></div>
+    <div class="fgfoot"><span>${FG.net?'Game '+FG.code:'Computer players: '+FGLV[FG.seats[1].lv??2][0]}</span><button type="button" class="fgend" id="fgquit" data-ic="end" data-s="${fgEndS()}">${fgEnd()}</button></div></div>`;
+  icPlace();FG.busy=dragRack($('fgrack'),{locked:()=>FG.st!=='play',tap:fgTap,move:(id,to)=>moveTile(FG.seats[0].tiles,id,to),draw:f=>{fgSave();fgDraw();if(f!=null)fgFocus(f)},after:()=>fgDraw()});
   $('fghint').onclick=()=>{fgTipSet(!fgTips());fgDraw()};$('fgcard').onclick=()=>openView(fgAbout,!!fgAbout,false);$('fgneed').onclick=fgHandTap(()=>fgAbout,fgDraw);
   $('fgsort').onclick=()=>{FG.seats[0].tiles.sort((a,b)=>ORDER.indexOf(a.t)-ORDER.indexOf(b.t));fgSave();fgDraw()};
   $('fgsay').onclick=e=>{if(e.target.closest('#fgdrawn'))fgDrawnTap()};$('fgsay').onkeydown=e=>{if(e.target.id==='fgdrawn'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat)fgDrawnTap()}};
@@ -2065,15 +2102,15 @@ const HELP={
     ['What to do',1,['Tap the tiles you have. To take one back, tap it on the rack.','Look at <b>Best hands to go for</b>. The closest hand is first. <b>3 away</b> means you still need 3 tiles.','When the tiles you have change, change them here. The list updates by itself.']],
     ['The buttons',0,['<b>Undo</b> takes back your last change. <b>Clear</b> empties your rack.','<b>Expose</b> locks a group you have put face up, so only hands that can still use it are listed.',
       ['dead','<b>Dead tiles</b>: switch to this, then tap tiles others have thrown or shown. MJ Finder then knows they are gone.'],['jx','<b>Their jokers</b>: when someone shows a group with a joker, tap the tile the joker stands for. MJ Finder tells you when you can swap for it.'],['pass3','<b>Best 3 to pass</b> helps with the Charleston.'],
-      '<b>New game</b> clears everything for the next game.',['share','<b>Share hand</b> sends someone a link to your tiles.'],['deal','<b>Deal a practice hand</b> fills your rack with random tiles to look at.'],'The <b>gear</b> opens Settings, where you turn helpers on and off.']]],
+      '<b>New game</b> clears everything for the next game. On a phone, it is under <b>More</b>.',['share','<b>Share hand</b> sends someone a link to your tiles.'],['deal','<b>Deal a practice hand</b> fills your rack with random tiles to look at. On a phone, it is under <b>More</b>.'],'The <b>gear</b> opens Settings, where you turn helpers on and off.']]],
   game:['Quick advice, one turn at a time, while you play with other people at a real table.',
     ['What to do',1,['After the Charleston, tap your 13 tiles. Tiles you entered in Play are already here.','While others play, leave <b>They threw</b> on and tap each tile they throw. MJ Finder says whether to call it.','On your turn, tap <b>I drew</b>, then the tile you drew. MJ Finder says which tile to throw.','Tap <b>I threw it</b>, or tap a different tile on your rack if you threw that one.']],
-    ['Good to know',0,['If you are East, tap your 13 tiles, then <b>I drew</b> and your 14th.','If you call a tile, tap <b>I called it</b>. The group is locked on your rack.','<b>Expose a group</b> locks a group yourself. Tap its tiles, then <b>Lock</b>.','A <b>gold outline</b> marks tiles your #1 hand needs.','Tap one of the 3 hands to see it on your card.','<b>Undo</b> takes back a wrong tap. <b>New game</b> starts over.']]],
+    ['Good to know',0,['If you are East, tap your 13 tiles, then <b>I drew</b> and your 14th.','If you call a tile, tap <b>I called it</b>. The group is locked on your rack.','<b>Expose</b> locks a group yourself. Tap its tiles, then <b>Lock</b>.','A <b>gold outline</b> marks tiles your #1 hand needs.','Tap one of the 3 hands to see it on your card.','<b>Undo</b> takes back a wrong tap. <b>New game</b> starts over.']]],
   practice:['Practice with random tiles. Your real rack is kept safe under Play. Pick one of three kinds at the top.',
     ['Full game',1,['Pick <b>Easy</b>, <b>Medium</b> or <b>Hard</b> computer players, then tap <b>Deal the tiles</b>.','To choose who you play, tap <b>Left</b>, <b>Across</b> or <b>Right</b>, then a face. Seats left on <b>Random</b> get someone new each game.','Do the Charleston: tap 3 tiles to pass, three times. Then keep passing or stop, and make the courtesy pass.','On your turn a tile is drawn for you. Tap the tile you want to throw, then <b>Throw</b>. To throw the tile you just drew, you can tap it in the <b>Your turn</b> box, then tap it again.','When you could use a tile someone threw, the game stops and asks. Tap <b>Call it</b> or <b>No thanks</b>.','The first to finish a hand on your card wins.']],
     ['Playing with friends',1,['Pick <b>Friends on their own phones</b>, type your name and tap <b>Invite friends</b>.','Friends scan the QR code, tap the link you text them, or tap <b>Join a friend\'s game with a code</b> and type the 4 letters. They can be far away, but everyone needs the internet.','Tap <b>Deal the tiles</b>. Computer players take the empty seats.','Everyone passes at the same time. The second Charleston happens only if everyone wants it.','When someone could use a tile, the others see <b>Seeing if anyone wants it</b>. There is no time limit.']],
     ['Good to know with friends',0,['The phone that sent the invite runs the game. If it is locked or leaves MJ Finder, everyone waits until it is back.','If a friend loses the connection, the game waits. The person who sent the invite can let the computer play for them. The friend gets the seat back when they return.','If a phone can\'t join, try mobile data on that phone, or turn off its VPN.','There is no timer in games with friends.']],
-    ['Buttons in the full game',0,['<b>Show hints</b> and <b>Hide hints</b> turn MJ Finder\'s advice on and off. Hints are just as good at every level.','Under a hint, <b>Show on card</b> opens your card with that hand highlighted. <b>Show tiles I need</b> shows the hand with the tiles you still need faded, and stays on until you hide it.','<b>Show timer</b>, on the screen where you deal, shows how long each pass and throw takes. There is no limit. Your averages come at the end.','<b>Card</b> opens your card. With hints on, the hand you are closest to is highlighted. <b>Sort</b> puts your tiles in order, or drag them.','You can leave and come back later. The game waits for you. If you reload during the Charleston, though, it starts over.']],
+    ['Buttons in the full game',0,['<b>Show hints</b> and <b>Hide hints</b> (on a phone, just <b>Hints</b>) turn MJ Finder\'s advice on and off. Hints are just as good at every level.','Under a hint, <b>Show on card</b> opens your card with that hand highlighted. <b>Show tiles I need</b> shows the hand with the tiles you still need faded, and stays on until you hide it.','<b>Show timer</b>, on the screen where you deal, shows how long each pass and throw takes. There is no limit. Your averages come at the end.','<b>Card</b> opens your card. With hints on, the hand you are closest to is highlighted. <b>Sort</b> puts your tiles in order, or drag them. <b>End</b> asks once more before it ends the game.','You can leave and come back later. The game waits for you. If you reload during the Charleston, though, it starts over.']],
     ['Charleston',0,['Only the passing. Pass your tiles, choose the hand you would go for, then tap <b>Compare with MJ Finder</b> to see how you did.']],
     ['One pass',0,['The quick one. Choose 3 tiles to pass and a hand, then compare.']]]};
 let helpFrom=null;const helpOpen=()=>!$('helpdlg').hidden;
@@ -2498,7 +2535,7 @@ frLink();
 </script>
 <div id="updbar" class="updbar" role="status" hidden><span>A new version is ready.</span><button type="button" id="updbtn">Update</button></div>
 <script>{/* App version: bump with each release and add a line to VERSIONS.md. */
-const APP_VERSION='2.30';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
+const APP_VERSION='2.31';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
 window.setVer=()=>{const v=document.getElementById('setver');if(!v)return;const y=window.mjCardYear||'';v.textContent='Mahjong Hand Finder v'+APP_VERSION+(y?' · '+y+' card':'')+(bs?' · build '+bs:'')};setVer();window.APP_VERSION=APP_VERSION}</script>
 <script>{/* Update check: Home Screen apps keep the old page; this fetches the page fresh and reloads when the build stamp changes. */
 const cur=(document.querySelector('meta[name=app-build]')||{}).content||'';let busy=false,nb='';
