@@ -136,6 +136,17 @@ for (const [name, device] of [['iphone', 'iPhone 13'], ['iphone-se', 'iPhone SE'
   await button(page, 'Run job').waitFor({ timeout: 30000 });
   check(`${name}: still fits after a job`, await fits(page));
   await shot(page, name + '-run');
+  // Buttons and menus that share a row are equally tall. Safari makes menus shorter unless told not to.
+  const uneven = () => page.evaluate(() => {
+    const all = [...document.querySelectorAll('.screen .button, .screen select')].filter((b) => b.offsetParent).map((b) => ({ name: (b.getAttribute('aria-label') || b.textContent).slice(0, 20), box: b.getBoundingClientRect() }));
+    const middle = ({ box }) => box.top + box.height / 2;
+    return all.flatMap((a) => all.filter((b) => a !== b && Math.abs(middle(a) - middle(b)) < 8 && a.box.height - b.box.height > 1).map((b) => `${b.name} is shorter than ${a.name}`));
+  });
+  check(`${name}: buttons and menus line up on the printout`, !(await uneven()).length, await uneven());
+  const cards = page.locator('.choice button', { hasText: 'Cards (' });
+  if (await cards.count()) { await cards.click(); await page.waitForTimeout(200); }
+  check(`${name}: buttons and menus line up beside the cards`, !(await uneven()).length, await uneven());
+  await shot(page, name + '-cards');
   await page.context().close();
 }
 

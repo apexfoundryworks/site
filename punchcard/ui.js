@@ -15,7 +15,7 @@ const paths = {
   more: 'M5 12h.01M12 12h.01M19 12h.01', undo: 'M9 7L4 12l5 5M4 12h10a6 6 0 0 1 6 6', redo: 'M15 7l5 5-5 5M20 12H10a6 6 0 0 0-6 6', help: 'M9 9a3 3 0 1 1 4 2.800c-.8.4-1 1-1 2.200M12 18h.01',
   sound: 'M4 9v6h4l5 4V5L8 9zM16 9a4 4 0 0 1 0 6M18.500 6a8 8 0 0 1 0 12', silent: 'M4 9v6h4l5 4V5L8 9zM16 9l6 6M22 9l-6 6', good: 'M5 13l4 4L19 7', look: 'M12 4l9 16H3zM12 10v4M12 17h.01', wait: 'M7 3h10M7 21h10M8 3c0 5 8 6 8 9s-8 4-8 9M16 3c0 5-8 6-8 9s8 4 8 9',
 }
-export const Icon = ({ name }) => html`<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d=${paths[name]} /></svg>`
+export const Icon = ({ name }) => html`<svg class=${`icon ${name === 'more' ? 'dotted' : ''}`} viewBox="0 0 24 24" aria-hidden="true"><path d=${paths[name]} /></svg>`
 
 export const Button = ({ main, icon, label, children, ...rest }) =>
   html`<button type="button" class=${`button ${main ? 'main' : ''} ${icon && !children?.length && !children ? 'round' : ''}`} aria-label=${label} title=${rest.title ?? label} ...${rest}>${icon && html`<${Icon} name=${icon} />`}${children}</button>`
