@@ -1,6 +1,6 @@
 # BoltForge versions
 
-Current version: **4.13** (web and Mac) (shown next to the name in the web app, and as the version of BoltForge.app in Finder > Get Info).
+Current version: **4.14** (web and Mac) (shown next to the name in the web app, and as the version of BoltForge.app in Finder > Get Info).
 "Mac" = the Swift app. "Web" = BoltForge.html / index.html. A dash means not in that app.
 
 **Since Dec 16, 2026 the Mac app runs the web version**, so every row below, including the web-only ones, is in the Mac app too. The Mac column shows what the original native app had.
@@ -28,6 +28,7 @@ Current version: **4.13** (web and Mac) (shown next to the name in the web app, 
 | 4.11 | Dec 2026 | Print tips after each download: layer height, orientation, supports and walls for that part or plate. They can be turned off, and are also in the Print tips panel (was Slicer hints) and the 3MF description | - | yes |
 | 4.12 | Dec 2026 | PLA+ and the default nut clearance are now 0.60 mm, the best fit on the printed clearance test. The "nut will be loose" warning now starts above 0.65 mm | yes | yes |
 | 4.13 | Dec 2026 | 📲 Add to Home Screen button in the More menu: one tap to install on Android, Chrome and Edge, and a short guide with an arrow to the right Safari button on iPhone, iPad and Mac. Hidden once installed. Real app manifest and icons (192 px and maskable 512 px) | - | yes |
+| 4.14 | Jan 2027 | Icon buttons on phones: one row of icons with labels (Add, 3D on/off, Print pose, Top, Reset, More), like Enigma, and nothing covers the part any more. Messages such as "Added to the plate" now show on phones. Print pose is hidden on the Plate tab, where it did nothing | - | yes |
 
 When the version changes, also change the BoltForge icon's `data-version` in the homepage app view (`index.html`, search for `data-id="boltforge"`), so Home Screen users see the blue "new version" dot.
 
