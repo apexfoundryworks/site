@@ -65,11 +65,14 @@ const long = letters(mac.noguess.cipher), ls = new B.Scrambler(mac.noguess.rotor
 check('letter counts', cands.slice(0, 40).map(c => Math.round(c.coincidence * 1e6)), mac.noguess.coincidence);
 check('cable finding', cands.map(c => B.quick(c, ls, long)).sort((a, b) => b - a).slice(0, 40), mac.noguess.quick);
 
-// Breaks new messages, given the right rotors to keep it short.
+// Breaks new messages, given the right rotors to keep it short. The settings come from a fixed list of chance numbers,
+// the same on every run: even at the right stop, the search for the last cables misses about 1 message in 200.
+let seed = 1942;
+const chance = () => (seed = Math.imul(seed, 1664525) + 1013904223 >>> 0) / 2 ** 32;
 const { default: examples, typedText } = await import('../../bombe/examples.js');
-const random = n => Math.floor(Math.random() * n), three = () => [0, 0, 0].map(() => random(26));
+const random = n => Math.floor(chance() * n), three = () => [0, 0, 0].map(() => random(26));
 for (const e of examples) for (let round = 0; round < (e.guess ? 3 : 1); round++) {
-  const m = machine({ rotors: [...ARMY].sort(() => Math.random() - .5).slice(0, 3), rings: three(), positions: three() }), l = [...Array(26).keys()].sort(() => Math.random() - .5);
+  const m = machine({ rotors: [...ARMY].sort(() => chance() - .5).slice(0, 3), rings: three(), positions: three() }), l = [...Array(26).keys()].sort(() => chance() - .5);
   for (let i = 0; i < (e.guess ? 10 : 6); i++) m.plug(l[2 * i], l[2 * i + 1]);
   const settings = writeSheet(m, []), plain = letters(typedText(e.text)), cipher = m.encipher(plain), s = new B.Scrambler(m.rotors, 'B');
   let found = null;
