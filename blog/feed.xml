@@ -7,6 +7,27 @@
     <description>News, app updates, and game-night tips from Apex Foundry Works.</description>
     <language>en-us</language>
     <item>
+      <title>Play a full game of Mahjong, alone or with friends</title>
+      <link>https://apexfoundryworks.com/blog/mahjong-full-game/</link>
+      <guid isPermaLink="true">https://apexfoundryworks.com/blog/mahjong-full-game/</guid>
+      <pubDate>Fri, 01 Jan 2027 12:09:00 -0700</pubDate>
+      <description>Mahjong Hand Finder now plays whole games, against the computer or with friends on their own phones.</description>
+    </item>
+    <item>
+      <title>Enigma and Bombe: make a code, then break it</title>
+      <link>https://apexfoundryworks.com/blog/enigma-and-bombe/</link>
+      <guid isPermaLink="true">https://apexfoundryworks.com/blog/enigma-and-bombe/</guid>
+      <pubDate>Fri, 01 Jan 2027 12:08:00 -0700</pubDate>
+      <description>Type on a working Enigma machine, then break its messages the way Bletchley Park did, one step at a time.</description>
+    </item>
+    <item>
+      <title>Typewriter: two classic machines, with the sounds</title>
+      <link>https://apexfoundryworks.com/blog/typewriter/</link>
+      <guid isPermaLink="true">https://apexfoundryworks.com/blog/typewriter/</guid>
+      <pubDate>Fri, 01 Jan 2027 12:07:00 -0700</pubDate>
+      <description>Type a letter on a lever machine or an IBM ball machine, then print it, save it, or time your typing.</description>
+    </item>
+    <item>
       <title>Rink Rally: a party game for the big screen</title>
       <link>https://apexfoundryworks.com/blog/rink-rally/</link>
       <guid isPermaLink="false">https://apexfoundryworks.com/blog/zamboni-race/</guid>
