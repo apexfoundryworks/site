@@ -481,7 +481,7 @@ function changed(content = true) {
   $('name').textContent = state.machine.isM4 ? 'Enigma M4' : 'Enigma I';
   $('rotors-at').textContent = state.machine.windows.map(p => state.machine.show(p)).join(' ');
   $('rotors-at').setAttribute('aria-label', 'Rotors at ' + $('rotors-at').textContent);
-  $('tilt').textContent = seesFront() ? 'Top view' : 'Front view';
+  $('tilt').lastElementChild.textContent = seesFront() ? 'Top view' : 'Front view';
   $('undo').disabled = !undos.length;
   if (!content) return;
   save();

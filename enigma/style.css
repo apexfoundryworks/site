@@ -7,7 +7,7 @@ h1 { margin: 0; font: 600 1.15rem/1.2 var(--heading); white-space: nowrap; }
 .bar button, .bar .button { min-height: 38px; padding: 5px 12px; font-size: .9rem; }
 .bar [aria-pressed=true] { background: #6b4f22; border-color: #a87c33; }
 .a2hs-btn { border-radius: 9px !important; }
-#more { display: none; }
+#more, .bar nav svg, .bar .short { display: none; }
 
 main { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 #machine { position: relative; flex: none; overflow: hidden; }
@@ -56,9 +56,13 @@ main { position: relative; flex: 1; min-height: 0; display: flex; align-items: c
 #slip dl { display: grid; grid-template-columns: auto 1fr; gap: 0 14px; margin: 12px 0 0; font: 700 .95rem/1.4 var(--type); }
 #slip dd { margin: 0; }
 @media (max-width: 620px) {
-  .tall .bar { padding: 7px 10px 9px; }
+  .tall .bar { gap: 2px 20px; padding: 7px 10px 3px; }
   .tall .bar h1 { padding-left: 3px; }
-  /* Six equal buttons in two rows, so that no label wraps. */
-  .tall .bar nav { flex: 1 0 100%; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-  .tall .bar nav > button { min-height: 40px; padding: 4px 6px; font-size: .92rem; white-space: nowrap; }
+  /* Six icons with a short label, in one row. */
+  .tall .bar nav { flex: 1 0 100%; flex-wrap: nowrap; gap: 0; margin: 0 -6px; }
+  .tall .bar nav > button { flex: 1 1 0; flex-direction: column; gap: 2px; min-width: 0; min-height: 46px; padding: 0; border: 0; background: none; font-size: min(11.5px, 3vw); font-weight: 600; letter-spacing: -.01em; white-space: nowrap; }
+  .tall .bar nav > button:active { background: rgba(255, 255, 255, .12); }
+  .tall .bar nav > button svg { display: block; width: 23px; height: 23px; fill: none; stroke: var(--amber); stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .tall .bar .long { display: none; }
+  .tall .bar .short { display: inline; }
 }

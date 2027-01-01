@@ -8,7 +8,7 @@ export default [
       'Read the result on the paper, under OUTPUT.'] },
     { title: 'Decrypt', steps: [
       'Press Copy.',
-      'Press Back to start. The rotors return to the start position and the paper is cleared.',
+      'Press Back to start, or Start over on a phone. The rotors return to the start position and the paper is cleared.',
       'Press Enter text, paste the letters and press Run through Enigma. Your message appears under OUTPUT.'] },
     'To read a long message, scroll the paper. Enigma has no space bar or numbers. Operators typed X between words and spelled numbers out.',
   ]],
