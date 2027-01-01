@@ -1,0 +1,7 @@
+{
+  "name": "typewriter-tests",
+  "private": true,
+  "type": "module",
+  "scripts": { "test": "node engine.mjs && node smoke.mjs" },
+  "devDependencies": { "playwright": "^1.49.0" }
+}

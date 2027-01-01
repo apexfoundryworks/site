@@ -1,0 +1,117 @@
+<!doctype html>
+<!-- © 2026 Kurt Crockett (Apex Foundry Works). All rights reserved. Copying, re-hosting or modifying it without written permission is not allowed. See LICENSE in the repository. The two typefaces in fonts/ have their own licenses there. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Typewriter: two classic machines in your browser · Apex Foundry Works</title>
+<meta name="description" content="Type on a lever typewriter or an IBM ball typewriter, with the sounds of each. Print your page, save it as a PDF, or time your typing. Free, no account.">
+<link rel="canonical" href="https://apexfoundryworks.com/typewriter/">
+<meta name="theme-color" content="#F2F5F4">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Typewriter">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Apex Foundry Works">
+<meta property="og:url" content="https://apexfoundryworks.com/typewriter/">
+<meta property="og:title" content="Typewriter: two classic machines in your browser">
+<meta property="og:description" content="Type on a lever typewriter or an IBM ball typewriter, with the sounds of each. Free, no account.">
+<meta property="og:image" content="https://apexfoundryworks.com/assets/typewriter-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="750">
+<meta property="og:image:alt" content="A green lever typewriter with a letter in it">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="preload" href="fonts/SpecialElite-Regular.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="style.css?v=1.2">
+</head>
+<body>
+<div id="app" data-kind="lever">
+  <header id="bar">
+    <h1 class="sr">Typewriter</h1>
+    <a id="home" href="../" aria-label="Apex Foundry Works home" title="Apex Foundry Works"><svg viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="14" fill="#0b1f3a"/><path d="M11 50 L32 13 L53 50" fill="none" stroke="#fff" stroke-width="7" stroke-linejoin="round" stroke-linecap="round"/><path d="M23 42 H41" stroke="#c8102e" stroke-width="6" stroke-linecap="round"/></svg></a>
+    <div class="seg" id="machines" role="group" aria-label="Typewriter">
+      <button type="button" data-machine="lever">Lever</button><button type="button" data-machine="ball">IBM ball</button>
+    </div>
+    <p id="status"></p>
+    <div id="tools">
+      <button type="button" class="btn" id="timeMe">Time me</button>
+      <button type="button" class="btn" id="pull">Pull out page</button>
+      <button type="button" class="btn" id="newSheet">New sheet</button>
+      <button type="button" class="btn" id="openDrawer">Drawer</button>
+    </div>
+    <div id="timer" hidden>
+      <b id="clock"></b><span id="speed"></span>
+      <div class="seg" id="lengths" role="group" aria-label="Time">
+        <button type="button" data-minutes="1" aria-label="1 minute">1 min</button><button type="button" data-minutes="2" aria-label="2 minutes">2 min</button><button type="button" data-minutes="5" aria-label="5 minutes">5 min</button>
+      </div>
+      <button type="button" class="btn" id="stopTimer">Cancel</button>
+    </div>
+    <button type="button" class="btn" id="setupButton" aria-expanded="false" aria-controls="setup">Setup</button>
+  </header>
+
+  <main id="desk">
+    <div id="paper" tabindex="0" role="textbox" aria-multiline="true" aria-label="Paper in the typewriter"><canvas id="stage" aria-hidden="true"></canvas><div id="typed" class="sr"></div></div>
+    <div id="keyboard" aria-label="Typewriter keys" role="group"></div>
+    <p id="hint" hidden>No sound? Turn off Silent Mode. <button type="button" id="hintClose" aria-label="Close">×</button></p>
+    <div id="passage" role="note" aria-label="Passage to copy" hidden></div>
+    <section id="score" aria-label="Typing speed" aria-live="polite" hidden></section>
+
+    <section id="sheet" class="over" role="dialog" aria-label="Your page" hidden>
+      <canvas id="sheetPicture" role="img"></canvas>
+      <div class="actions">
+        <button type="button" data-do="close">Put it back</button>
+        <button type="button" data-do="print">Print</button>
+        <button type="button" data-do="pdf">Save as PDF</button>
+        <button type="button" data-do="copy">Copy text</button>
+        <button type="button" data-do="new">New sheet</button>
+      </div>
+    </section>
+
+    <section id="drawer" class="over" role="dialog" aria-label="Drawer" hidden>
+      <div id="drawerBar">
+        <h2 id="drawerTitle">Drawer</h2>
+        <span id="drawerActions" hidden>
+          <button type="button" class="btn" data-do="machine">Put in machine</button>
+          <button type="button" class="btn" data-do="print">Print</button>
+          <button type="button" class="btn" data-do="pdf">Save as PDF</button>
+          <button type="button" class="btn" data-do="copy">Copy text</button>
+          <button type="button" class="btn" data-do="discard">Throw away</button>
+        </span>
+        <button type="button" class="btn" data-do="close">Close</button>
+      </div>
+      <p id="drawerEmpty">When you start a new sheet, the old page is kept here.</p>
+      <div id="drawerPages"></div>
+    </section>
+
+    <section id="setup" aria-label="Setup" hidden>
+      <h2>Paper</h2>
+      <div class="row"><span id="leftLabel">Left margin</span><div class="step" role="group" aria-labelledby="leftLabel"><button type="button" data-step="left,-5" aria-label="Smaller">−</button><output id="left"></output><button type="button" data-step="left,5" aria-label="Larger">+</button></div></div>
+      <div class="row"><span id="rightLabel">Right margin</span><div class="step" role="group" aria-labelledby="rightLabel"><button type="button" data-step="right,-5" aria-label="Smaller">−</button><output id="right"></output><button type="button" data-step="right,5" aria-label="Larger">+</button></div></div>
+      <div class="row"><span id="linesLabel">Lines</span><div class="seg" id="spacing" role="group" aria-labelledby="linesLabel"><button type="button" data-spacing="1">Single</button><button type="button" data-spacing="2">Double</button></div></div>
+      <p class="note" id="paperNote"></p>
+      <h2>Sound</h2>
+      <label class="row">Sound on <input type="checkbox" id="soundOn"></label>
+      <label class="row">Volume <input type="range" id="volume" min="5" max="100"></label>
+      <label class="row">Motor hum on the IBM ball machine <input type="checkbox" id="humOn"></label>
+      <p class="note">No sound on an iPhone? Turn off Silent Mode and turn up the volume.</p>
+      <h2>Good to know</h2>
+      <p class="note">On the lever machine, Back does not erase. You type over mistakes, as on a real one. On the ball machine, Correct lifts the letter off.</p>
+      <p class="note">Your pages are kept only in this browser on this device. Print a page or save it as a PDF if you want to be sure to keep it.</p>
+    </section>
+  </main>
+</div>
+
+<dialog id="ask"><p id="askText"></p><div><button type="button" class="btn" id="askNo">Cancel</button><button type="button" class="btn danger" id="askYes"></button></div></dialog>
+<p id="toast" role="status" hidden></p>
+<div id="print" aria-hidden="true"></div>
+<noscript><p style="padding:24px">Typewriter needs JavaScript to run.</p></noscript>
+<!-- "‹ Apex apps" bar when the app was opened from the homepage app folder -->
+<script src="../assets/back-to-apps.js" defer></script>
+<script src="engine.js?v=1.2"></script>
+<script src="machine.js?v=1.2"></script>
+<script src="app.js?v=1.2"></script>
+</body>
+</html>
