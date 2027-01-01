@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Apex">
   <script src="/assets/install.js" data-target=".site-nav" data-name="Apex Foundry Works" data-icon="/assets/icons/icon-192.png" defer></script>
-  <link rel="stylesheet" href="/assets/app-folder.css?v=2">
+  <link rel="stylesheet" href="/assets/app-folder.css?v=3">
   <script>
     // App view (iPhone-style folder) when opened from the Home Screen on iPhone or iPad.
     // A saved choice from the "Switch to ..." links wins; ?view=app or ?view=site shows that view once.
@@ -175,9 +175,16 @@
       .help-strip { margin-top: 32px; }
       .help-card { padding: 20px; }
     }
+    /* iPhone and iPad: newer Safari ignores theme-color and colours the strip behind the clock from a bar
+       fixed to the top edge. Without one, page text scrolls up behind the clock. */
+    .clock-strip { display: none; }
+    @supports (-webkit-touch-callout: none) {
+      .clock-strip { display: block; position: fixed; top: 0; left: 0; right: 0; z-index: 10; height: 12px; background: #0b1f3a; }
+    }
   </style>
 </head>
 <body>
+  <div class="clock-strip" aria-hidden="true"></div>
   <div id="app-folder" class="af">
     <div class="af-wall" aria-hidden="true"></div>
     <button class="af-done" type="button" hidden>Done</button>
