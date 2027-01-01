@@ -4,8 +4,8 @@ const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } } };
-const FILTERS = { day: 0, time: 0, max: 200, rate: 0, types: ['Public', 'Resort', 'Semi-private'], flags: [] };
-const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '' };
+const FILTERS = { day: 0, time: 0, max: 200, rate: 0, types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
+const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1' };
 
 // ---- Where the list comes from ----
 const scriptUrl = id => `https://script.google.com/macros/s/${id}/exec`;
@@ -23,6 +23,7 @@ function use(list, src) {
   S.cities = (old.cities || []).filter(c => list.courses.some(x => x.city === c)); if (!S.cities.length) S.cities = cityList().map(c => c[0]);
   S.f = { ...FILTERS, ...old.f }; if (S.f.day > list.days.length) S.f.day = 0;
   S.first = old.first || list.first;
+  if (/^day/.test(S.f.sort) && !list.days[+S.f.sort.match(/\d+/)[0]]) S.f.sort = 'rank:1';
   if (src.kind !== 'sheet') S.votes = keep.get('votes:' + src.key, []);
 }
 const save = () => keep.set('trip:' + S.src.key, { state: S.state, cities: S.cities, f: S.f, first: S.first });
@@ -73,12 +74,30 @@ const cityList = () => { const m = new Map(); S.list.courses.filter(c => c.state
 const FLAGS = { 'On sale now': c => c.live, 'Full-length only': c => !c.short, 'Walking allowed': c => c.walk, 'Driving range': c => c.range };
 function matches() {
   const f = S.f;
-  return inState().filter(c => {
+  return order(inState().filter(c => {
     const p = c.prices.map(d => d[f.time]);
     return S.cities.includes(c.city) && f.types.includes(c.type) && (f.day ? fits(p[f.day - 1]) : f.max >= TOP || p.some(fits))
       && (c.rating || 0) >= f.rate && f.flags.every(k => FLAGS[k](c));
-  });
+  }), f.sort);
 }
+
+// ---- Sorting ---- a sort is 'column:1' (up) or 'column:-1' (down); blanks always go last
+const low = l => { const p = l.filter(x => x != null); return p.length ? Math.min(...p) : null; };
+const KEYS = {
+  rank: c => c.rank, name: c => c.name.toLowerCase(), city: c => c.city.toLowerCase(), rating: c => c.rating, price: c => low(c.prices.map(d => d[S.f.time])), book: c => booking(c).when,
+  vote: c => ({ Yes: 3, Maybe: 2, No: 1 }[voteOf(c.name)] ?? null), votes: c => names(c.name, 'Yes').length * 1e4 + names(c.name, 'Maybe').length * 100 - names(c.name, 'No').length, from: c => from(c)[0]
+};
+const DOWN = ['rating', 'vote', 'votes']; // these start with the highest
+const keyOf = k => KEYS[k] || (/^day\d+$/.test(k) && S.list.days[+k.slice(3)] ? c => c.prices[+k.slice(3)][S.f.time] : KEYS.rank);
+function order(l, sort) {
+  const [k, d] = sort.split(':'), key = keyOf(k);
+  return l.map(c => [c, key(c)]).sort(([a, x], [b, y]) => (x == null) - (y == null) || (x == null || x === y ? 0 : (x < y ? -1 : 1) * d) || a.rank - b.rank).map(x => x[0]);
+}
+const sortHead = (k, t, now, cls = '') => { const [a, d] = now.split(':'), on = a === k; return `<th scope="col"${cls && ` class="${cls}"`}${on ? ` aria-sort="${d > 0 ? 'ascending' : 'descending'}"` : ''}><button type="button" class="sorter" data-act="sort" data-k="${k}">${t}<span aria-hidden="true">${on ? d > 0 ? '▲' : '▼' : '↕'}</span></button></th>`; };
+const WORDS = { rank: ['Ranking', 'Ranking, last first'], name: ['Course, A to Z', 'Course, Z to A'], city: ['City, A to Z', 'City, Z to A'], rating: ['Rating, low to high', 'Rating, high to low'], price: ['Price, low to high', 'Price, high to low'], from: ['Price, low to high', 'Price, high to low'], book: ['Opens soonest', 'Opens latest'], vote: ['Your vote, no first', 'Your vote, yes first'], votes: ['Fewest votes', 'Most votes'] };
+const sortWord = v => { const [k, d] = v.split(':'), i = d > 0 ? 0 : 1; return WORDS[k]?.[i] || `${S.list.days[+k.slice(3)]?.label} price, ${i ? 'high to low' : 'low to high'}`; };
+const sortPick = (now, l) => `<label class="sortby">Sort by <select id="sort">${(l.includes(now) ? l : [...l, now]).map(v => `<option value="${v}"${v === now ? ' selected' : ''}>${esc(sortWord(v))}</option>`).join('')}</select></label>`;
+const SORTS = ['rank:1', 'price:1', 'price:-1', 'rating:-1', 'book:1', 'name:1', 'city:1', 'vote:-1'], PICKSORTS = ['votes:-1', 'vote:-1', 'from:1', 'from:-1', 'book:1', 'name:1'];
 const from = c => { const p = c.prices.map(d => d[0]).filter(x => x != null); if (p.length) return [Math.min(...p), 'morning']; const q = c.prices.flat().filter(x => x != null); return q.length ? [Math.min(...q), 'later'] : [null, '']; };
 
 // ---- Screens ----
@@ -115,7 +134,7 @@ ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>
     if (!l.some(c => c.name === S.at)) S.at = l[0].name;
     const i = l.findIndex(c => c.name === S.at), c = l[i], b = booking(c), days = S.list.days, link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
     const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '', done = l.filter(x => voteOf(x.name)).length;
-    return `<main class="review"><aside class="stack" aria-label="Courses"><h2>${done} of ${l.length} decided</h2>${l.map(x => { const v = voteOf(x.name); return `<button type="button" data-act="open" data-c="${esc(x.name)}" class="v-${v}"${x === c ? ' aria-current="true"' : ''}><span>${esc(x.name)}</span><span>${v}</span></button>`; }).join('')}</aside>
+    return `<main class="review"><aside class="stack" aria-label="Courses"><h2>${done} of ${l.length} decided</h2>${sortPick(S.f.sort, SORTS)}${l.map(x => { const v = voteOf(x.name); return `<button type="button" data-act="open" data-c="${esc(x.name)}" class="v-${v}"${x === c ? ' aria-current="true"' : ''}><span>${esc(x.name)}</span><span>${v}</span></button>`; }).join('')}</aside>
 <section class="course"><div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p></div><p class="${b.cls}">${b.text}</p></div>
 <div class="grid"><table><thead><tr><th scope="col">${c.live ? 'Price' : 'Estimate'}</th>${days.map(d => `<th scope="col">${esc(d.label)}</th>`).join('')}</tr></thead><tbody>${TIMES.map((t, k) => `<tr><th scope="row">${t}</th>${c.prices.map(p => `<td class="${fits(p[k]) ? '' : 'over'}">${money(p[k], c.live)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
 ${c.why ? `<p>${esc(c.why)}</p>` : ''}
@@ -123,10 +142,10 @@ ${c.why ? `<p>${esc(c.why)}</p>` : ''}
 <div class="decide"><button type="button" class="btn" data-act="step" data-n="-1">Back</button>${buttons(c)}<button type="button" class="btn" data-act="step" data-n="1">Skip</button></div></section></main>`;
   },
   picks() {
-    const l = ranked(), mine = l.filter(c => voteOf(c.name) === 'Yes'), sum = mine.reduce((t, c) => t + (from(c)[0] || 0), 0), g = golfers(), next = l.filter(c => names(c.name, 'Yes').length).map(c => [c, booking(c)]).sort((a, b) => a[1].when - b[1].when).slice(0, 5);
+    const l = order(ranked(), S.picksort), mine = l.filter(c => voteOf(c.name) === 'Yes'), sum = mine.reduce((t, c) => t + (from(c)[0] || 0), 0), g = golfers(), next = l.filter(c => names(c.name, 'Yes').length).map(c => [c, booking(c)]).sort((a, b) => a[1].when - b[1].when).slice(0, 5);
     return `<main class="picks"><div class="row"><div><h2 class="title">${S.src.kind === 'sheet' ? 'Group picks' : 'My picks'}</h2><p class="soft">${g.length ? `Votes from ${esc(g.join(', '))}` : 'Courses with a yes or maybe show up here.'}</p></div>
 <div class="acts"><button type="button" class="btn" data-act="invite">Invite golfers</button><button type="button" class="btn" data-act="print"${l.length ? '' : ' disabled'}>Print</button><button type="button" class="btn go" data-act="excel"${l.length ? '' : ' disabled'}>Save to Excel</button></div></div>
-${l.length ? `<table class="cards"><thead><tr><th scope="col">Course</th><th scope="col">Your vote</th><th scope="col">Everyone</th><th scope="col" class="n">From</th><th scope="col">Booking</th><th scope="col">Cancellation</th><th scope="col">Phone</th></tr></thead><tbody>${l.map(c => { const v = voteOf(c.name), b = booking(c), p = from(c); return `<tr><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="soft" style="font-weight:400">${esc(c.city)}</div></th><td><span class="lab2">Your vote</span>${v ? `<span class="chip v-${v}">${v}</span>` : '–'}</td><td class="mid tally"><span class="lab2">Everyone</span>${tally(c)}</td><td class="n"><span class="lab2">From</span><b>${money(p[0], c.live)}</b><div class="soft">${p[1]}</div></td><td class="mid"><span class="lab2">Booking</span><span class="${b.cls}">${b.text}</span></td><td class="wide"><span class="lab2">Cancellation</span>${esc(c.cancel) || '–'}</td><td class="wide">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" style="white-space:nowrap">${esc(c.phone)}</a>` : '–'}</td></tr>`; }).join('')}</tbody></table>
+${l.length ? `<div>${sortPick(S.picksort, PICKSORTS)}</div><table class="cards"><thead><tr>${sortHead('name', 'Course', S.picksort)}${sortHead('vote', 'Your vote', S.picksort)}${sortHead('votes', 'Everyone', S.picksort)}${sortHead('from', 'From', S.picksort, 'n')}${sortHead('book', 'Booking', S.picksort)}<th scope="col">Cancellation</th><th scope="col">Phone</th></tr></thead><tbody>${l.map(c => { const v = voteOf(c.name), b = booking(c), p = from(c); return `<tr><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="soft" style="font-weight:400">${esc(c.city)}</div></th><td><span class="lab2">Your vote</span>${v ? `<span class="chip v-${v}">${v}</span>` : '–'}</td><td class="mid tally"><span class="lab2">Everyone</span>${tally(c)}</td><td class="n"><span class="lab2">From</span><b>${money(p[0], c.live)}</b><div class="soft">${p[1]}</div></td><td class="mid"><span class="lab2">Booking</span><span class="${b.cls}">${b.text}</span></td><td class="wide"><span class="lab2">Cancellation</span>${esc(c.cancel) || '–'}</td><td class="wide">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" style="white-space:nowrap">${esc(c.phone)}</a>` : '–'}</td></tr>`; }).join('')}</tbody></table>
 <div class="two"><section class="panel"><h2>Cost per golfer</h2>${mine.length ? `<p><span class="big">${mine.every(c => c.live) ? '' : '~'}$${Math.round(sum)}</span> for your ${mine.length} yes ${mine.length === 1 ? 'pick' : 'picks'}, at the lowest price shown</p>` : '<p>Vote yes on a course to see the cost.</p>'}</section>
 <section class="panel"><h2>Next to book</h2>${next.length ? `<ul>${next.map(([c, b]) => `<li><b>${esc(c.name)}:</b> ${b.text.replace(/^O/, 'o').replace(/^S/, 's').replace(/^A/, 'a')}</li>`).join('')}</ul>` : '<p>Courses with a yes show up here.</p>'}</section></div>
 <p class="note" style="margin:0">~ means an estimate, because that course isn’t selling your dates yet.</p>` : `<div class="empty"><h3>No picks yet</h3><p class="soft">Vote yes or maybe on a course and it lands here.</p><div class="acts"><button type="button" class="btn go" data-act="go" data-to="list">Show courses</button></div></div>`}</main>`;
@@ -151,7 +170,7 @@ const cap = () => S.f.max >= TOP ? 'Any price' : `Price under $${S.f.max}`;
 const nothing = () => '<div class="empty"><h3>No courses match</h3><p class="soft">Try a higher price, another day, or more cities.</p><div class="acts"><button type="button" class="btn" data-act="reset">Clear filters</button></div></div>';
 function found() {
   const l = matches(), days = S.list.days, t = S.f.time, est = l.some(c => !c.live);
-  return `<div class="row"><h2 class="title" aria-live="polite">${l.length} of ${inState().length} courses match</h2>${l.length ? '<button type="button" class="btn go" data-act="go" data-to="review">Go through them</button>' : ''}</div>${l.length ? `<table class="cards"><thead><tr><th scope="col">Course</th><th scope="col">City</th><th scope="col" class="n">Rating</th>${days.map(d => `<th scope="col" class="n">${esc(d.label)}</th>`).join('')}<th scope="col">Booking</th><th scope="col">Want to play</th></tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button></th><td>${esc(c.city)}</td><td class="n"><span class="lab2">Rating</span>${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td style="order:-1"><span class="${b.cls}">${b.text}</span></td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
+  return `<div class="row"><h2 class="title" aria-live="polite">${l.length} of ${inState().length} courses match</h2>${l.length ? `<div class="acts">${sortPick(S.f.sort, SORTS)}<button type="button" class="btn go" data-act="go" data-to="review">Go through them</button></div>` : ''}</div>${l.length ? `<table class="cards"><thead><tr>${sortHead('name', 'Course', S.f.sort)}${sortHead('city', 'City', S.f.sort)}${sortHead('rating', 'Rating', S.f.sort, 'n')}${days.map((d, i) => sortHead('day' + i, esc(d.label), S.f.sort, 'n')).join('')}${sortHead('book', 'Booking', S.f.sort)}${sortHead('vote', 'Want to play', S.f.sort)}</tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button></th><td>${esc(c.city)}</td><td class="n"><span class="lab2">Rating</span>${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td style="order:-1"><span class="${b.cls}">${b.text}</span></td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
 <p class="note">${est ? '~ means an estimate, because that course isn’t selling your dates yet. ' : ''}Gray prices are over your limit. A dash means no price was listed.</p>` : nothing()}`;
 }
 const ranked = () => S.list.courses.map(c => [c, names(c.name, 'Yes').length, names(c.name, 'Maybe').length, names(c.name, 'No').length]).filter(x => x[1] + x[2]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || a[0].rank - b[0].rank).map(x => x[0]);
@@ -190,20 +209,23 @@ function askName() {
 }
 async function copy(t, done) { try { await navigator.clipboard.writeText(t); toast(done); } catch { prompt('Copy this:', t); } }
 
+function setSort(v) { if (S.view === 'picks') S.picksort = v; else { S.f.sort = v; save(); } draw(); }
+
 // ---- What the buttons do ----
 const acts = {
   go: d => go(d.to), who: () => askName(), print: () => window.print(),
   city: d => { S.cities = S.cities.includes(d.c) ? S.cities.filter(x => x !== d.c) : [...S.cities, d.c]; save(); draw(); },
   allcities: () => { const l = cityList().map(c => c[0]); S.cities = S.cities.length === l.length ? [] : l; save(); draw(); },
   seg: d => { S.f[d.k] = +d.i; save(); draw(); },
-  reset: () => { S.f = { ...FILTERS, max: TOP }; S.cities = cityList().map(c => c[0]); save(); draw(); },
+  sort: d => { const now = S.view === 'picks' ? S.picksort : S.f.sort, [k, x] = now.split(':'), to = d.k + ':' + (k === d.k ? -x : DOWN.includes(d.k) ? -1 : 1); setSort(to); },
+  reset: () => { S.f = { ...FILTERS, max: TOP, sort: S.f.sort }; S.cities = cityList().map(c => c[0]); save(); draw(); },
   vote: async d => {
     const l = matches(), i = l.findIndex(c => c.name === d.c), on = S.view === 'review';
     if (!await vote(d.c, d.v, !on) || !on) return;
     if (i + 1 < l.length) { S.at = l[i + 1].name; draw(); scrollTo(0, 0); } else { toast('That’s the last one. Here are the picks.'); go('picks'); }
   },
   open: d => { S.at = d.c; draw(); scrollTo(0, 0); },
-  see: d => { const c = S.list.courses.find(x => x.name === d.c); if (!matches().includes(c)) { S.state = c.state; S.f = { ...FILTERS, max: TOP, types: [...new Set([...FILTERS.types, c.type])] }; S.cities = cityList().map(x => x[0]); save(); toast('Filters cleared to show this course.'); } S.at = d.c; go('review'); },
+  see: d => { const c = S.list.courses.find(x => x.name === d.c); if (!matches().includes(c)) { S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: [...new Set([...FILTERS.types, c.type])] }; S.cities = cityList().map(x => x[0]); save(); toast('Filters cleared to show this course.'); } S.at = d.c; go('review'); },
   step: d => { const l = matches(), i = l.findIndex(c => c.name === S.at); S.at = l[(i + +d.n + l.length) % l.length].name; draw(); scrollTo(0, 0); },
   starter: async () => { await openStarter(); history.replaceState({ v: 'start' }, '', address()); draw(); },
   copyscript: () => script ? copy(script, 'Script copied. Paste it into Apps Script.') : toast('The script is still loading. Please try again.'),
@@ -214,7 +236,7 @@ const acts = {
   },
   excel: () => {
     const g = golfers(), rows = [['Course', 'City', 'State', 'Yes', 'Maybe', 'No', ...g, 'Lowest price', 'Price basis', 'Booking', 'Prepaid?', 'Cancellation', 'Phone', 'Address'],
-      ...ranked().map(c => [c.name, c.city, c.state, ...VOTES.map(v => names(c.name, v).length), ...g.map(x => voteOf(c.name, x)), from(c)[0], c.basis, booking(c).text, c.prepaid, c.cancel, c.phone, c.address])];
+      ...order(ranked(), S.picksort).map(c => [c.name, c.city, c.state, ...VOTES.map(v => names(c.name, v).length), ...g.map(x => voteOf(c.name, x)), from(c)[0], c.basis, booking(c).text, c.prepaid, c.cancel, c.phone, c.address])];
     const a = document.createElement('a'); a.href = URL.createObjectURL(writeExcel('Picks', rows, [32, 16, 12, 7, 8, 7, ...g.map(() => 12), 12, 18, 16, 24, 40, 15, 42])); a.download = 'Golf trip picks.xlsx'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000);
   }
 };
@@ -225,6 +247,7 @@ document.addEventListener('toggle', e => { if (e.target.id === 'filters') S.open
 document.addEventListener('change', async e => {
   const t = e.target, k = t.dataset.tick;
   if (k) { const l = k === 'cities' ? S.cities : S.f[k], n = t.checked ? [...l, t.value] : l.filter(x => x !== t.value); if (k === 'cities') S.cities = n; else S.f[k] = n; }
+  else if (t.id === 'sort') return setSort(t.value);
   else if (t.id === 'rate') S.f.rate = +t.value;
   else if (t.id === 'first') S.first = t.value;
   else if (t.id === 'state') { S.state = t.value; S.cities = cityList().map(c => c[0]); }
