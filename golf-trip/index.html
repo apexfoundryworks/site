@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Golf Trip Planner: pick courses and vote as a group</title>
+<meta name="description" content="Narrow down golf courses by city, price, and day, then vote with your group. Works from an Excel file or your own Google Sheet.">
+<link rel="canonical" href="https://apexfoundryworks.com/golf-trip/">
+<meta name="theme-color" content="#17402f">
+<meta name="referrer" content="no-referrer-when-downgrade">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Golf Trip">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Apex Foundry Works">
+<meta property="og:url" content="https://apexfoundryworks.com/golf-trip/">
+<meta property="og:title" content="Golf Trip Planner">
+<meta property="og:description" content="Narrow down golf courses by city, price, and day, then vote with your group.">
+<meta property="og:image" content="https://apexfoundryworks.com/assets/golf-trip-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="750">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css">
+<script src="/assets/back-to-apps.js" defer></script>
+<script type="module" src="app.js"></script>
+</head>
+<body>
+<header class="bar">
+  <h1>Golf trip planner</h1>
+  <nav aria-label="Steps" id="steps"></nav>
+  <button type="button" class="who" data-act="who" id="who"></button>
+</header>
+<div id="view"><p class="loading">Loading courses…</p></div>
+<p id="toast" role="status" aria-live="polite"></p>
+<dialog id="ask" aria-labelledby="ask-title"></dialog>
+<noscript><p class="loading">This app needs JavaScript turned on.</p></noscript>
+</body>
+</html>
