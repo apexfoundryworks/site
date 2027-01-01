@@ -87,6 +87,18 @@
 <li>Reload the app, or choose the Excel file again under the same name. If the course isn’t on <b>Narrow down</b>, click <b>Clear filters</b>.</li></ol>
 </details>
 
+<details class="panel topic" id="scorecards" data-words="scorecard score card hole par handicap yards tees rating slope 27 nines"><summary><h3>Add scorecards</h3></summary>
+<p>A course’s scorecard shows on <b>Go through</b>, with a button for each tee. It comes from a tab named <b>Scorecards</b> in your Google Sheet or Excel file.</p>
+<ol><li>With a Google Sheet, <a href="#update">update your sheet’s script</a> first.</li>
+<li>Add a tab and name it exactly <b>Scorecards</b>. In its first row, type these headings: Course, Card, Row, the numbers 1 to 18, Rating, Slope, Source. A new starter file already has the tab.</li>
+<li>Add a line for each row of the printed card. Under <b>Row</b>, write <b>Par</b>, <b>Handicap</b>, or the name of a tee, such as Blue. Repeat the course’s name on every line, spelled as on the Courses tab.</li>
+<li>Reload the app.</li></ol>
+<ul><li>A card needs the Par line and at least one tee. Leave a hole blank if you don’t know it.</li>
+<li>For 27 holes, make a card for each pair of nines, and name it under <b>Card</b>, such as “North + South”. Otherwise leave Card blank.</li>
+<li>Don’t add totals. The app adds them up.</li></ul>
+<p class="note">A course without a built-in scorecard keeps its link to one, if the sheet has it.</p>
+</details>
+
 <details class="panel topic" id="update" data-words="apps script deploy version new features paste"><summary><h3>Update your sheet’s script</h3></summary>
 <p>Newer features need a newer script. Updating takes about two minutes on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p>
 <ol><li>In the app, go to <b>Location</b> and click <b>Add a course</b>. If you see a form, you’re up to date. If not, click <b>Copy the script</b>.</li>
@@ -114,7 +126,7 @@
 <details class="panel topic" id="narrow" data-words="filter sort map price city rating compare"><summary><h3>Narrow down the courses</h3></summary>
 <ul><li>On <b>Location</b>, choose the cities.</li>
 <li>On <b>Narrow down</b>, filter by price, day, course type or rating. Click a heading to sort, or <b>Show map</b> to see what’s close together.</li>
-<li>Tap a course’s name on <b>Narrow down</b> or <b>Picks</b> to see its details. Its website and tee times are right under the name.</li>
+<li>Tap a course’s name on <b>Narrow down</b> or <b>Picks</b> to see its details. Its website and tee times are right under the name, and its scorecard is below the prices if your list has one.</li>
 <li>A ~ before a price means an estimate, because that course isn’t selling your dates yet.</li>
 <li>On your own, <b>Picks</b> shows your choices and the cost. Print them or save them to Excel.</li></ul>
 </details>

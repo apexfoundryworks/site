@@ -8,6 +8,7 @@
  * @OnlyCurrentDoc
  */
 const TABS = ['Courses', 'Prices by day', 'Course details', 'Booking policies'];
+const MORE = ['Scorecards']; // read too, if the sheet has it
 const MINE = {
   'Golfers': ['Golfer', 'Link', 'Owner'],
   'Votes': ['Golfer', 'Course', 'Vote', 'Changed', 'Note'],
@@ -30,7 +31,7 @@ function doGet(e) {
 function list_(book, answer) {
   answer.title = book.getName();
   answer.tabs = {};
-  TABS.forEach(function (name) {
+  TABS.concat(MORE).forEach(function (name) {
     const tab = book.getSheetByName(name);
     if (tab && tab.getLastRow()) answer.tabs[name] = readTab_(tab);
   });
@@ -341,7 +342,7 @@ function state_(book, me) {
   all.forEach(function (g) { names[g.name.toLowerCase()] = g.name; });
   return {
     v: 2,
-    script: 1.5, // tells the app what this copy of the script can do
+    script: 1.6, // tells the app what this copy of the script can do
     me: { name: me.name, owner: me.owner },
     golfers: all.map(function (g) { return me.owner ? [g.name, g.owner, g.link] : [g.name, g.owner]; }),
     votes: rows_(book, 'Votes').map(function (r) { return [names[String(r[0]).trim().toLowerCase()], String(r[1]), String(r[2]), String(r[4])]; })

@@ -13,6 +13,13 @@ const COURSES = [
   ['Little Heron Par 3', 'Heron Lake', 4.5, 400, 'Public', 14, [32, 28, 24], 18, 54, 2480, null, 'Yes', 'No', 'Short. Fun for an extra round.', 39.626, -98.421, 25, 16.5],
   ['Marigold Nine', 'Sandy Fork', 3.9, 210, 'Public', 7, [41, 36, 28], 9, 35, 2960, 112, 'Yes', 'No', 'Nine holes.', 39.351, -98.038, 25, 16.8]
 ];
+// Scorecards: a line for par, handicap and each tee
+const LINES = [['Black', 1, 73.1, 131], ['Blue', .93, 70.6, 125], ['White', .86, 68, 118], ['Gold', .74, 65.2, 109]], NINES = { North: [[4, 4, 3, 5, 4, 4, 3, 5, 4], [385, 400, 170, 520, 375, 410, 180, 515, 365]], South: [[4, 3, 5, 4, 4, 5, 3, 4, 4], [390, 165, 510, 380, 395, 505, 175, 370, 400]], West: [[5, 4, 4, 3, 4, 4, 3, 4, 5], [500, 360, 385, 160, 395, 370, 175, 385, 520]] }, ORDER = [5, 1, 17, 3, 13, 7, 15, 9, 11];
+const scorecard = (course, card, par, hcp, yards, off = 0) => [[course, card, 'Par', ...par, '', '', 'Made-up numbers'], [course, card, 'Handicap', ...hcp], ...LINES.map(([t, x, r, s]) => [course, card, t, ...yards.map(y => Math.round(y * x)), r - off, s - off * 5])];
+const CARDS = [
+  ...scorecard('Heron Lake Golf Club', '', [4, 5, 3, 4, 4, 3, 4, 5, 4, 4, 3, 4, 5, 4, 4, 3, 4, 5], [7, 3, 15, 5, 9, 17, 1, 11, 13, 8, 16, 4, 2, 12, 6, 18, 14, 10], [410, 545, 185, 430, 395, 170, 440, 560, 385, 400, 190, 425, 530, 380, 415, 165, 390, 535]),
+  ...[['North', 'South'], ['South', 'West'], ['West', 'North']].flatMap(([a, b]) => scorecard('Larkspur Hills (27 holes)', `${a} + ${b}`, [...NINES[a][0], ...NINES[b][0]], [...ORDER, ...ORDER.map(n => n + 1)], [...NINES[a][1], ...NINES[b][1]], 1))
+];
 export function sample(now = new Date()) {
   const first = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 49); first.setDate(first.getDate() + (5 - first.getDay() + 7) % 7); // a Friday
   const away = Math.round((first - new Date(now.getFullYear(), now.getMonth(), now.getDate())) / 864e5), days = [0, 1, 2].map(n => new Date(first.getFullYear(), first.getMonth(), first.getDate() + n));
@@ -24,6 +31,7 @@ export function sample(now = new Date()) {
     'Prices by day': [['Course', ...days.flatMap(d => times.map(t => `${say(d, { weekday: 'short' })} ${d.getDate()} ${t}`)), 'Price basis'],
       ...COURSES.map((c, i) => [c[0], ...[0, 15, 5].flatMap((more, d) => c[6].map((p, t) => !live(c) || p === null || (i === 3 && d === 1 && !t) ? null : p + more)), basis(c)])],
     'Course details': [['Course', 'Access', 'Holes', 'Par', 'Back tee yards', 'Back tee slope', 'Cart', 'Walking allowed', 'Driving range', 'Latitude', 'Longitude', 'Drive minutes', 'Drive miles'], ...COURSES.map(c => [c[0], c[4], c[7], c[8], c[9], c[10], c[11] === 'No' ? 'Required' : 'Optional', c[11], c[12], ...c.slice(14)])],
-    'Booking policies': [['Course', 'Prepaid?', 'Cancellation'], ...COURSES.map((c, i) => [c[0], i % 3 ? 'No' : 'Yes, in full online', i % 3 ? 'Cancel 24 hours ahead' : 'No refunds within 48 hours'])]
+    'Booking policies': [['Course', 'Prepaid?', 'Cancellation'], ...COURSES.map((c, i) => [c[0], i % 3 ? 'No' : 'Yes, in full online', i % 3 ? 'Cancel 24 hours ahead' : 'No refunds within 48 hours'])],
+    'Scorecards': [['Course', 'Card', 'Row', ...Array.from({ length: 18 }, (_, i) => i + 1), 'Rating', 'Slope', 'Source'], ...CARDS]
   } };
 }
