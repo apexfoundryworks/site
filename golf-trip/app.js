@@ -509,7 +509,8 @@ const LOST = { city: 'city', state: 'state', address: 'address', phone: 'phone',
 async function addCourse(form) {
   const v = id => ($('#c-' + id)?.value || '').replace(/\s+/g, ' ').trim(), three = id => [0, 1, 2].map(t => v(`${id}-${t}`)).map(x => x === '' ? '' : +x), src = S.src, days = S.list.days.filter(d => d.label !== 'Price'), live = S.live && days.length > 0;
   const c = { live, ...Object.fromEntries(['course', 'city', 'state', 'address', 'phone', 'website', 'access', 'rating', 'holes', 'par', 'out', 'cancellation'].map(k => [k, v(k)])), prices: live ? [] : three('p'), days: live ? Object.fromEntries(days.map((d, i) => [d.label, three('d' + i)])) : {} };
-  const err = m => { const x = $('#adderr'); if (x) x.textContent = m; }, same1 = s => s.toLowerCase().replace(/[–—]/g, '-');
+  if (!c.state && S.state !== 'Other') c.state = S.state;
+  const typed = v('state'), err = m => { const x = $('#adderr'); if (x) x.textContent = m; }, same1 = s => s.toLowerCase().replace(/[–—]/g, '-');
   if (S.list.courses.some(x => same1(x.name) === same1(c.course))) return err(`${c.course} is already on the list.`);
   if (live && !Object.values(c.days).flat().some(x => x !== '')) return err('Add at least one price, or change the prices to an estimate.');
   err(''); const b = form.querySelector('button'); b.disabled = true; b.textContent = 'Adding…';
@@ -517,9 +518,9 @@ async function addCourse(form) {
   let d; busy++; const turn = waiting; let done; waiting = new Promise(r => done = r); await turn;
   try { d = await ask(scriptUrl(src.id), { key: src.pass, newCourse: c, on: today() }); } catch (x) { return fail(x.told ? x.message : 'The sheet didn’t answer. The course may still have been added, so reload the app before you try again.'); } finally { busy--; done(); }
   if (S.src !== src || !d.tabs) return;
-  const old = S.list.courses.map(x => x.name); S.list = readList(cells(d.tabs), d.title); take(d); S.live = false;
+  const gone = (d.lost || []).filter(k => k !== 'state' || typed), old = S.list.courses.map(x => x.name); S.list = readList(cells(d.tabs), d.title); take(d); S.live = false;
   const now = S.list.courses.find(x => !old.includes(x.name)); if (!now) return fail('The sheet saved the course, but it isn’t in the list. Check the bottom of the Courses tab.');
-  acts.see({ c: now.name }); save(); toast(`${now.name} is added. Your golfers see it when they reload the app.${d.lost?.length ? ` Your sheet has no column for: ${d.lost.map(k => LOST[k] || k).join(', ')}.` : ''}`, 7000);
+  acts.see({ c: now.name }); save(); toast(`${now.name} is added. Your golfers see it when they reload the app.${gone.length ? ` Your sheet has no column for: ${gone.map(k => LOST[k] || k).join(', ')}.` : ''}`, 7000);
   if (S.drives?.stay?.address) findDrives(S.drives.stay.address, true);
 }
 document.addEventListener('submit', async e => {
