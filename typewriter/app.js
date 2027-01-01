@@ -597,7 +597,7 @@ window.addEventListener('afterprint', () => { printing = null; });
 async function savePdf(sheets) {
   let pdf;
   try { pdf = await TW.makePdf(sheets); } catch (e) { say('The PDF could not be made. Check your internet connection and try again.'); return; }
-  const name = sheets.length === 1 ? 'Typed page.pdf' : 'Typed pages.pdf', file = new File([pdf], name, { type: 'application/pdf' });
+  const name = sheets.length === 1 ? 'Typed-page.pdf' : 'Typed-pages.pdf', file = new File([pdf], name, { type: 'application/pdf' });
   // On a phone the share sheet can save to Files, which a download from a Home Screen app cannot.
   if (window.matchMedia('(pointer: coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) {
     try { await navigator.share({ files: [file] }); return; } catch (e) { if (e.name === 'AbortError') return; }

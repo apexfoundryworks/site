@@ -109,7 +109,7 @@ if (part('mac')) {
   await pdf.saveAs(path.join(out, 'pages.pdf'));
   const bytes = fs.readFileSync(path.join(out, 'pages.pdf'), 'latin1');
   check('mac: PDF', bytes.startsWith('%PDF-1.4') && bytes.includes('/Count 2') && bytes.trimEnd().endsWith('%%EOF'), `${bytes.length} bytes, starts ${JSON.stringify(bytes.slice(0, 12))}, ends ${JSON.stringify(bytes.slice(-12))}`);
-  check('mac: PDF name', pdf.suggestedFilename() === 'Typed pages.pdf', pdf.suggestedFilename());
+  check('mac: PDF name', pdf.suggestedFilename() === 'Typed-pages.pdf', pdf.suggestedFilename());
   await page.locator('.filed').nth(1).click();
   await page.locator('#drawerBar').getByText('Put in machine').click(); await idle(page);
   check('mac: back in the machine', await text(page) === '     Second', await text(page));
