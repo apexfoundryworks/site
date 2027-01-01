@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20270101-1815">
+<meta name="app-build" content="20270101-1900">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -39,7 +39,7 @@ button:focus-visible,.btn:focus-within,textarea:focus-visible,.t:focus-visible{o
 <body>
 
 <style>
-header{background:var(--felt);color:#eef6f0;padding:calc(max(10px,env(safe-area-inset-top)) + 16px) 0 6px}
+header{position:relative;z-index:6;background:var(--felt);color:#eef6f0;padding:calc(max(10px,env(safe-area-inset-top)) + 16px) 0 6px}
 header h1{font-size:clamp(28px,8vw,44px);font-weight:800}header .hwrap p{padding-right:62px}
 .hwrap{position:relative}#apptitle{-webkit-user-select:none;user-select:none;cursor:default}.hbtns{position:absolute;right:max(14px,3vw);bottom:0;display:flex;gap:6px}body.admin header .hwrap p{padding-right:150px}
 #adminjump{min-height:44px;padding:0 12px;background:#e8be46;border-color:#e8be46;color:#3c230a;font-weight:800}
@@ -53,7 +53,9 @@ body.big .pat .t i,body.big .need .t i,body.big .deadbox .t i{font-size:clamp(8p
 body.big .cl{font-size:clamp(18px,5.2vw,22px)}body.big .hint,body.big .leg,body.big .meta{font-size:16px}body.big .hand .nm{font-size:20px}
 header .a2hs-btn{margin:12px 0 4px;min-height:40px;padding:0 14px;color:#fff}
 header p{margin:6px 0 0;color:#bfe0cc;max-width:60ch;font-size:clamp(15px,4vw,17px)}
-.dock{position:sticky;top:0;z-index:5;background:var(--felt);color:#fff;padding:8px 0 10px;padding-top:max(8px,env(safe-area-inset-top));box-shadow:0 6px 12px -8px #0008}
+/* when the rack sticks, it stops below the iPhone clock. ::before fills in behind the clock; the header covers it until then */
+.dock{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--felt);color:#fff;padding:8px 0 10px;box-shadow:0 6px 12px -8px #0008}
+.dock::before{content:'';position:absolute;left:0;right:0;bottom:calc(100% - 1px);height:calc(env(safe-area-inset-top,0px) + 1px);background:inherit}
 .rack{background:#7a4a24;border-radius:12px;padding:8px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;min-height:calc((100vw - 28px - 46px)/7*4/3 + 16px);box-shadow:inset 0 -5px 0 #5d3618;align-content:center}
 .rack .t{width:100%;cursor:pointer}.rack .t b{font-size:clamp(15px,4.6vw,24px)}.rack .t i{font-size:clamp(8px,2.1vw,11px)}
 /* rack in the #1 hand's groups: 9 tiles across on a phone, so a hand fits in 2 rows. Heights are reserved so the page doesn't jump between taps */
@@ -79,7 +81,7 @@ body.peek .dock{top:var(--hh,0px);padding-top:8px}
 .dock button,.dock .btn{background:#1b7650;border-color:#2c8d63;color:#fff}
 
 @media(min-width:700px){.rack{grid-template-columns:repeat(14,minmax(0,1fr));min-height:auto}}
-@media(max-height:560px){.dock{position:static}}
+@media(max-height:560px){.dock{position:static}.dock::before{content:none}}
 </style>
 <div id="hph" hidden></div>
 <header><div class="wrap hwrap">
@@ -113,7 +115,7 @@ body.peek .dock{top:var(--hh,0px);padding-top:8px}
 .jxbox{border-left-color:var(--jok)}.jxbox .t{filter:none;opacity:1}
 .mode button{flex:1 1 auto}.mode{display:inline-flex;max-width:100%;border:1px solid var(--line);border-radius:12px;overflow:hidden;margin:0 0 10px}
 .mode button{border:0;border-radius:0;min-height:40px;padding:0 16px;font-weight:700;background:var(--card);color:var(--ink)}
-.mode button.on{background:#0f5a3c;color:#fff}.mode #mdead.on{background:#5b5f66}.mode #mjx.on{background:var(--jok)}.mode button{padding:0 12px}
+.mode button.on{background:#0f5a3c;color:#fff}.mode #mdead.on{background:#5b5f66}.mode #mjx.on{background:var(--jok)}.mode button{padding:0 12px}@media(max-width:389px){.mode{display:flex}.mode button{padding:0 4px;font-size:15px;white-space:nowrap}}
 .deadbox{background:var(--card);border:1px solid var(--line);border-left:5px solid #8a8f97;border-radius:12px;padding:10px 12px;margin:0 0 14px}
 .deadbox .dtop{display:flex;align-items:center;gap:4px 8px;flex-wrap:wrap}.deadbox .dtop strong{flex:1}.deadbox .meta{color:var(--mut);font-size:13px;flex:1 1 100%;order:3}
 .deadbox #dclear,.deadbox #jclear{min-height:32px;padding:0 12px;font-size:14px}
@@ -212,8 +214,7 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 #rack+.bar .ic,.gturn .ic,.fgbtn .ic{flex:1 1 0;min-height:48px;padding:0;border:0;background:none;font-weight:700;line-height:1.15;letter-spacing:-.01em;white-space:nowrap}
 #rack+.bar{display:flex;gap:0;position:relative;margin-top:6px}#rack+.bar .ic{--ico:#ffd770}#rack+.bar .count{flex:1.25 1 0}#barmore{display:inline-flex}
 #rack+.bar #xpose[aria-pressed=true],.gturn #gxp[aria-pressed=true]{--ico:#fff;background:#2f4fd0;color:#fff}
-#moremenu{position:absolute;right:0;top:calc(100% + 6px);z-index:6;display:grid;gap:6px;width:220px;padding:8px;border-radius:13px;background:var(--card);border:1px solid var(--line);box-shadow:0 14px 34px #0007}
-.dock #moremenu button{justify-content:flex-start;background:none;border:0;color:var(--ink)}
+#rack+.bar{flex-wrap:wrap}#moremenu{flex:0 0 100%;display:flex;margin-top:4px;padding:2px 0;border-radius:12px;background:#0003}#barmore[aria-expanded=true]{background:#0003;border-radius:12px}
 .gturn{display:flex;gap:0}.gturn .ic[aria-pressed=true]{--ico:#fff}.gfoot:empty,.gamerow:empty{display:none}
 .fgbtn{align-items:center;gap:2px}.fgbtn .ic{flex:0 0 46px}.fgbtn #fghint{width:auto}.fgbtn .ic.on{background:light-dark(#cbdaf5,#35507c)}.fgbtn .ic.arm{--ico:#fff;background:#b8261a;color:#fff}.fgbtn .no,.fgbtn .go{margin-left:4px}}
 @media(max-width:359px){.fgbtn .ic{flex-basis:39px}}
@@ -265,7 +266,7 @@ body.fgplay header{position:sticky;top:0;z-index:6}@media(max-width:389px){.fgop
   <div id="news" class="news" role="region" aria-labelledby="newstitle" hidden></div>
   <h2>Tap tiles to add them</h2>
   <div class="mode" role="group" aria-label="Tapping a tile adds it to"><button type="button" id="mrack" class="on" aria-pressed="true">My rack</button><button type="button" id="mdead" aria-pressed="false">Dead tiles</button><button type="button" id="mjx" aria-pressed="false">Their jokers</button></div>
-  <div class="gamerow"><button type="button" id="newgame">New game</button><button type="button" id="share" data-ic="share" data-s="Share">Share hand</button><button type="button" id="deal">Deal a practice hand</button></div>
+  <div class="gamerow"><button type="button" id="newgame" data-ic="neu">New game</button><button type="button" id="share" data-ic="share" data-s="Share">Share hand</button><button type="button" id="deal" data-ic="deal" data-s="Practice hand">Deal a practice hand</button></div>
   <p class="hint" id="phint">Tap a tile on the rack to take it back.</p>
   <div class="deadbox" id="deadbox" hidden><div class="dtop"><strong>Dead tiles</strong> <span class="meta">discarded or exposed, yours too</span><button type="button" id="dclear">Clear</button></div><div class="tiles" id="dead"></div></div>
   <div class="deadbox jxbox" id="jxbox" hidden><div class="dtop"><strong>Jokers on other racks</strong> <span class="meta">tap the tile each exposed joker stands for</span><button type="button" id="jclear">Clear</button></div><div class="tiles" id="jx"></div></div>
@@ -768,9 +769,12 @@ const $=id=>document.getElementById(id);
 const ICON={undo:'<path d="M9 5 4.5 9.5 9 14M5 9.5h9a5 5 0 0 1 0 10h-2"/>',clear:'<path d="M5 7h14M10 4h4M7 7l.8 12a1.5 1.5 0 0 0 1.5 1.4h5.4a1.5 1.5 0 0 0 1.5-1.4L17 7M10.3 11v5.5M13.7 11v5.5"/>',
   expose:'<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="2.8"/>',share:'<path d="M12 15V3.5M8 7l4-3.8L16 7M7 10.5H5.5v10h13v-10H17"/>',
   more:'<circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/>',neu:'<rect x="3.5" y="3.5" width="17" height="17" rx="3"/><path d="M12 8v8M8 12h8"/>',
+  deal:'<rect x="3.5" y="7" width="9" height="13" rx="1.5"/><path d="M9.5 4h9a1.5 1.5 0 0 1 1.5 1.5V16"/><path d="M15 20h1.5"/>',
   hints:'<path d="M9 17.5c0-2-3-3.3-3-7a6 6 0 0 1 12 0c0 3.7-3 5-3 7zM9.7 21h4.6"/>',card:'<rect x="4.5" y="3.5" width="15" height="17" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
   sort:'<path d="M7.5 4.5v15M4 16l3.5 3.5L11 16M14 6h6.5M14 11h4.8M14 16h3"/>',end:'<path d="M10 4H5.5v16H10M14.5 8l4 4-4 4M18 12H9.5"/>',
   gthey:'<rect x="12" y="4" width="8.5" height="12" rx="1.5"/><path d="M3 20h17.5M3 10h5.5M6 7l3 3-3 3"/>',gdrew:'<rect x="7.7" y="3" width="8.6" height="10" rx="1.5"/><path d="M12 21.5v-5M9.3 18.7 12 16l2.7 2.7"/>'};
+// how much of the top of the screen the rack covers once it sticks, with the part behind the clock
+const dockH=()=>{const d=document.querySelector('.dock'),c=getComputedStyle(d);return d.offsetHeight+(c.position==='sticky'&&!document.body.classList.contains('peek')&&parseFloat(c.top)||0)};
 const PHONE=matchMedia('(max-width:620px)');
 function icLab(b,t,s){const x=b.classList.contains('ic')&&b.querySelector('span');if(!x){b.textContent=t;return}x.textContent=t;x.dataset.s=s||t;b.setAttribute('aria-label',t)}
 function icPlace(){const ph=PHONE.matches,put=(id,to,before)=>{const b=$(id);if(b&&to)to.insertBefore(b,before||null)};
@@ -780,7 +784,7 @@ function icPlace(){const ph=PHONE.matches,put=(id,to,before)=>{const b=$(id);if(
   else{['newgame','share','deal'].forEach(i=>put(i,row));put('gnew',gf);put('gxp',gf);if(ff)put('fgquit',ff);moreOpen(false)}}
 function moreOpen(on){$('moremenu').hidden=!on;$('barmore').setAttribute('aria-expanded',String(on))}
 $('barmore').onclick=()=>moreOpen($('moremenu').hidden);
-document.addEventListener('click',e=>{if(!e.target.closest('#barmore'))moreOpen(false)});
+$('moremenu').addEventListener('click',()=>moreOpen(false));
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('moremenu').hidden){moreOpen(false);$('barmore').focus()}});
 PHONE.addEventListener('change',icPlace);
 icPlace();
@@ -1489,7 +1493,7 @@ function pGo(at){PR.at=at;PR.sel.clear();if(at==='done'&&PR.kind==='game'){fgBeg
 const sortT2=a=>{sortT(a);return a};
 function pSpare(tiles){const c=counts(tiles),top=pTop(pRank(c)),out=[];if(!top.length)return out;const ts=charleston(top,c),h=top[0].h,m=minMiss(h,c);for(const t of ts){c[t]--;if(minMiss(h,c)>m)break;out.push(t)}return out}
 // bring a box up under the rack, with room for the pull bar that appears once the title scrolls away
-function pShow(box){const dk=document.querySelector('.dock');scrollBy(0,box.getBoundingClientRect().top-8-(getComputedStyle(dk).position==='sticky'?dk.offsetHeight+($('grip').hidden?22:0):0))}
+function pShow(box){const dk=document.querySelector('.dock');scrollBy(0,box.getBoundingClientRect().top-8-(getComputedStyle(dk).position==='sticky'?dockH()+($('grip').hidden?22:0):0))}
 const pKind=()=>`<div class="pkind k3" role="group" aria-label="Kind of practice">${[['game','Full game'],['full','Charleston'],['one','One pass']].map(([k,l])=>`<button type="button" data-kind="${k}" aria-pressed="${PR.kind===k}">${l}</button>`).join('')}</div>`;
 function pRender(){const game=PR.kind==='game',chr=game&&FG.st==='char',b=document.body.classList;b.toggle('fgame',game&&!chr);b.toggle('fgplay',game&&(FG.st==='play'||FG.st==='over'));b.toggle('fgchar',chr);
   if(game&&!chr){fgRender();return}
@@ -2131,7 +2135,7 @@ document.addEventListener('keydown',e=>{if($('setdlg').hidden)return;if(e.key===
   if(e.key==='Tab'){const f=[...$('setdlg').querySelectorAll('button,input,select,[tabindex="0"]')].filter(x=>!x.disabled&&x.offsetParent!==null);if(!f.length)return;
     const a=f[0],z=f[f.length-1];if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}});
 applyF();drawLog();openShared();showNews();
-$('setnews').onclick=()=>{closeSet();showNews(true);setTimeout(()=>{const y=$('news').getBoundingClientRect().top+scrollY-document.querySelector('.dock').offsetHeight-8;scrollTo({top:Math.max(0,y)});$('newsok').focus({preventScroll:true})},50)};
+$('setnews').onclick=()=>{closeSet();showNews(true);setTimeout(()=>{const y=$('news').getBoundingClientRect().top+scrollY-dockH()-8;scrollTo({top:Math.max(0,y)});$('newsok').focus({preventScroll:true})},50)};
 $('hidec').checked=store.get('mj.hidec')==='1';$('hidec').onchange=()=>{store.set('mj.hidec',$('hidec').checked?'1':'0');renderResults()};
 $('matchtop').checked=store.get('mj.match')==='1';$('matchtop').onchange=()=>{store.set('mj.match',$('matchtop').checked?'1':'0');renderResults()};
 $('hidep').checked=store.get('mj.hidep')==='1';$('hidep').onchange=()=>{store.set('mj.hidep',$('hidep').checked?'1':'0');renderResults()};
@@ -2358,7 +2362,7 @@ function adminTab(k,focus){if(!ATABS.includes(k))k='builder';ATABS.forEach(t=>{c
 document.querySelector('.atabs').addEventListener('click',e=>{const b=e.target.closest('.atab');if(b)adminTab(b.dataset.t)});
 document.querySelector('.atabs').addEventListener('keydown',e=>{const b=e.target.closest('.atab');if(!b)return;let i=ATABS.indexOf(b.dataset.t);
   if(e.key==='ArrowRight')i=(i+1)%ATABS.length;else if(e.key==='ArrowLeft')i=(i+ATABS.length-1)%ATABS.length;else if(e.key==='Home')i=0;else if(e.key==='End')i=ATABS.length-1;else return;e.preventDefault();adminTab(ATABS[i],true)});
-$('adminjump').onclick=()=>{const y=$('admin').getBoundingClientRect().top+scrollY-document.querySelector('.dock').offsetHeight-8;scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('atab-'+(sess.get('mj.atab')||'builder')).focus({preventScroll:true})};
+$('adminjump').onclick=()=>{const y=$('admin').getBoundingClientRect().top+scrollY-dockH()-8;scrollTo({top:y,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});$('atab-'+(sess.get('mj.atab')||'builder')).focus({preventScroll:true})};
 adminTab(sess.get('mj.atab')||'builder');
 function setAdmin(on){document.body.classList.toggle('admin',on);if(on)sess.set('mj.admin','1');else try{sessionStorage.removeItem('mj.admin')}catch(e){}}
 if(sess.get('mj.admin')==='1')setAdmin(true);
@@ -2535,7 +2539,7 @@ frLink();
 </script>
 <div id="updbar" class="updbar" role="status" hidden><span>A new version is ready.</span><button type="button" id="updbtn">Update</button></div>
 <script>{/* App version: bump with each release and add a line to VERSIONS.md. */
-const APP_VERSION='2.32';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
+const APP_VERSION='2.33';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
 window.setVer=()=>{const v=document.getElementById('setver');if(!v)return;const y=window.mjCardYear||'';v.textContent='Mahjong Hand Finder v'+APP_VERSION+(y?' · '+y+' card':'')+(bs?' · build '+bs:'')};setVer();window.APP_VERSION=APP_VERSION}</script>
 <script>{/* Update check: Home Screen apps keep the old page; this fetches the page fresh and reloads when the build stamp changes. */
 const cur=(document.querySelector('meta[name=app-build]')||{}).content||'';let busy=false,nb='';
