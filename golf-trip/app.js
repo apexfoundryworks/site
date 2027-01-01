@@ -1,6 +1,6 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
-const VERSION = '1.6'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.7'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -45,7 +45,7 @@ function openFileList(list, name) { use(list, { kind: 'file', key: 'file:' + nam
 
 // What the sheet says about the group. The owner also gets everyone's links.
 function take(d) {
-  S.me = d.me.name; S.owner = d.me.owner; S.script = d.script || 0; S.golfers = d.golfers; if (!paying) S.paidBack = d.paidBack || []; S.checks = d.checks || []; S.voteBy = d.voteBy || ''; S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
+  S.me = d.me.name; S.owner = d.me.owner; S.script = d.script || 0; keep.set('role', S.owner ? 'owner' : 'golfer'); S.golfers = d.golfers; if (!paying) S.paidBack = d.paidBack || []; S.checks = d.checks || []; S.voteBy = d.voteBy || ''; S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
   const mine = (d.golfers.find(g => g[0] === d.me.name)?.[2] || '').match(/&key=(\w+)$/); if (mine && mine[1] !== S.src.pass) { S.src.pass = mine[1]; keep.set('key:' + S.src.id, mine[1]); }
 }
 
@@ -399,6 +399,7 @@ const wide = matchMedia('(min-width: 1121px)'), small = matchMedia('(max-width: 
 function draw() {
   const a = document.activeElement, key = a && a !== document.body ? (a.id ? '#' + CSS.escape(a.id) : a.dataset?.act ? '[data-act="' + a.dataset.act + '"]' + ['c', 'v', 'to', 'k', 'i', 'n'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : a.dataset?.plan ? `[data-plan="${a.dataset.plan}"][data-f="${a.dataset.f}"]${a.type === 'checkbox' ? `[value="${CSS.escape(a.value)}"]` : ''}` : a.dataset?.add ? `[data-add="${CSS.escape(a.dataset.add)}"]` : a.dataset?.tick ? `[data-tick="${a.dataset.tick}"][value="${CSS.escape(a.value)}"]` : '') : '';
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
+  $('#help').href = 'how-to.html#' + helpFor();
   $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue();
   $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
@@ -406,6 +407,8 @@ function draw() {
   for (const [id, k, v] of typed) { const x = document.getElementById(id); if (x?.dataset.keep === k) x.value = v; }
   if (key) $(key)?.focus({ preventScroll: true });
 }
+// The Help topic that fits this screen
+const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', add: newer() ? 'add' : 'update' }[S.view] || 'group'; };
 const showDue = () => { const x = $('#due'); if (x) x.innerHTML = voteLine(); };
 let script = ''; // fetched ahead, because Safari only lets a click copy what is already here
 function go(v, push = true) {
@@ -565,7 +568,7 @@ document.addEventListener('focusout', () => setTimeout(() => { if (S.stale && !t
 setInterval(refresh, 30000); document.addEventListener('visibilitychange', () => { if (document.hidden) sendPlan(); refresh(); });
 
 // ---- A newer version: a browser can keep an old copy, so the app looks at the site's own and offers to reload ----
-const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html'];
+const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js'];
 let looked = 0;
 async function lookForNew() {
   if (document.hidden || Date.now() - looked < 6e5) return; looked = Date.now();
@@ -586,6 +589,7 @@ const fromHash = () => [(location.hash.match(/sheet=([\w-]{20,200})/) || [])[1],
     if (!S.list && last.kind === 'file' && file) openFileList(file.list, file.name);
     if (!S.list) { const was = keep.get('src', {}); openSample(); if (bad) keep.set('src', was); }
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
-  S.err = bad; draw(); lookForNew(); history.replaceState({ v: 'start' }, '', bad && invited ? location.href : address());
+  const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan'].includes(back)) S.view = back; // back from Help, or reloaded
+  S.err = bad; draw(); lookForNew(); history.replaceState({ v: S.view }, '', bad && invited ? location.href : address());
   if (key && !bad) toast(`Welcome, ${S.me}. Votes from this link go under your name.`, 6000);
 })();
