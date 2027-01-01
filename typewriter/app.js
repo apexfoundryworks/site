@@ -2,7 +2,7 @@
    Follows TypewriterModel.swift in the Mac app. Everything is saved in this browser only. */
 (function () {
 'use strict';
-const VERSION = '1.0';
+const VERSION = '1.1';
 const TW = window.TW, { Page, Passage, TypingTest, Motion, SWING } = TW;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -24,25 +24,57 @@ const saveSettings = () => store.set('settings', settings);
 const loadPage = (kind) => Page.from(store.get('page.' + kind));
 
 /* ---------- Sound ---------- */
-/* Browsers allow sound only after a key, click or tap, so the audio starts with the first one. */
+/* Browsers allow sound only after a key, click or tap, so the audio starts with the first one.
+   iPhones and iPads add two rules of their own. A finger counts when it lifts, not when it lands. And plain web audio
+   is silenced by the Silent switch, unless the page says it is there to be listened to, as a music or video page does. */
+const isApple = /iPhone|iPad|iPod/.test(navigator.userAgent) || (/Macintosh/.test(navigator.userAgent) && navigator.maxTouchPoints > 1);
 const sound = {
-  clips: {}, buffers: {}, context: null, motor: null,
+  clips: {}, buffers: {}, context: null, motor: null, missed: null, tries: 0, silence: null,
+  get isRunning() { return !!this.context && this.context.state === 'running'; },
   clip(kind, noise) { const id = kind + noise; return this.clips[id] = this.clips[id] || TW.samples(noise, kind); },
   /* Made a little at a time, so the page opens at once. */
   prepare() {
+    this.ignoreSilentSwitch();
     const list = [settings.machine, settings.machine === 'lever' ? 'ball' : 'lever'].flatMap((k) => TW.NOISES.map((n) => [k, n]));
     const next = () => { const one = list.shift(); if (one) { this.clip(...one); setTimeout(next, 4); } };
     setTimeout(next, 50);
   },
+  ignoreSilentSwitch() {
+    if (!isApple) return;
+    if (navigator.audioSession) { try { navigator.audioSession.type = settings.soundOn ? 'playback' : 'auto'; return; } catch (e) { /* use the older way */ } }
+    // Before iOS 17, playing a silent recording alongside has the same effect.
+    if (!this.silence) {
+      const bytes = new Uint8Array(44 + 8000).fill(128), view = new DataView(bytes.buffer), text = (at, t) => [...t].forEach((c, i) => { bytes[at + i] = c.charCodeAt(0); });
+      text(0, 'RIFF'); view.setUint32(4, 8036, true); text(8, 'WAVEfmt '); view.setUint32(16, 16, true); view.setUint16(20, 1, true); view.setUint16(22, 1, true);
+      view.setUint32(24, 8000, true); view.setUint32(28, 8000, true); view.setUint16(32, 1, true); view.setUint16(34, 8, true); text(36, 'data'); view.setUint32(40, 8000, true);
+      this.silence = new Audio('data:audio/wav;base64,' + btoa(String.fromCharCode(...bytes)));
+      this.silence.loop = true;
+    }
+    if (!settings.soundOn || document.hidden) this.silence.pause(); else if (this.silence.paused) this.silence.play().catch(() => {});
+  },
+  /* Call from a key, click or lifted finger. Safe to call every time. */
   wake() {
-    if (!settings.soundOn) return;
+    if (!settings.soundOn || this.isRunning) return;
+    this.ignoreSilentSwitch();
+    // One that will not start after a few taps is stuck, which can happen on an iPhone after a call. Begin again.
+    if (this.context && ++this.tries > 6) { this.context.close().catch(() => {}); this.context = this.motor = null; }
     if (!this.context) {
       const Context = window.AudioContext || window.webkitAudioContext;
       if (!Context) return;
-      this.context = new Context({ latencyHint: 'interactive' });
-      this.out = this.context.createGain(); this.out.gain.value = settings.volume; this.out.connect(this.context.destination);
+      const context = this.context = new Context({ latencyHint: 'interactive' });
+      this.tries = 0;
+      this.out = context.createGain(); this.out.gain.value = settings.volume; this.out.connect(context.destination);
+      context.onstatechange = () => { if (context === this.context) this.started(); };
     }
-    if (this.context.state !== 'running') this.context.resume().then(() => this.runMotor()).catch(() => {});
+    this.context.resume().then(() => this.started()).catch(() => {});
+    this.started();
+  },
+  started() {
+    if (!this.isRunning) return;
+    this.tries = 0;
+    // The very first key lands just before the sound starts, so it is heard a moment late instead of not at all.
+    const first = this.missed; this.missed = null;
+    if (first && now() - first.at < 0.6) this.play(first.kind, first.noise);
     this.runMotor();
   },
   buffer(kind, noise) {
@@ -54,11 +86,14 @@ const sound = {
     return this.buffers[id];
   },
   source(kind, noise, to) { const s = this.context.createBufferSource(); s.buffer = this.buffer(kind, noise); s.connect(to); return s; },
-  play(kind, noise) { if (settings.soundOn && this.context) this.source(kind, noise, this.out).start(); },
+  play(kind, noise) {
+    if (!settings.soundOn) return;
+    if (this.isRunning) this.source(kind, noise, this.out).start(); else this.missed = { kind, noise, at: now() };
+  },
   setVolume() { if (this.out) this.out.gain.value = settings.volume; },
   runMotor() {
     const want = m.kind === 'ball' && settings.soundOn && settings.humOn && !document.hidden && document.hasFocus();
-    if (!this.context || want === !!this.motor) return;
+    if (!this.isRunning || want === !!this.motor) return;
     const t = this.context.currentTime;
     if (want) {
       const level = this.context.createGain(), hum = this.source('ball', 'motor', level);
@@ -402,13 +437,14 @@ $('keyboard').addEventListener('pointerdown', (e) => {
   if (!button || e.button) return;
   e.preventDefault();   // the letter lands as the finger does, and the focus stays where it was
   if (button.hasPointerCapture && button.hasPointerCapture(e.pointerId)) button.releasePointerCapture(e.pointerId);
-  sound.wake(); pressOnScreen(button);
+  pressOnScreen(button);   // the listener below wakes the sound
 });
 $('keyboard').addEventListener('mousedown', (e) => e.preventDefault());
 // Screen readers and switches click without a pointer.
 $('keyboard').addEventListener('click', (e) => { const b = e.target.closest('.key'); if (b && e.detail === 0) { sound.wake(); pressOnScreen(b); } });
-// Safari on iPhone zooms in on a quick double tap, whatever the page asks for.
-$('keyboard').addEventListener('touchend', (e) => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+// Safari on iPhone zooms in on a quick double tap, whatever the page asks for. Cancelling also stops the click,
+// which some phones need to start the sound, so this waits until it is running.
+$('keyboard').addEventListener('touchend', (e) => { if (e.cancelable && (sound.isRunning || !settings.soundOn)) e.preventDefault(); }, { passive: false });
 
 /* ---------- Words on screen ---------- */
 function status() {
@@ -594,12 +630,11 @@ function toast(text) { $('toast').textContent = text; $('toast').hidden = false;
 
 /* ---------- Buttons ---------- */
 document.addEventListener('pointerdown', (e) => {
-  sound.wake();
+  if (e.pointerType !== 'touch') sound.wake();
   if (!$('setup').hidden && !e.target.closest('#setup, #setupButton')) openSetup(false);
 });
 // A finger only unlocks sound when it lifts.
-document.addEventListener('pointerup', () => sound.wake());
-document.addEventListener('touchend', () => sound.wake());
+for (const lifted of ['pointerup', 'touchend', 'click']) document.addEventListener(lifted, () => sound.wake(), true);
 // After a click with the mouse, Return and Space belong to the typewriter again, not to that button.
 app.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && e.detail > 0 && m.view === 'machine') b.blur(); });
 
@@ -644,7 +679,7 @@ document.querySelectorAll('[data-step]').forEach((b) => {
   };
 });
 document.querySelectorAll('[data-spacing]').forEach((b) => { b.onclick = () => { if (m.busy || m.held) return; m.page.setSpacing(+b.dataset.spacing); play('shift'); changed(); }; });
-$('soundOn').onchange = (e) => { settings.soundOn = e.target.checked; saveSettings(); sound.wake(); sound.runMotor(); refreshSetup(); };
+$('soundOn').onchange = (e) => { settings.soundOn = e.target.checked; saveSettings(); sound.ignoreSilentSwitch(); sound.wake(); sound.runMotor(); if (settings.soundOn) play('key0'); refreshSetup(); };
 $('humOn').onchange = (e) => { settings.humOn = e.target.checked; saveSettings(); sound.runMotor(); };
 $('volume').oninput = (e) => { settings.volume = e.target.value / 100; sound.setVolume(); };
 $('volume').onchange = () => { saveSettings(); play('key0'); };
@@ -683,7 +718,7 @@ function leave() { if (saveTimer) saveNow(); }
 window.addEventListener('blur', () => { realShift(false, m.capsHeld); leave(); sound.runMotor(); });
 window.addEventListener('focus', () => sound.runMotor());
 window.addEventListener('pagehide', leave);
-document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); sound.runMotor(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) leave(); if (sound.silence) sound.ignoreSilentSwitch(); sound.runMotor(); });
 // Another tab changed something. This one follows, so the two do not save over each other.
 window.addEventListener('storage', (e) => {
   if (!e.key || !e.key.startsWith(PREFIX)) return;

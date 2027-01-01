@@ -37,6 +37,8 @@ async function open(name, options) {
   // Counts sounds, and turns the print box into a note of what would be printed.
   await page.addInitScript(() => {
     window.sounds = 0;
+    // Stands in for the iPhone's own setting, and notes what the page asked for.
+    Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { get type() { return window.silentWay || 'auto'; }, set type(v) { window.silentWay = v; } } });
     const start = AudioBufferSourceNode.prototype.start;
     AudioBufferSourceNode.prototype.start = function (...a) { window.sounds++; return start.apply(this, a); };
     window.print = () => { dispatchEvent(new Event('beforeprint')); window.printed = document.querySelectorAll('#print svg').length; dispatchEvent(new Event('afterprint')); };
@@ -160,6 +162,8 @@ for (const name of devices) {
   for (const k of ['Shift', 'H', 'I', 'Space', '1 or !', 'Return']) await page.getByRole('button', { name: k, exact: true }).first().tap();
   await idle(page);
   check(name + ': taps type', await text(page) === 'Hi 1', await text(page));
+  check(name + ': taps make sounds', await page.evaluate(() => window.sounds) >= 6, await page.evaluate(() => window.sounds));
+  if (name.startsWith('iPhone')) check(name + ': asks to play in Silent Mode', await page.evaluate(() => window.silentWay === 'playback' && navigator.audioSession.type === 'playback'));
   for (const k of ['O', 'K']) await page.getByRole('button', { name: k, exact: true }).tap();
   check(name + ': fits', await fits(page));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(out, file + '.png') });
