@@ -1,6 +1,6 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
-const VERSION = '1.11'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.12'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -376,9 +376,10 @@ ${tees.length ? `<div class="acts">${tees.length > 1 ? `<button type="button" cl
     if (S.src.kind !== 'sheet' || !S.owner) return '<main class="setup"><p>Only the trip owner can update the script.</p></main>';
     if (current()) return '<main class="setup"><div><h2 class="title">Your sheet is up to date</h2><p class="soft">It has the newest script.</p></div><div class="acts"><button type="button" class="btn" data-act="go" data-to="start">Back</button></div></main>';
     return `<main class="setup"><div><h2 class="title">Update your sheet’s script</h2><p class="soft">${newer() ? 'Showing scorecards needs' : 'Scorecards, adding courses, a vote-by date, price checks and who owes what need'} the newest script in your Google Sheet. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p></div>
-<section class="panel"><ol><li>Open your sheet in Google Sheets. Choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
-<li>Delete what’s in the editor, paste the new script, and click the save icon.<div class="acts" style="margin-top:8px"><button type="button" class="btn go" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li>
-<li>Click <b>Deploy</b>, then <b>Manage deployments</b>. Don’t choose New deployment, because that makes a different link.</li>
+<section class="panel"><ol><li>Copy the new script.<div class="acts" style="margin-top:8px"><button type="button" class="btn go" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li>
+<li>Open your sheet in Google Sheets. Choose <b>Extensions</b>, then <b>Apps Script</b>. Google’s script editor opens in a new tab. That’s where you paste it, not in this app.</li>
+<li>In that tab, replace the old script. Click anywhere in the code, select it all with <b>⌘A</b>, press <b>Delete</b>, then paste with <b>⌘V</b>. On Windows, use Ctrl+A and Ctrl+V. Click the save icon.</li>
+<li>Still in that tab, click <b>Deploy</b>, then <b>Manage deployments</b>. Don’t choose New deployment, because that makes a different link.</li>
 <li>Click the pencil. Under <b>Version</b>, choose <b>New version</b>, then click <b>Deploy</b>.</li>
 <li>Come back here and click <b>I’ve updated it</b>.</li></ol></section>
 <div class="acts"><button type="button" class="btn go" data-act="updated">I’ve updated it</button><button type="button" class="btn" data-act="go" data-to="start">Back</button></div></main>`;
@@ -419,9 +420,10 @@ ${next.length ? `<section><h3>Coming up</h3><ul>${next.map(card).join('')}</ul><
     return `<main class="setup"><div><h2 class="title">Use a Google Sheet</h2><p class="soft">You set this up once, in about five minutes. Your golfers only open a link. Connected it already? Open your own link instead: it’s in the sheet’s Golfers tab.</p></div>
 <section class="panel"><h2>1. Add the script to your sheet</h2><ol>
 <li>On a computer, open your sheet in Google Sheets. It needs a tab named <b>Courses</b>. If you have an Excel file, upload it to Google Drive, open it with Google Sheets, and choose <b>File</b>, then <b>Save as Google Sheets</b>.</li>
-<li>Choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
-<li>Delete what’s in the editor, paste the script, and click the save icon.<div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li></ol></section>
-<section class="panel"><h2>2. Turn it on</h2><ol>
+<li>Copy the script.<div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li>
+<li>In your sheet, choose <b>Extensions</b>, then <b>Apps Script</b>. Google’s script editor opens in a new tab. That’s where you paste it, not in this app.</li>
+<li>In that tab, replace what’s there. Click anywhere in the code, select it all with <b>⌘A</b>, press <b>Delete</b>, then paste with <b>⌘V</b>. On Windows, use Ctrl+A and Ctrl+V. Click the save icon.</li></ol></section>
+<section class="panel"><h2>2. Turn it on, in the same tab</h2><ol>
 <li>Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear and choose <b>Web app</b>.</li>
 <li>Set <b>Execute as</b> to <b>Me</b>, and <b>Who has access</b> to <b>Anyone</b>.</li>
 <li>Click <b>Deploy</b> and allow access. Google warns that it hasn’t checked the app, because the script is your own copy. Choose <b>Advanced</b>, then continue.</li>
@@ -587,7 +589,7 @@ const acts = {
     (async () => { const on = S.src.kind === 'sheet' && S.src.id === d.id; if (on) { sendPlan(); await waiting; openSample(); } keep.set('trips', keep.get('trips', []).filter(x => x.id !== d.id)); keep.del('key:' + d.id); keep.del('trip:sheet:' + d.id); if (on) history.replaceState({ v: 'trips' }, '', address()); draw(); toast('It’s off your list.'); })();
   },
   sample: () => { openSample(); S.view = 'start'; history.replaceState({ v: 'start' }, '', address()); draw(); scrollTo(0, 0); },
-  copyscript: () => script ? copy(script, 'Script copied. Paste it into Apps Script.') : toast('The script is still loading. Please try again.'),
+  copyscript: () => script ? copy(script, 'Script copied. Next, open Apps Script from your Google Sheet and paste it there.') : toast('The script is still loading. Please try again.'),
   updated: async () => { const src = S.src; toast('Checking…'); try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass); if (S.src !== src) return; take(d); if (current()) { const v = S.view; await openSheet(src.id); S.view = v === 'update' ? 'start' : v; } draw(); toast(current() ? 'Your sheet is up to date.' : 'Your sheet still has the older script. Check that you chose New version, then Deploy.', 7000); } catch (e) { toast(e.told ? e.message : 'The sheet didn’t answer. Please try again.', 7000); } },
   invite: () => {
     if (S.src.kind !== 'sheet') { toast('To vote as a group, connect a Google Sheet first.', 5000); return go('setup'); }
