@@ -5,7 +5,7 @@ import { state, deck, change, setDeck, set, refresh, prefs } from './store.js'
 import { blank, cardOf, maskFor, isBlank, newID } from './cards.js'
 import { paint, hex, width, height } from './draw.js'
 import * as job from './job.js'
-import { play, isOn } from './sound.js'
+import { play, isOn, turn } from './sound.js'
 
 // MARK: The machine
 
@@ -219,7 +219,7 @@ export function Keypunch() {
   return html`<${Header} title="Keypunch" detail=${status()}>
       ${state.place && html`<${Button} title="The next card goes at the end of the deck" onClick=${() => { state.place = null; keep() }}>${narrow ? 'To the end' : 'Go to the end'}<//>`}
       <${Languages} value=${deck().language} onChange=${store.setLanguage} />
-      ${!narrow && html`<${Button} icon=${sound ? 'sound' : 'silent'} label=${sound ? 'Turn sound off' : 'Turn sound on'} onClick=${() => prefs.set('sound', !sound)} />`}
+      ${!narrow && html`<${Button} icon=${sound ? 'sound' : 'silent'} label=${sound ? 'Turn sound off' : 'Turn sound on'} onClick=${() => turn(!sound)} />`}
       ${!narrow && html`<${Button} onClick=${() => prefs.set('helpCard', !showsHelp)}>${showsHelp ? 'Hide help' : 'Help card'}<//>`}
       <${Button} main disabled=${!deck().cards.length} onClick=${() => job.start('run')}>${narrow ? 'Run' : 'Run deck'}<//>
     <//>

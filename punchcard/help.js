@@ -33,6 +33,7 @@ const pages = [
       { list: [['Release (Return)', 'Sends the card to the deck and feeds a new one.'], ['Discard (Esc)', 'Throws the card away.'], ['Skip (Tab)', 'Jumps to the next field for this card type.'], ['Dup (Control-D)', 'Copies this column from the card before. Hold the keys to copy more.'],
         ['Multi punch (Control-M)', 'Punches several characters into one column. Press it again to move on.'], ['Shift', 'For the keys on the screen. On your own keyboard, type as usual.']] },
       'There is no backspace, because a hole cannot be filled in. Discard the card and punch it again. A card you have not finished is still there when you come back.',
+      { heading: 'Sound' }, 'Turn sound off and Turn sound on are in the menu. While the sound is on, it plays on an iPhone or iPad in Silent Mode too, and may pause your music. No sound? Turn up the volume. If it stays quiet, turn off Silent Mode.',
       { heading: 'Fix a card in the deck' }, 'The easy way is Edit card on the Run a deck screen. To do it the way people had to then:',
       { steps: ['Choose the card on the Run a deck screen, press the three dots, then Punch again.', 'Use Dup to copy each good column, and type over the bad ones.', 'Copy the rest of the card with Dup, then press Return. The new card takes the old one’s place.'] },
       { heading: 'Columns' }, 'Programs use columns 1 to 72. Columns 73 to 80 are for sequence numbers, and the languages ignore them. The help card shows where things go in the deck’s language.']],
