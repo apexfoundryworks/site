@@ -792,6 +792,16 @@ await test('Full game: 12 whole games by computer players never lose a tile, and
   ok(!r.bad.length, r.bad.join()); ok(r.wins >= 2 && r.calls >= 6, JSON.stringify(r)); ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
+await test('Expose in Play: the message and Lock can be read in Light and Dark', async () => {
+  const { ctx, page } = await fresh(); await add(page, ['5D', '5D', '5D', 'N']); await page.click('#xpose');
+  // contrast of an element's text against its background (4.5 is the usual minimum)
+  const ratio = (q, box) => page.evaluate(([q, box]) => { const lum = c => { const [r, g, b] = c.match(/[\d.]+/g).map(Number).map(v => (v /= 255) <= .03928 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4); return .2126 * r + .7152 * g + .0722 * b; };
+    const [a, b] = [lum(getComputedStyle(document.querySelector(q)).color), lum(getComputedStyle(document.querySelector(box)).backgroundColor)].sort((x, y) => y - x); return (a + .05) / (b + .05); }, [q, box]);
+  for (const t of ['light', 'dark']) { await page.evaluate(t => { localStorage.setItem('mj.theme', t); setTheme(); }, t); ok(await ratio('#xmsg', '#xbar') >= 4.5, 'message in ' + t); ok(await page.evaluate(() => getComputedStyle(document.querySelector('#xlock')).opacity) === '1', 'Lock is faded in ' + t); ok(await ratio('#results .t.N.ok b', '#results .t.N.ok') >= 4.5, 'North in the hands in ' + t); ok(await ratio('#xlock', '#xlock') >= 4.5, 'Lock, off, in ' + t); }
+  for (let i = 0; i < 3; i++) await page.locator('#rack .t', { hasText: '5Dot' }).nth(i).click(); ok(await page.isEnabled('#xlock') && await ratio('#xlock', '#xlock') >= 4.5, 'Lock, on'); await page.click('#xlock'); ok(await page.isHidden('#xbar'), 'Lock did not close the message');
+  ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+
 await test('Icon buttons: one row on phones, the plain buttons on wider screens', async () => {
   const f = await fullGame(), { page, ctx } = f, kids = q => page.$$eval(q + ' > .ic', l => l.filter(x => x.offsetWidth).map(x => x.id).join());
   // in every row: nothing spills out, labels fit their button, and everything is on one line
