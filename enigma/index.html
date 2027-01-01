@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Enigma: a working Enigma machine in your browser</title>
+<meta name="description" content="Type on a realistic Enigma machine. The rotors turn, the lamps light and your message comes out in code. Enigma I and the U-boats' M4, free in your browser.">
+<link rel="canonical" href="https://apexfoundryworks.com/enigma/">
+<meta name="theme-color" content="#1b1410">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Enigma">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Apex Foundry Works">
+<meta property="og:url" content="https://apexfoundryworks.com/enigma/">
+<meta property="og:title" content="Enigma: a working Enigma machine in your browser">
+<meta property="og:description" content="Type on a realistic Enigma machine. The rotors turn, the lamps light and your message comes out in code.">
+<meta property="og:image" content="https://apexfoundryworks.com/assets/enigma-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="750">
+<meta property="og:image:alt" content="An Enigma machine with a lit lamp and plugboard cables beside a message on paper">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="base.css">
+<link rel="stylesheet" href="style.css">
+<link rel="modulepreload" href="engine.js">
+</head>
+<body>
+<header class="bar">
+  <h1><span id="name">Enigma I</span> <span id="rotors-at" class="dim"></span></h1>
+  <nav aria-label="Machine">
+    <button type="button" id="tilt">Front view</button>
+    <button type="button" id="open-rotors">Rotors</button>
+    <button type="button" id="open-text">Enter text</button>
+    <button type="button" id="copy">Copy</button>
+    <button type="button" id="reset">Back to start</button>
+    <button type="button" id="more" aria-expanded="false" aria-controls="extra">More</button>
+    <div id="extra">
+      <button type="button" id="undo">Undo</button>
+      <button type="button" id="signal" aria-pressed="false">Signal path</button>
+      <button type="button" id="open-words">Read as words</button>
+      <button type="button" id="sound" aria-pressed="true">Sound</button>
+      <button type="button" id="open-help">Help</button>
+      <a class="button" href="../bombe/">Break a code</a>
+    </div>
+  </nav>
+</header>
+<main id="stage">
+  <div id="machine">
+    <canvas id="scene" role="img" aria-label="Enigma machine. Type letters on your keyboard to use it."></canvas>
+    <div id="desk"><div id="paper" aria-hidden="true"></div></div>
+    <p id="tip" hidden></p>
+    <canvas id="lamps" width="1000" height="239" aria-hidden="true" hidden></canvas>
+    <p id="loading" role="status">Loading the machine…</p>
+  </div>
+  <canvas id="path" role="img" aria-label="Signal path" hidden></canvas>
+  <section id="slip" aria-label="Message slip">
+    <h2>Output</h2>
+    <p class="sheet" id="output" tabindex="0"></p>
+    <h2>Typed</h2>
+    <p class="sheet" id="typed" tabindex="0"></p>
+    <dl id="setup"></dl>
+  </section>
+</main>
+<p class="sr" id="lamp" aria-live="assertive"></p>
+
+<dialog id="rotors" aria-labelledby="rotors-title">
+  <header><h2 id="rotors-title">Rotors and cables</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+  <div class="segments" role="group" aria-label="Machine">
+    <button type="button" id="army">Enigma I (army)</button><button type="button" id="navy">M4 (U-boats)</button>
+  </div>
+  <div id="settings"></div>
+  <p class="dim"><small>Changing a setting starts a new message slip. Undo brings the old one back.</small></p>
+</dialog>
+
+<dialog id="enter" aria-labelledby="enter-title">
+  <header><h2 id="enter-title">Enter text</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+  <p>Type or paste a message to encrypt or decrypt. Settings copied from the Bombe page work here too.</p>
+  <form id="enter-form">
+    <label class="sr" for="enter-box">Message</label>
+    <textarea id="enter-box" autocapitalize="characters" autocomplete="off" spellcheck="false"></textarea>
+    <p><button class="main">Run through Enigma</button></p>
+  </form>
+</dialog>
+
+<dialog id="words" aria-labelledby="words-title">
+  <header><h2 id="words-title">The output, read as words</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+  <div id="words-box"></div>
+  <p class="dim"><small>X is taken as a space and Q as CH. Encrypted letters stay as they are, because they make no words.</small></p>
+</dialog>
+
+<dialog id="help" aria-labelledby="help-title">
+  <header><h2 id="help-title">Enigma help</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+  <div id="help-box"></div>
+  <p><a href="/">Apex Foundry Works</a> · <a href="/contact/">Contact</a> · <a href="/terms/">Terms</a></p>
+</dialog>
+
+<script type="module" src="app.js"></script>
+<script src="/assets/back-to-apps.js" defer></script>
+<script src="/assets/install.js" data-target="#extra" data-name="Enigma" data-icon="icons/icon-192.png" defer></script>
+</body>
+</html>

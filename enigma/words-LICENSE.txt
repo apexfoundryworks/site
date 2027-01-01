@@ -1,0 +1,8 @@
+words-en.txt and words-de.txt are shared under Creative Commons Attribution-ShareAlike 4.0
+(https://creativecommons.org/licenses/by-sa/4.0/), not under this site's own license.
+
+Word frequencies: wordfreq 3.1 by Robyn Speer, https://github.com/rspeer/wordfreq (data CC BY-SA 4.0).
+Capitals of German nouns: the german-nouns package, https://github.com/gambolputty/german-nouns,
+from Wiktionary (CC BY-SA 4.0), and public-domain books.
+Changes: the two were combined, cut to the commonest words and packed as word:n, where a word
+is used about 10^(-n/10) of the time.

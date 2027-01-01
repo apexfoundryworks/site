@@ -1,0 +1,41 @@
+/* Shared by the Enigma and Bombe pages. */
+@font-face { font-family: "Courier Prime"; src: url(fonts/courier-prime-latin-400-normal.woff2) format("woff2"); font-weight: 400; font-display: swap; }
+@font-face { font-family: "Courier Prime"; src: url(fonts/courier-prime-latin-700-normal.woff2) format("woff2"); font-weight: 700; font-display: swap; }
+@font-face { font-family: Cutive; src: url(fonts/cutive-latin-400-normal.woff2) format("woff2"); font-display: swap; }
+:root {
+  color-scheme: dark;
+  --ink: #211c17; --faded: #5c4a36; --red: #b31a12; --green: #1f6633; --paper: #e3d6b5; --amber: #ffb840; --cream: #f2e8cf; --desk: #120d0a; --line: rgba(242, 232, 207, .2);
+  --type: "Courier Prime", "Courier New", monospace;
+  --heading: "American Typewriter", Cutive, Georgia, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--desk); color: var(--cream); font: 16px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; -webkit-text-size-adjust: 100%; }
+a { color: var(--amber); }
+button, .button, select, input, textarea { font: inherit; color: inherit; }
+button, .button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: 40px; padding: 6px 15px; border: 1px solid var(--line); border-radius: 9px; background: #3a322b; color: var(--cream); font-size: .94rem; font-weight: 550; text-decoration: none; cursor: pointer; touch-action: manipulation; }
+button:hover, .button:hover { background: #4a4037; }
+button:disabled { opacity: .4; cursor: default; }
+button.main { background: var(--amber); border-color: var(--amber); color: #211a10; }
+button.main:hover { background: #ffc766; }
+:focus-visible { outline: 3px solid var(--amber); outline-offset: 2px; }
+.dim { opacity: .78; }
+small { font-size: .85rem; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.reading { margin: 0 0 14px; font-size: 1.12rem; line-height: 1.6; overflow-wrap: anywhere; user-select: text; -webkit-user-select: text; }
+.reading + div h3, .reading + p small { margin-left: 0; }
+p:has(> .button) { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.toast { position: fixed; left: 50%; bottom: max(24px, env(safe-area-inset-bottom)); z-index: 50; width: max-content; max-width: calc(100vw - 32px); padding: 10px 18px; border-radius: 12px; background: #f2e8cf; color: #211c17; font-weight: 600; box-shadow: 0 8px 30px rgba(0, 0, 0, .6); opacity: 0; transform: translate(-50%, 12px); transition: opacity .2s, transform .2s; pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+dialog { width: min(620px, calc(100vw - 24px)); max-height: calc(100dvh - 32px); padding: 0 22px 22px; border: 1px solid var(--line); border-radius: 16px; background: #221c17; color: var(--cream); box-shadow: 0 24px 80px rgba(0, 0, 0, .7); overflow: auto; overscroll-behavior: contain; }
+dialog::backdrop { background: rgba(0, 0, 0, .5); }
+dialog > header { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 -22px 14px; padding: 14px 14px 10px 22px; background: inherit; }
+dialog h2 { margin: 0; font: 600 1.35rem/1.2 var(--heading); }
+dialog h3 { margin: 20px 0 6px; font-size: 1.05rem; }
+.x { min-height: 40px; width: 40px; padding: 0; border: 0; background: none; font-size: 1.6rem; line-height: 1; }
+textarea { display: block; width: 100%; min-height: 150px; padding: 12px; border: 1px solid var(--line); border-radius: 9px; background: #14100d; font: 400 1.05rem/1.5 var(--type); resize: vertical; }
+select, input[type=text] { width: 100%; min-height: 42px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 9px; background: #14100d; font-size: 16px; }
+.segments { display: inline-flex; padding: 3px; border-radius: 11px; background: rgba(255, 255, 255, .1); }
+.segments button { min-height: 36px; border: 0; background: none; }
+.segments button[aria-pressed=true] { background: rgba(255, 255, 255, .22); }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
