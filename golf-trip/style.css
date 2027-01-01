@@ -120,7 +120,12 @@ thead th:has(.sorter) { padding: 0; }
 .two li { margin-bottom: 4px; } .two ul { margin: 0; padding-left: 20px; }
 .lab2 { display: none; }
 
-/* Connect a sheet */
+.steps { margin: 0 0 12px; padding-left: 22px; } .steps li { margin-bottom: 4px; }
+
+/* Connect a sheet, and the directions page */
+.guide .panel > p { margin-bottom: 12px; } .guide .panel > .note { margin: 4px 0 0; } .guide li:last-child { margin-bottom: 14px; }
+.guide img { display: block; width: 100%; height: auto; margin-top: 18px; border: 1px solid var(--line); border-radius: 8px; }
+.faq dt { font-weight: 700; } .faq dd { margin-bottom: 14px; }
 .setup { max-width: 800px; margin: 0 auto; padding: 34px 24px 60px; display: grid; gap: 20px; }
 .setup li { margin-bottom: 12px; } .setup ol { margin: 0; padding-left: 24px; }
 .setup .link { display: flex; gap: 10px; } .setup .link input { min-width: 0; flex: 1; }

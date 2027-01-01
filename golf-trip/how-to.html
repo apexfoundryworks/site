@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>How to use the Golf Trip Planner</title>
+<meta name="description" content="Plan a golf trip in four steps: fill in the starter file, have Claude find the courses, narrow them down, and vote with your group.">
+<link rel="canonical" href="https://apexfoundryworks.com/golf-trip/how-to.html">
+<meta name="theme-color" content="#17402f">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="Apex Foundry Works">
+<meta property="og:url" content="https://apexfoundryworks.com/golf-trip/how-to.html">
+<meta property="og:title" content="How to use the Golf Trip Planner">
+<meta property="og:description" content="Fill in the starter file, have Claude find the courses, narrow them down, and vote with your group.">
+<meta property="og:image" content="https://apexfoundryworks.com/assets/golf-trip-card.jpg">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<script src="/assets/back-to-apps.js" defer></script>
+</head>
+<body>
+<header class="bar"><h1>Golf trip planner</h1><a class="btn" href="./">Open the app</a></header>
+<main class="setup guide">
+<div><h2 class="title">How to use it</h2><p>You need a list of courses for the place you’re going. Claude, an AI assistant, can research it for you. Then you narrow the list down here and vote as a group.</p></div>
+
+<section class="panel"><h2>1. Fill in the starter file</h2>
+<ol><li>Download the file and open it in Excel, Numbers, or Google Sheets.</li>
+<li>On the first tab, fill in the yellow cells. You must give the city, state, first day, and last day.</li>
+<li>Save it as an Excel file (.xlsx) under a new name, such as “Scottsdale trip”. Leave the other tabs alone, because they tell Claude what to do.</li></ol>
+<a class="btn go" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a>
+<img src="starter.png" alt="The first tab of the starter file: questions on the left, yellow cells for your answers, and examples on the right" loading="lazy"></section>
+
+<section class="panel"><h2>2. Have Claude find the courses</h2>
+<ol><li>Go to <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a> and sign in, or make an account.</li>
+<li>Start a new chat and attach your saved file.</li>
+<li>Send this message: <b>Build the golf trip workbook from this file.</b></li>
+<li>Answer any questions, then download the Excel file it makes.</li></ol>
+<p class="note">Claude can make mistakes, and prices change. Check the price, dates, and cancellation rules with the course before you book.</p></section>
+
+<section class="panel"><h2>3. Narrow it down and pick</h2>
+<ol><li>In the app, click <b>Choose an Excel file</b> and pick the file from Claude.</li>
+<li>On <b>Location</b>, choose the cities.</li>
+<li>On <b>Narrow down</b>, filter by price, day, course type, or rating. Click a heading to sort.</li>
+<li>On <b>Go through</b>, look at one course at a time and choose Yes, Maybe, or No.</li>
+<li><b>Picks</b> shows your choices, the cost, and when to book each one. You can print the list or save it to Excel.</li></ol>
+<p class="note">On your own? You’re done. Your file and votes stay in that browser on that device.</p></section>
+
+<section class="panel"><h2>4. Vote as a group</h2>
+<p>To share votes, put the courses in a Google Sheet. One person sets it up, and the others only open a link. Do this before you vote, because votes you’ve already made don’t move over.</p>
+<ol><li>Upload the Excel file from Claude to Google Drive and open it with Google Sheets.</li>
+<li>Choose <b>File</b>, then <b>Save as Google Sheets</b>.</li>
+<li>In the app, click <b>Use a Google Sheet</b> and follow the steps there. They take about five minutes.</li>
+<li>Go to <b>Picks</b>, click <b>Invite golfers</b>, and send the link to your group.</li></ol></section>
+
+<section class="panel"><h2>Questions</h2>
+<dl class="faq"><dt>Who can see our votes?</dt><dd>Only people with your invite link. Each group has its own sheet, so other groups never see yours. There’s no password, so anyone with the link can see your group’s votes and add their own.</dd>
+<dt>What if the link gets out?</dt><dd>In your sheet’s Apps Script, choose <b>Deploy</b>, then <b>Manage deployments</b>, and archive the old one. Then make a new deployment and send the new link.</dd>
+<dt>Can I make the list without Claude?</dt><dd>Yes. Type your courses into the blank tabs of the starter file, from row 5 down. The Column guide tab explains each column. Only the course name is required.</dd>
+<dt>How do I change or remove a vote?</dt><dd>Choose a different answer to change it. To remove it, click <b>Remove</b> on Picks.</dd>
+<dt>Why did my votes disappear?</dt><dd>Without a Google Sheet, votes stay in one browser on one device. A private window forgets them when you close it.</dd>
+<dt>Are the first courses I see real?</dt><dd>No. They’re made up, so you can try the app before you have your own list.</dd></dl></section>
+<div class="acts"><a class="btn go" href="./">Open the app</a></div>
+</main>
+</body>
+</html>
