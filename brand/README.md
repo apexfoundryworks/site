@@ -13,7 +13,7 @@
 | `business-card-avery-8371.pdf` | Print at home on Avery 8371 (Letter, 10 cards per sheet): page 1 fronts, page 2 backs. Print at 100% / Actual size, double-sided, flip on long edge |
 | `business-card-front.png`, `business-card-back.png` | 2100 × 1200 (600 dpi) previews |
 
-The product icons are the same SVGs as the homepage, in its order: Mahjong, Rink Rally, FairwayWorks, BoltForge, ShopForge. The logo is the site's "A" mark (`assets/favicon.svg`) with the wordmark.
+The front shows the homepage's four groups (Games, Golf, Workshop, Vintage machines), not single apps, so a new app doesn't mean a new card. The QR code on the back opens `https://apexfoundryworks.com`. It is drawn into `card.html`, so changing `web` in `CARD` does not change it. The logo is the site's "A" mark (`assets/favicon.svg`) with the wordmark.
 
 To rebuild after editing `card.html`:
 
