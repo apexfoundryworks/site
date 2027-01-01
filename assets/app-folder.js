@@ -35,6 +35,7 @@
   var grid = folder.querySelector('.af-grid');
   var done = folder.querySelector('.af-done');
   var hint = folder.querySelector('.af-hint');
+  var hintText = hint ? hint.textContent : '';
   function cells() { return Array.prototype.slice.call(grid.children); }
   function idOf(li) { return li.querySelector('.af-app').getAttribute('data-id'); }
 
@@ -84,7 +85,7 @@
     editing = on;
     folder.classList.toggle('editing', on);
     done.hidden = !on;
-    if (hint) hint.hidden = !on;
+    if (hint) hint.textContent = on ? 'Drag to move. Tap Done to finish.' : hintText;
   }
 
   grid.addEventListener('pointerdown', function (e) {

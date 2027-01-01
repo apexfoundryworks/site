@@ -46,7 +46,7 @@ html.app-view body > footer { display: none; }
   display: flex;
   flex-direction: column;
   align-items: center;
-  justify-content: center;
+  justify-content: safe center; /* on a short screen, scroll instead of cutting off the title */
   gap: 18px;
   padding: max(24px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
 }
@@ -185,10 +185,12 @@ html.app-view body > footer { display: none; }
   stroke-linecap: round;
   stroke-linejoin: round;
 }
+/* Website view, and the Add to Home Screen button from assets/install.js */
+.af-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-top: -6px; }
+.af-actions .a2hs-btn { min-height: 44px; padding: 0 14px; border: 0; background: none; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45); font-size: 13px; font-weight: 600; }
 .af-switch {
   gap: 8px;
   min-height: 44px;
-  margin-top: -6px;
   padding: 0 18px;
   border-radius: 999px;
   box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45);
@@ -196,7 +198,7 @@ html.app-view body > footer { display: none; }
 }
 .af-links a:active, .af-switch:active { background: rgba(255, 255, 255, .16); }
 .af-links a:focus-visible, .af-switch:focus-visible { outline: 3px solid var(--af-dot); outline-offset: -1px; }
-.af-hint { margin: -6px 0 0; font-size: 12px; opacity: .65; text-align: center; }
+.af-hint { margin: -6px 0 0; font-size: 12px; opacity: .8; text-align: center; }
 
 /* Edit mode: touch and hold an icon, then drag to move it */
 .af-done {
@@ -243,7 +245,7 @@ html.app-view body > footer { display: none; }
   .af-soon { font-size: 10px; bottom: 7px; }
   .af-links { width: 480px; }
   .af-links a { min-height: 68px; font-size: 14px; }
-  .af-switch { min-height: 48px; font-size: 15px; }
+  .af-switch, .af-actions .a2hs-btn { min-height: 48px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .af-icon, .af-app.pressed .af-icon { transition: none; }

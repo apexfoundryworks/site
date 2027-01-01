@@ -11,8 +11,8 @@
   <link rel="manifest" href="/manifest.webmanifest">
   <link rel="apple-touch-icon" href="/assets/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-title" content="Apex">
-  <script src="/assets/install.js" data-target=".site-nav" data-name="Apex Foundry Works" data-icon="/assets/icons/icon-192.png" defer></script>
-  <link rel="stylesheet" href="/assets/app-folder.css?v=3">
+  <script src="/assets/install.js" data-target=".site-nav, .home-add, .af-actions" data-name="Apex Foundry Works" data-icon="/assets/icons/icon-192.png" defer></script>
+  <link rel="stylesheet" href="/assets/app-folder.css?v=4">
   <script>
     // App view (iPhone-style folder) when opened from the Home Screen on iPhone or iPad.
     // A saved choice from the "Switch to ..." links wins; ?view=app or ?view=site shows that view once.
@@ -25,7 +25,7 @@
       if ((asked || saved || (home && ios ? 'app' : 'site')) === 'app') document.documentElement.classList.add('app-view');
     })();
   </script>
-  <script src="/assets/app-folder.js" defer></script>
+  <script src="/assets/app-folder.js?v=hint1" defer></script>
   <meta name="theme-color" content="#0b1f3a">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Apex Foundry Works">
@@ -106,6 +106,10 @@
     .app-view-link a { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 6px; border: 1px solid #d5dee8; border-radius: 999px; background: white; color: var(--navy); font-size: .92rem; font-weight: 700; text-decoration: none; transition: border-color .16s ease, transform .16s ease; }
     .app-view-link a:hover, .app-view-link a:focus-visible { border-color: var(--blue); transform: translateY(-1px); }
     .app-view-link svg { width: 28px; height: 28px; flex: none; }
+    .home-add { display: none; }
+    .home-add:has(.a2hs-btn:not([hidden])) { display: flex; }
+    .home-add .a2hs-btn { order: -1; min-height: 42px; padding: 6px 16px 6px 13px; border-color: #d5dee8; background: white; color: var(--navy); font-size: .92rem; }
+    .home-add .a2hs-btn:hover, .home-add .a2hs-btn:focus-visible { border-color: var(--blue); background: white; }
     .group-head { margin: 48px 0 0; color: var(--navy); font-size: 1.5rem; letter-spacing: -.02em; }
     .apps { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-top: 16px; }
     /* Card pictures are all 8:5 (such as 1200 x 750), the same shape as the box, so nothing is cropped at any size. */
@@ -204,7 +208,7 @@
         <li><a class="af-app af-later" href="/contact/?topic=Coming%20soon&amp;sport=ShopForge" data-id="shopforge" aria-label="ShopForge, coming soon"><span class="af-icon wood"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 14 H22 V42 H50 V54 H10 Z" fill="#e8c9a0" stroke="#0b1f3a" stroke-width="2.5" stroke-linejoin="round"/><g stroke="#8a5a2b" stroke-width="1.6" stroke-linecap="round"><path d="M14 20 V48"/><path d="M18 24 V50"/><path d="M28 46 H46"/></g><g transform="rotate(-35 42 22)"><rect x="34" y="18" width="20" height="8" rx="2" fill="#c8102e" stroke="#0b1f3a" stroke-width="2"/><rect x="28" y="20" width="7" height="4" fill="#9aa8b8" stroke="#0b1f3a" stroke-width="1.5"/></g></svg><span class="af-soon">Soon</span></span><span class="af-label"><span>ShopForge</span></span></a></li>
         </ul>
       </nav>
-      <p class="af-hint" hidden>Drag to move. Tap Done to finish.</p>
+      <p class="af-hint">Touch and hold an icon to rearrange</p>
       <ul class="af-links" aria-label="More">
         <li><a href="/blog/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4h14v16H5zM8.5 8.5h7M8.5 12h7M8.5 15.5h4"/></svg>Blog</a></li>
         <li><a href="/about/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4.5 20.5c.8-4 3.800-6 7.5-6s6.700 2 7.5 6"/></svg>About</a></li>
@@ -212,7 +216,9 @@
         <li><a href="/contact/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m4 7.5 8 6 8-6"/></svg>Contact</a></li>
         <li><a href="/terms/"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4.5 6v5.5c0 4.5 3 7.800 7.5 9.5 4.5-1.700 7.5-5 7.5-9.5V6zM9 12l2.200 2.200L15.200 10"/></svg>Terms</a></li>
       </ul>
-      <a class="af-switch" href="/?view=site" data-view="site"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>Website view</a>
+      <div class="af-actions">
+        <a class="af-switch" href="/?view=site" data-view="site"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/></svg>Website view</a>
+      </div>
     </div>
   </div>
   <header>
@@ -248,7 +254,9 @@
       </nav>
       <div class="hero-notes">
         <p class="free-note"><strong>Free means free:</strong> no ads, no sign-up, and every feature included. There's no paid version.</p>
-        <p class="app-view-link"><a href="/?view=app" data-view="app"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#dfe8f1"/><rect x="5" y="5" width="8" height="8" rx="2.2" fill="#10603e"/><rect x="15" y="5" width="8" height="8" rx="2.2" fill="#f29a3a"/><rect x="5" y="15" width="8" height="8" rx="2.2" fill="#4fa8d8"/><rect x="15" y="15" width="8" height="8" rx="2.2" fill="#c8102e"/></svg>Switch to app view</a> <span>All the apps as icons, like a folder on your iPhone.</span></p>
+        <p class="app-view-link"><a href="/?view=app" data-view="app"><svg viewBox="0 0 28 28" aria-hidden="true"><rect width="28" height="28" rx="7" fill="#dfe8f1"/><rect x="5" y="5" width="8" height="8" rx="2.2" fill="#10603e"/><rect x="15" y="5" width="8" height="8" rx="2.2" fill="#f29a3a"/><rect x="5" y="15" width="8" height="8" rx="2.2" fill="#4fa8d8"/><rect x="15" y="15" width="8" height="8" rx="2.2" fill="#c8102e"/></svg>Switch to app view</a> <span>All the apps as icons, like a folder on your iPhone. To rearrange them there, touch and hold an icon, then drag it.</span></p>
+        <!-- assets/install.js puts its "Add to Home Screen" button in here. The line stays hidden where there is no button (already added, or the browser can't). -->
+        <p class="app-view-link home-add"><span>Opens this page with one tap, like an app. The button shows you how.</span></p>
       </div>
     </section>
     <div id="see-apps">
