@@ -1,4 +1,5 @@
 import { readList, readExcel, writeExcel } from './lists.js';
+import { sample } from './sample.js';
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -24,10 +25,11 @@ function use(list, src) {
   S.f = { ...FILTERS, ...old.f }; if (S.f.day > list.days.length) S.f.day = 0;
   S.first = old.first || list.first;
   if (/^day/.test(S.f.sort) && !list.days[+S.f.sort.match(/\d+/)[0]]) S.f.sort = 'rank:1';
-  if (src.kind !== 'sheet') S.votes = keep.get('votes:' + src.key, []);
+  // Votes made while the app still came with a real list (version 1.1 and before) move to the person's own file
+  if (src.kind !== 'sheet') S.votes = keep.get('votes:' + src.key, null) || (src.kind === 'file' ? keep.get('votes:starter', []).filter(v => list.courses.some(c => c.name === v[1])) : []);
 }
 const save = () => keep.set('trip:' + S.src.key, { state: S.state, cities: S.cities, f: S.f, first: S.first });
-async function openStarter() { const d = await (await fetch('palm-springs.json')).json(); use(readList(cells(d.tabs), d.title), { kind: 'starter', key: 'starter', name: d.title }); keep.set('src', { kind: 'starter' }); }
+function openSample() { const d = sample(); use(readList(cells(d.tabs), d.title), { kind: 'sample', key: 'sample', name: d.title }); S.first = S.list.first; keep.set('src', { kind: 'sample' }); }
 async function openSheet(id) {
   const d = await ask(scriptUrl(id)); if (!d.tabs) throw new Error('bad answer');
   use(readList(cells(d.tabs), d.title), { kind: 'sheet', key: 'sheet:' + id, id, name: d.title }); S.votes = d.votes || [];
@@ -107,10 +109,10 @@ const views = {
   start() {
     const states = [...new Set(S.list.courses.map(c => c.state))].sort(), list = cityList(), all = S.cities.length === list.length, n = inState().filter(c => S.cities.includes(c.city)).length, k = S.src.kind;
     return `<main class="start"><div><h2 class="title">Where do you want to play?</h2>
-<section><h2>Course list</h2><div class="file"><div><b>${esc(S.src.name)}</b><span class="soft">${S.list.courses.length} courses, ${k === 'sheet' ? 'from a Google Sheet' : k === 'file' ? 'from your Excel file' : 'included with the app'}</span></div></div>
-<div class="source"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label><button type="button" class="btn" data-act="go" data-to="setup">${k === 'sheet' ? 'Change the Google Sheet' : 'Use a Google Sheet'}</button>${k === 'starter' ? '' : '<button type="button" class="btn" data-act="starter">Use the included list</button>'}</div>
+<section><h2>Course list</h2><div class="file"><div><b>${esc(S.src.name)}</b><span class="soft">${S.list.courses.length} courses, ${k === 'sheet' ? 'from a Google Sheet' : k === 'file' ? 'from your Excel file' : 'made up, so you can try the app'}</span></div></div>
+<div class="source"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label><button type="button" class="btn" data-act="go" data-to="setup">${k === 'sheet' ? 'Change the Google Sheet' : 'Use a Google Sheet'}</button>${k === 'sample' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
 ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>` : ''}
-<p class="note">${k === 'sheet' ? 'Votes are saved in the sheet, so everyone with the link sees them.' : 'Votes stay on this device. To vote as a group, use a Google Sheet.'}</p></section>
+<p class="note">${k === 'sheet' ? 'Votes are saved in the sheet, so everyone with the link sees them.' : (k === 'sample' ? 'Choose your own Excel file or Google Sheet to see real courses. ' : '') + 'Votes stay on this device. To vote as a group, use a Google Sheet.'}</p></section>
 <section><h2>Going somewhere else?</h2><p class="note" style="margin:0 0 10px">Fill in the city, state and dates in the starter file, then give it to Claude. It sends back an Excel file to choose here.</p><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a></section>
 <section><h2><label for="first">First day of the trip</label></h2><input type="date" id="first" value="${esc(S.first)}"><p class="note">Used to work out when each course opens for booking.</p></section></div>
 <section class="panel"><label class="state"><b>State</b><select id="state" style="margin-top:6px">${states.map(s => `<option${s === S.state ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
@@ -145,7 +147,7 @@ ${c.why ? `<p>${esc(c.why)}</p>` : ''}
     const l = order(ranked(), S.picksort), mine = l.filter(c => voteOf(c.name) === 'Yes'), sum = mine.reduce((t, c) => t + (from(c)[0] || 0), 0), g = golfers(), next = l.filter(c => names(c.name, 'Yes').length).map(c => [c, booking(c)]).sort((a, b) => a[1].when - b[1].when).slice(0, 5);
     return `<main class="picks"><div class="row"><div><h2 class="title">${S.src.kind === 'sheet' ? 'Group picks' : 'My picks'}</h2><p class="soft">${g.length ? `Votes from ${esc(g.join(', '))}` : 'Courses with a yes or maybe show up here.'}</p></div>
 <div class="acts"><button type="button" class="btn" data-act="invite">Invite golfers</button><button type="button" class="btn" data-act="print"${l.length ? '' : ' disabled'}>Print</button><button type="button" class="btn go" data-act="excel"${l.length ? '' : ' disabled'}>Save to Excel</button></div></div>
-${l.length ? `<div>${sortPick(S.picksort, PICKSORTS)}</div><table class="cards"><thead><tr>${sortHead('name', 'Course', S.picksort)}${sortHead('vote', 'Your vote', S.picksort)}${sortHead('votes', 'Everyone', S.picksort)}${sortHead('from', 'From', S.picksort, 'n')}${sortHead('book', 'Booking', S.picksort)}<th scope="col">Cancellation</th><th scope="col">Phone</th></tr></thead><tbody>${l.map(c => { const v = voteOf(c.name), b = booking(c), p = from(c); return `<tr><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="soft" style="font-weight:400">${esc(c.city)}</div></th><td><span class="lab2">Your vote</span>${v ? `<span class="chip v-${v}">${v}</span>` : '–'}</td><td class="mid tally"><span class="lab2">Everyone</span>${tally(c)}</td><td class="n"><span class="lab2">From</span><b>${money(p[0], c.live)}</b><div class="soft">${p[1]}</div></td><td class="mid"><span class="lab2">Booking</span><span class="${b.cls}">${b.text}</span></td><td class="wide"><span class="lab2">Cancellation</span>${esc(c.cancel) || '–'}</td><td class="wide">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" style="white-space:nowrap">${esc(c.phone)}</a>` : '–'}</td></tr>`; }).join('')}</tbody></table>
+${l.length ? `<div>${sortPick(S.picksort, PICKSORTS)}</div><table class="cards"><thead><tr>${sortHead('name', 'Course', S.picksort)}${sortHead('vote', 'Your vote', S.picksort)}${sortHead('votes', 'Everyone', S.picksort)}${sortHead('from', 'From', S.picksort, 'n')}${sortHead('book', 'Booking', S.picksort)}<th scope="col">Cancellation</th><th scope="col">Phone</th></tr></thead><tbody>${l.map(c => { const v = voteOf(c.name), b = booking(c), p = from(c); return `<tr><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="soft" style="font-weight:400">${esc(c.city)}</div></th><td><span class="lab2">Your vote</span>${v ? `<span class="chip v-${v}">${v}</span><button type="button" class="remove" data-act="remove" data-c="${esc(c.name)}" aria-label="Remove your vote for ${esc(c.name)}">Remove</button>` : '–'}</td><td class="mid tally"><span class="lab2">Everyone</span>${tally(c)}</td><td class="n"><span class="lab2">From</span><b>${money(p[0], c.live)}</b><div class="soft">${p[1]}</div></td><td class="mid"><span class="lab2">Booking</span><span class="${b.cls}">${b.text}</span></td><td class="wide"><span class="lab2">Cancellation</span>${esc(c.cancel) || '–'}</td><td class="wide">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" style="white-space:nowrap">${esc(c.phone)}</a>` : '–'}</td></tr>`; }).join('')}</tbody></table>
 <div class="two"><section class="panel"><h2>Cost per golfer</h2>${mine.length ? `<p><span class="big">${mine.every(c => c.live) ? '' : '~'}$${Math.round(sum)}</span> for your ${mine.length} yes ${mine.length === 1 ? 'pick' : 'picks'}, at the lowest price shown</p>` : '<p>Vote yes on a course to see the cost.</p>'}</section>
 <section class="panel"><h2>Next to book</h2>${next.length ? `<ul>${next.map(([c, b]) => `<li><b>${esc(c.name)}:</b> ${b.text.replace(/^O/, 'o').replace(/^S/, 's').replace(/^A/, 'a')}</li>`).join('')}</ul>` : '<p>Courses with a yes show up here.</p>'}</section></div>
 <p class="note" style="margin:0">~ means an estimate, because that course isn’t selling your dates yet.</p>` : `<div class="empty"><h3>No picks yet</h3><p class="soft">Vote yes or maybe on a course and it lands here.</p><div class="acts"><button type="button" class="btn go" data-act="go" data-to="list">Show courses</button></div></div>`}</main>`;
@@ -224,10 +226,11 @@ const acts = {
     if (!await vote(d.c, d.v, !on) || !on) return;
     if (i + 1 < l.length) { S.at = l[i + 1].name; draw(); scrollTo(0, 0); } else { toast('That’s the last one. Here are the picks.'); go('picks'); }
   },
+  remove: async d => { const ok = vote(d.c, '', false); toast(`Your vote for ${d.c} is removed.`); await ok; },
   open: d => { S.at = d.c; draw(); scrollTo(0, 0); },
   see: d => { const c = S.list.courses.find(x => x.name === d.c); if (!matches().includes(c)) { S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: [...new Set([...FILTERS.types, c.type])] }; S.cities = cityList().map(x => x[0]); save(); toast('Filters cleared to show this course.'); } S.at = d.c; go('review'); },
   step: d => { const l = matches(), i = l.findIndex(c => c.name === S.at); S.at = l[(i + +d.n + l.length) % l.length].name; draw(); scrollTo(0, 0); },
-  starter: async () => { await openStarter(); history.replaceState({ v: 'start' }, '', address()); draw(); },
+  sample: () => { openSample(); history.replaceState({ v: 'start' }, '', address()); draw(); },
   copyscript: () => script ? copy(script, 'Script copied. Paste it into Apps Script.') : toast('The script is still loading. Please try again.'),
   invite: async () => {
     if (S.src.kind !== 'sheet') { toast('To vote as a group, connect a Google Sheet first.', 5000); return go('setup'); }
@@ -272,14 +275,14 @@ addEventListener('beforeprint', () => { if (S.view !== 'picks') go('picks'); });
 wide.addEventListener('change', () => S.list && draw());
 setInterval(refresh, 30000); document.addEventListener('visibilitychange', refresh);
 
-// ---- Start: an invite link, then whatever was used last, then the included list ----
+// ---- Start: an invite link, then whatever was used last, then the sample courses ----
 (async () => {
   const invited = (location.hash.match(/sheet=([\w-]{20,200})/) || [])[1], last = keep.get('src', {}), file = keep.get('file', null), id = invited || (last.kind === 'sheet' && last.id);
   let bad = '';
   try {
-    if (id) try { await openSheet(id); } catch { bad = 'The trip’s Google Sheet didn’t answer, so this is the included list. Reload the page to try again.'; }
+    if (id) try { await openSheet(id); } catch { bad = 'The trip’s Google Sheet didn’t answer, so these are sample courses. Reload the page to try again.'; }
     if (!S.list && last.kind === 'file' && file) openFileList(file.list, file.name);
-    if (!S.list) { const was = keep.get('src', {}); await openStarter(); if (bad) keep.set('src', was); }
+    if (!S.list) { const was = keep.get('src', {}); openSample(); if (bad) keep.set('src', was); }
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
   S.err = bad; draw(); history.replaceState({ v: 'start' }, '', bad && invited ? location.href : address());
   if (invited && !bad && !S.me) askName();

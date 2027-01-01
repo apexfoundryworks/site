@@ -37,8 +37,8 @@ export function readList(tabs, title) {
   });
   let first = '';
   for (const rows of Object.values(tabs)) for (const r of rows.slice(0, 6)) for (const c of r) {
-    const m = !first && String(c?.v ?? '').match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}) ?[–—-] ?(?:[A-Z][a-z]+ )?\d{1,2},? (20\d\d)/);
-    if (m) first = `${m[3]}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+    const m = !first && String(c?.v ?? '').match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* (\d{1,2}) ?[–—-] ?(?:([A-Z][a-z]{2})[a-z]* )?\d{1,2},? (20\d\d)/);
+    if (m) first = `${m[4] - (MONTHS.indexOf((m[3] || '').toLowerCase()) >= 0 && MONTHS.indexOf(m[3].toLowerCase()) < MONTHS.indexOf(m[1].toLowerCase()) ? 1 : 0)}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
   }
   const seen = new Set();
   const courses = main.list.filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).map((r, i) => {
@@ -48,7 +48,7 @@ export function readList(tabs, title) {
     const acc = norm(any('access', 'type').v), phone = text(any('phone')), site = any('website'), stateCode = text(any('state')).toUpperCase() || (address.match(/\b([A-Z]{2}) \d{5}/) || [])[1] || '';
     const back = num(any('back tee yards', 'yards'));
     return {
-      name: r.name, rank: num(r.get('rank')) ?? i + 1, city: text(any('city')) || 'Other', state: STATES[stateCode] || Object.values(STATES).find(s => s.toUpperCase() === stateCode) || 'Other',
+      name: r.name, rank: num(r.get('rank')) ?? i + 1, city: text(any('city')) || 'Other', state: STATES[stateCode] || Object.values(STATES).find(s => s.toUpperCase() === stateCode) || text(any('state')) || 'Other',
       rating: num(r.get('golfer rating', 'rating')), reviews: num(r.get('reviews')), live, basis, status: text(r.get(/^booking status/)), phone, out: num(r.get('days out to book')),
       book: web(r.get('book').url || r.get('book').v), card: web(r.get('scorecard').url || r.get('scorecard').v), why: text(r.get(/^why/)),
       site: web(site.url) || (/^[\w.-]+\.[a-z]{2,}$/i.test(text(site)) ? 'https://' + text(site) : web(text(site))), address,

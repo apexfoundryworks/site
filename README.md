@@ -31,7 +31,7 @@ Plain JavaScript modules with no build step. `bombe/` uses `engine.js`, `ui.js`,
 
 ## Golf Trip Planner
 
-`golf-trip/` is plain JavaScript with no build step. `lists.js` reads course lists, `app.js` is the page, and `palm-springs.json` is the included list. Votes are never stored in this repository: they stay on the golfer's device, or in the trip owner's Google Sheet through `sheet-script.js`, which the owner pastes into Apps Script. Don't commit an invite link, because anyone with one can vote. `golf-trip/tests/smoke.mjs` checks the main steps. When you release a change, raise `data-version` in the home page's app folder.
+`golf-trip/` is plain JavaScript with no build step. `lists.js` reads course lists, `app.js` is the page, and `sample.js` makes the made-up courses a visitor sees first. Votes are never stored in this repository: they stay on the golfer's device, or in the trip owner's Google Sheet through `sheet-script.js`, which the owner pastes into Apps Script. Don't commit an invite link, because anyone with one can vote. `golf-trip/tests/smoke.mjs` checks the main steps. When you release a change, raise `data-version` in the home page's app folder.
 
 ## License
 
