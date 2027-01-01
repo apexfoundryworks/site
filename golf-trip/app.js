@@ -113,7 +113,7 @@ const views = {
 <div class="source"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label><button type="button" class="btn" data-act="go" data-to="setup">${k === 'sheet' ? 'Change the Google Sheet' : 'Use a Google Sheet'}</button>${k === 'sample' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
 ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>` : ''}
 <p class="note">${k === 'sheet' ? 'Votes are saved in the sheet, so everyone with the link sees them.' : (k === 'sample' ? 'Choose your own Excel file or Google Sheet to see real courses. ' : '') + 'Votes stay on this device. To vote as a group, use a Google Sheet.'}</p></section>
-<section><h2>Going somewhere else?</h2><p class="note" style="margin:0 0 10px">Fill in the city, state and dates in the starter file, then give it to Claude. It sends back an Excel file to choose here.</p><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a></section>
+<section><h2>Plan a new trip</h2><ol class="steps"><li>Get the starter file, and fill in the city, state and dates.</li><li>Attach it to a chat with Claude, and ask it to build the workbook.</li><li>Choose the Excel file it makes here.</li></ol><div class="acts"><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a><a class="btn" href="how-to.html">Read the directions</a></div></section>
 <section><h2><label for="first">First day of the trip</label></h2><input type="date" id="first" value="${esc(S.first)}"><p class="note">Used to work out when each course opens for booking.</p></section></div>
 <section class="panel"><label class="state"><b>State</b><select id="state" style="margin-top:6px">${states.map(s => `<option${s === S.state ? ' selected' : ''}>${esc(s)}</option>`).join('')}</select></label>
 <div class="row"><h2 style="margin:0">Cities</h2><button type="button" class="btn" data-act="allcities">${all ? 'Clear all' : 'Select all'}</button></div>
@@ -155,7 +155,7 @@ ${l.length ? `<div>${sortPick(S.picksort, PICKSORTS)}</div><table class="cards">
   setup() {
     return `<main class="setup"><div><h2 class="title">Use a Google Sheet</h2><p class="soft">You set this up once, in about five minutes. Your golfers only open a link.</p></div>
 <section class="panel"><h2>1. Add the script to your sheet</h2><ol>
-<li>On a computer, open your sheet in Google Sheets. It needs a tab named <b>Courses</b>.</li>
+<li>On a computer, open your sheet in Google Sheets. It needs a tab named <b>Courses</b>. If you have an Excel file, upload it to Google Drive, open it with Google Sheets, and choose <b>File</b>, then <b>Save as Google Sheets</b>.</li>
 <li>Choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
 <li>Delete what’s in the editor, paste the script, and click the save icon.<div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li></ol></section>
 <section class="panel"><h2>2. Turn it on</h2><ol>
