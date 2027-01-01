@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Bombe: break Enigma messages in your browser</title>
+<meta name="description" content="Break a real Enigma message the way Bletchley Park did, step by step: guess some words, draw the menu and let the Bombe hunt for the settings. Free in your browser.">
+<link rel="canonical" href="https://apexfoundryworks.com/bombe/">
+<meta name="theme-color" content="#17110d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Bombe">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Apex Foundry Works">
+<meta property="og:url" content="https://apexfoundryworks.com/bombe/">
+<meta property="og:title" content="Bombe: break Enigma messages in your browser">
+<meta property="og:description" content="Break a real Enigma message the way Bletchley Park did, step by step.">
+<meta property="og:image" content="https://apexfoundryworks.com/assets/bombe-card.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="750">
+<meta property="og:image:alt" content="The front of a Bombe with rows of red, maroon and green drums">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icons/icon-192.png" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="../enigma/base.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar">
+  <nav id="steps" aria-label="Steps"></nav>
+  <div class="links"><a class="button" href="../enigma/">Enigma</a></div>
+</header>
+<main>
+  <h1 id="heading" tabindex="-1"></h1>
+  <p id="story"></p>
+  <div id="view"><p>Loading…</p></div>
+</main>
+<footer class="foot">
+  <button type="button" id="back">Back</button>
+  <p id="blocked" role="status"></p>
+  <button type="button" id="next" class="main">Next</button>
+</footer>
+<div class="install"></div>
+<p class="credits"><a href="/">Apex Foundry Works</a> · <a href="/contact/">Contact</a> · <a href="/terms/">Terms</a> · Your messages stay on this device. Word lists: wordfreq and german-nouns, CC BY-SA 4.0.</p>
+<script type="module" src="app.js"></script>
+<script src="/assets/back-to-apps.js" defer></script>
+<script src="/assets/install.js" data-target=".install" data-name="Bombe" data-icon="icons/icon-192.png" defer></script>
+</body>
+</html>
