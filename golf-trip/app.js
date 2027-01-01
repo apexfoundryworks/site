@@ -1,11 +1,11 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
-const VERSION = '1.9'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.10'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
-const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } } };
+const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } }, del(k) { try { localStorage.removeItem('golftrip.' + k); } catch { /* private mode */ } } };
 const FILTERS = { day: 0, time: 0, max: 200, rate: 0, types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
 const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '' }, LEFT = 'Left for me to vote on';
 const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, live: false, notes: {}, ...GROUP };
@@ -47,6 +47,29 @@ function openFileList(list, name) { use(list, { kind: 'file', key: 'file:' + nam
 function take(d) {
   S.me = d.me.name; S.owner = d.me.owner; S.script = d.script || 0; keep.set('role', S.owner ? 'owner' : 'golfer'); S.golfers = d.golfers; if (!paying) S.paidBack = d.paidBack || []; S.checks = d.checks || []; S.voteBy = d.voteBy || ''; S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
   const mine = (d.golfers.find(g => g[0] === d.me.name)?.[2] || '').match(/&key=(\w+)$/); if (mine && mine[1] !== S.src.pass) { S.src.pass = mine[1]; keep.set('key:' + S.src.id, mine[1]); }
+}
+
+// ---- My trips ---- each Google Sheet trip opened on this device: what its card shows. The sheets hold everything else
+const leftOf = (votes, me) => { const mine = new Set(votes.filter(v => same(v[0], me) && v[2]).map(v => v[1])); return new Set(votes.filter(v => (v[2] === 'Yes' || v[2] === 'Maybe') && !mine.has(v[1])).map(v => v[1])).size; };
+const cardOf = d => ({ me: d.me.name, owner: !!d.me.owner, voted: d.votes.some(v => v[2] && same(v[0], d.me.name)), left: leftOf(d.votes, d.me.name), played: [...new Set((d.plan || []).map(r => r[2]))], gone: false });
+const listOf = (l, name) => ({ name, first: l.first || '', last: l.last || l.first || '', courses: l.courses.length });
+function noteTrip(id, more) { const l = keep.get('trips', []), i = l.findIndex(t => t.id === id), was = i < 0 ? { id } : l[i], now = { ...was, ...more }; if (JSON.stringify(now) === JSON.stringify(was)) return; if (i < 0) l.push(now); else l[i] = now; keep.set('trips', l); }
+function myTrips() { // a trip opened before this list existed is known by its saved key
+  const l = keep.get('trips', []), ids = []; try { for (let i = 0; i < localStorage.length; i++) { const id = (localStorage.key(i).match(/^golftrip\.key:(.+)$/) || [])[1]; if (id && keep.get('key:' + id, '')) ids.push(id); } } catch { /* private mode */ }
+  return [...l, ...ids.filter(id => !l.some(t => t.id === id)).map(id => ({ id }))];
+}
+async function checkTrips() { // the other trips' votes may have changed
+  await Promise.all(myTrips().filter(t => t.id !== S.src.id).map(async t => {
+    const key = keep.get('key:' + t.id, ''); if (!key) return;
+    try { const d = await ask(scriptUrl(t.id) + '?' + (t.name ? 'votes=1&' : '') + 'key=' + key); if (keep.get('key:' + t.id, '')) noteTrip(t.id, { ...(d.tabs && listOf(readList(cells(d.tabs), d.title), d.title)), ...cardOf(d) }); } catch (e) { if (e.code === 'key') noteTrip(t.id, { gone: true }); }
+  }));
+  if (S.view === 'trips') typing() ? S.stale = true : draw();
+}
+async function openTrip(id, given, to = 'start') {
+  if (S.src.kind === 'sheet' && S.src.id === id && !given) return go(to);
+  toast('Opening…', 15000); sendPlan(); await waiting;
+  try { await openSheet(id, given); } catch (e) { if (e.code === 'key' && !given) { noteTrip(id, { gone: true }); draw(); } return toast(e.told ? e.message : 'That trip’s Google Sheet didn’t answer. Check your connection and try again.', 6000); }
+  S.map = false; S.live = false; S.open = false; go(to); toast(`You’re voting as ${S.me}.`);
 }
 
 // ---- Votes and notes ---- a vote is [golfer, course, vote, note]
@@ -266,7 +289,7 @@ const views = {
     const states = [...new Set(S.list.courses.map(c => c.state))].sort(), list = cityList(), all = S.cities.length === list.length, n = inState().filter(c => S.cities.includes(c.city)).length, k = S.src.kind;
     return `<main class="start"><div><h2 class="title">Where do you want to play?</h2>
 <section><h2>Course list</h2><div class="file"><div><b>${esc(S.src.name)}</b><span class="soft">${S.list.courses.length} courses, ${k === 'sheet' ? 'from a Google Sheet' : k === 'file' ? 'from your Excel file' : 'made up, so you can try the app'}</span></div></div>
-<div class="source"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label>${k === 'sheet' && S.owner ? '<button type="button" class="btn" data-act="go" data-to="add">Add a course</button>' : ''}<button type="button" class="btn" data-act="go" data-to="setup">${k === 'sheet' ? 'Change the Google Sheet' : 'Use a Google Sheet'}</button>${k === 'sample' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
+<div class="source">${k === 'sheet' ? '<button type="button" class="btn" data-act="go" data-to="trips">My trips</button>' : ''}${k === 'sheet' ? '' : `<label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label>`}${k === 'sheet' && S.owner ? '<button type="button" class="btn" data-act="go" data-to="add">Add a course</button>' : ''}${k === 'sheet' ? '' : '<button type="button" class="btn" data-act="go" data-to="setup">Use a Google Sheet</button>'}${k !== 'file' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
 ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>` : ''}
 <p class="note">${k === 'sheet' ? 'Votes, notes and the day plan are saved in the sheet, so your whole group sees them. <a href="how-to.html#sheet">Changing the sheet safely</a>' : (k === 'sample' ? 'Choose your own Excel file or Google Sheet to see real courses. ' : '') + 'Votes stay on this device. To vote as a group, use a Google Sheet.'}</p></section>
 <section><h2>Plan a new trip</h2><ol class="steps"><li>Get the starter file, and fill in the city, state and dates.</li><li>Attach it to a chat with Claude, and ask it to build the workbook.</li><li>Choose the Excel file it makes here.</li></ol><div class="acts"><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a><a class="btn" href="how-to.html">Read the directions</a></div></section>
@@ -293,10 +316,10 @@ ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>
     const i = l.findIndex(c => c.name === S.at), c = l[i], b = booking(c), days = S.list.days, link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
     const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '', done = l.filter(x => voteOf(x.name)).length;
     return `<main class="review"><aside class="stack" aria-label="Courses"><h2>${done} of ${l.length} decided</h2>${sortPick(S.f.sort, sorts())}${l.map(x => { const v = voteOf(x.name); return `<button type="button" data-act="open" data-c="${esc(x.name)}" class="v-${v}"${x === c ? ' aria-current="true"' : ''}><span>${esc(x.name)}</span><span>${v}</span></button>`; }).join('')}</aside>
-<section class="course"><div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p></div><div><p class="${b.cls}">${b.text}</p>${daysOut(c)}</div></div>
+<section class="course"><div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p>${c.site || c.book ? `<p class="sites">${[c.site && link(c.site, 'Website'), c.book && link(c.book, 'See tee times')].filter(Boolean).join('')}</p>` : ''}</div><div><p class="${b.cls}">${b.text}</p>${daysOut(c)}</div></div>
 <div class="grid"><table><thead><tr><th scope="col">${c.live ? 'Price' : 'Estimate'}</th>${days.map(d => `<th scope="col">${esc(d.label)}</th>`).join('')}</tr></thead><tbody>${TIMES.map((t, k) => `<tr><th scope="row">${t}</th>${c.prices.map(p => `<td class="${fits(p[k]) ? '' : 'over'}">${money(p[k], c.live)}</td>`).join('')}</tr>`).join('')}</tbody></table>${checkedOn(c) || (S.owner && newer()) ? `<div class="row checkrow">${checkedText(c)}${S.owner && newer() && checkedOn(c) !== today() ? `<button type="button" class="link" data-act="checked" data-c="${esc(c.name)}">I checked it today</button>` : ''}</div>` : ''}</div>
 ${c.why ? `<p>${esc(c.why)}</p>` : ''}
-<dl class="facts">${fact('Booking', esc(c.status) + (c.book ? `${c.status ? '<br>' : ''}${link(c.book, 'See tee times')}` : ''))}${fact('Phone', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : '')}${fact('Prepaid', esc(c.prepaid))}${fact('Cancellation', esc(c.cancel))}${fact('Course', [c.holes && c.holes + ' holes', c.par && 'par ' + c.par].filter(Boolean).join(', '))}${fact('Back tees', c.back ? c.back.toLocaleString('en-US') + ' yards' + (c.slope ? ', slope ' + c.slope : '') : '')}${fact('Middle tees', esc(c.mid))}${fact('Cart', esc(c.cart))}${fact('Address', c.address ? link(mapLink(placeOf(c)), esc(c.address)) : S.src.kind === 'sample' ? '' : link(mapLink(placeOf(c)), 'Find it in Google Maps'))}${fact('Drive', driveText(c) + (route(c) ? `${driveText(c) ? '<br>' : ''}${link(route(c), 'Directions')}` : ''))}${fact('Courses nearby', near(c).map(([x, n]) => `${esc(x.name)} <span class="soft">(${far(n)})</span>`).join('<br>'))}${fact('Links', [c.site && link(c.site, 'Website'), c.card && link(c.card, 'Scorecard')].filter(Boolean).join(', '))}${fact('Votes', tally(c))}</dl>
+<dl class="facts">${fact('Booking', esc(c.status) + (c.book ? `${c.status ? '<br>' : ''}${link(c.book, 'See tee times')}` : ''))}${fact('Phone', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : '')}${fact('Prepaid', esc(c.prepaid))}${fact('Cancellation', esc(c.cancel))}${fact('Course', [c.holes && c.holes + ' holes', c.par && 'par ' + c.par].filter(Boolean).join(', '))}${fact('Back tees', c.back ? c.back.toLocaleString('en-US') + ' yards' + (c.slope ? ', slope ' + c.slope : '') : '')}${fact('Middle tees', esc(c.mid))}${fact('Cart', esc(c.cart))}${fact('Address', c.address ? link(mapLink(placeOf(c)), esc(c.address)) : S.src.kind === 'sample' ? '' : link(mapLink(placeOf(c)), 'Find it in Google Maps'))}${fact('Drive', driveText(c) + (route(c) ? `${driveText(c) ? '<br>' : ''}${link(route(c), 'Directions')}` : ''))}${fact('Courses nearby', near(c).map(([x, n]) => `${esc(x.name)} <span class="soft">(${far(n)})</span>`).join('<br>'))}${fact('Scorecard', c.card ? link(c.card, 'See the scorecard') : '')}${fact('Votes', tally(c))}</dl>
 <form class="mynote" id="noteform" data-c="${esc(c.name)}"><label for="note"><b>Your note</b> <span class="soft">${S.src.kind === 'sheet' ? 'Your group sees it.' : 'Only on this device.'}</span></label><input type="text" id="note" data-keep="${esc(c.name)}" maxlength="200" autocomplete="off" placeholder="Too far, or played it and loved it" value="${esc(S.notes[c.name] ?? noteOf(c.name))}"><button class="btn">Save note</button></form>
 <div class="decide"><button type="button" class="btn" data-act="step" data-n="-1">Back</button>${buttons(c)}<button type="button" class="btn" data-act="step" data-n="1">Skip</button></div></section></main>`;
   },
@@ -353,6 +376,24 @@ ${tees.length ? `<div class="acts">${tees.length > 1 ? `<button type="button" cl
 <section class="panel"><h2>More details</h2><div class="pair">${box('address', 'Address', 'maxlength="150" placeholder="Street, city, state and ZIP"')}${box('website', 'Website', 'placeholder="example.com"')}${box('rating', 'Golfer rating, out of 5', 'max="5"', 'number')}${box('holes', 'Holes', 'max="99" step="1"', 'number')}${box('par', 'Par', 'max="200" step="1"', 'number')}${box('cancellation', 'Cancellation policy')}</div></section>
 <p class="err" id="adderr" role="alert"></p><div class="acts"><button class="btn go">Add course</button>${back}</div></form></main>`;
   },
+  trips() {
+    const now = today(), k = S.src.kind, file = keep.get('file', null), l = myTrips().map(t => ({ ...t, on: k === 'sheet' && t.id === S.src.id })); if (file) l.push({ file: true, name: file.name.replace(/\.xlsx$/i, ''), ...(({ first, last, courses }) => ({ first, last, courses }))(listOf(file.list, '')), on: k === 'file' });
+    const past = t => !!t.last && t.last < now, by = d => (a, b) => (a.first || '9999').localeCompare(b.first || '9999') * d, dates = t => { if (!t.first) return 'Dates not set'; const a = day(t.first), b = day(t.last || t.first), y = ', ' + b.getFullYear(); return +a === +b ? nice(a) + y : a.getMonth() === b.getMonth() ? `${nice(a)}–${b.getDate()}${y}` : `${nice(a)} – ${nice(b)}${y}`; };
+    const card = t => `<li class="panel trip${t.on ? ' on' : ''}"><button type="button" class="open" data-act="trip" data-id="${esc(t.id || '')}" data-to="${past(t) ? 'plan' : 'start'}"><b>${esc(t.name || 'Golf trip')}</b>${t.on ? '<span class="tag">Open now</span>' : ''}<span class="soft">${t.name ? `${dates(t)} · ${t.courses} ${t.courses === 1 ? 'course' : 'courses'}` : 'Open it to see the details'}</span>${t.gone ? '<span class="later">Your link stopped working. Ask the trip owner for a new one.</span>' : t.file ? '<span class="soft">Excel file, only on this device</span>' : !t.me ? '' : past(t) ? `<span class="soft">${t.played.length ? 'On the plan: ' + esc(t.played.join(', ')) : 'Nothing on the day plan'}</span>` : `<span>${t.owner ? 'You’re the trip owner. ' : ''}<span class="${t.voted && !t.left ? 'sale' : 'later'}">${!t.voted ? 'You haven’t voted yet' : t.left ? `${t.left} ${t.left === 1 ? 'pick' : 'picks'} left to vote on` : 'You’ve voted on every pick'}</span></span>`}</button>${t.file ? '' : `<button type="button" class="link" data-act="droptrip" data-id="${esc(t.id)}" aria-label="Take ${esc(t.name || 'this trip')} off this list">Take off this list</button>`}</li>`;
+    const next = l.filter(t => !past(t)).sort(by(1)), old = l.filter(past).sort(by(-1));
+    return `<main class="setup trips"><div class="row"><h2 class="title">My trips</h2><button type="button" class="btn go" data-act="go" data-to="newtrip">Start a new trip</button></div>
+${next.length ? `<section><h3>Coming up</h3><ul>${next.map(card).join('')}</ul></section>` : ''}${old.length ? `<section><h3>Past trips</h3><ul>${old.map(card).join('')}</ul></section>` : ''}${l.length ? '' : '<p class="empty">No trips yet. Start one, or paste the link a trip owner sent you.</p>'}
+<section class="panel"><h2><label for="triplink">Have a link to another trip?</label></h2><form class="link" id="tripform"><input type="text" id="triplink" data-keep="trip" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your own link"><button class="btn">Open</button></form><p class="err" id="triperr" role="alert"></p></section>
+<p class="note" style="margin:0">This list is only on this device. Open each trip’s link once on your other devices to see it there too. <button type="button" class="link" data-act="sample">See the sample courses</button></p></main>`;
+  },
+  newtrip() {
+    return `<main class="setup"><div><h2 class="title">Start a new trip</h2><p class="soft">Your other trips stay in My trips. Each trip has its own courses, golfers and votes.</p></div>
+<section class="panel"><h2>1. Fill in the starter file</h2><p>Add the city, state and dates on its first tab.</p><div class="acts"><a class="btn go" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a></div></section>
+<section class="panel"><h2>2. Have Claude find the courses</h2><p>At <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a>, attach the file to a chat and send: <b>Build the golf trip workbook from this file.</b></p></section>
+<section class="panel"><h2>3. Going with a group?</h2><p>This takes about five minutes on a computer. Everyone then votes from their own link. Use a new sheet for each trip.</p><div class="acts"><button type="button" class="btn" data-act="go" data-to="setup">Connect a Google Sheet</button></div></section>
+<section class="panel"><h2>On your own? Open the Excel file</h2><p>Votes stay on this device. The app keeps one Excel file at a time, so a new one takes the place of the last.</p><div class="acts"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label></div></section>
+<div class="acts"><button type="button" class="btn" data-act="go" data-to="trips">Back to My trips</button><a class="btn" href="how-to.html#list">Read the directions</a></div></main>`;
+  },
   setup() {
     return `<main class="setup"><div><h2 class="title">Use a Google Sheet</h2><p class="soft">You set this up once, in about five minutes. Your golfers only open a link. Connected it already? Open your own link instead: it’s in the sheet’s Golfers tab.</p></div>
 <section class="panel"><h2>1. Add the script to your sheet</h2><ol>
@@ -399,6 +440,7 @@ const wide = matchMedia('(min-width: 1121px)'), small = matchMedia('(max-width: 
 function draw() {
   const a = document.activeElement, key = a && a !== document.body ? (a.id ? '#' + CSS.escape(a.id) : a.dataset?.act ? '[data-act="' + a.dataset.act + '"]' + ['c', 'v', 'to', 'k', 'i', 'n'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : a.dataset?.plan ? `[data-plan="${a.dataset.plan}"][data-f="${a.dataset.f}"]${a.type === 'checkbox' ? `[value="${CSS.escape(a.value)}"]` : ''}` : a.dataset?.add ? `[data-add="${CSS.escape(a.dataset.add)}"]` : a.dataset?.tick ? `[data-tick="${a.dataset.tick}"][value="${CSS.escape(a.value)}"]` : '') : '';
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
+  if (S.src.kind === 'sheet' && S.list) noteTrip(S.src.id, { ...listOf(S.list, S.src.name), ...cardOf({ me: { name: S.me, owner: S.owner }, votes: S.votes, plan: S.plan }) });
   $('#help').href = 'how-to.html#' + helpFor();
   $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue(); showHome();
   $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t}</button>`).join('');
@@ -414,11 +456,12 @@ function more(on) { $('#tools').classList.toggle('open', on); $('#more').setAttr
 document.addEventListener('click', e => e.target.closest('#more') || more(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tools.open')) { more(false); $('#more').focus(); } });
 // The Help topic that fits this screen
-const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', add: newer() ? 'add' : 'update' }[S.view] || 'group'; };
+const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', add: newer() ? 'add' : 'update', trips: 'trips', newtrip: 'list' }[S.view] || 'group'; };
 const showDue = () => { const x = $('#due'); if (x) x.innerHTML = voteLine(); };
 let script = ''; // fetched ahead, because Safari only lets a click copy what is already here
 function go(v, push = true) {
   if (['setup', 'add'].includes(v) && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
+  if (v === 'trips') checkTrips();
   S.view = views[v] ? v : 'start'; if (v !== 'setup') S.err = ''; draw(); scrollTo(0, 0);
   if (push) endAdding(), history.pushState({ v: S.view }, '', address());
 }
@@ -443,9 +486,9 @@ function setSort(v) { if (S.view === 'picks') S.picksort = v; else { S.f.sort = 
 
 // ---- Everything the app does ---- [where it is, [name, what it does, 'o' for the trip owner only and 'g' for a Google Sheet, a screen of its own]]
 const FEATURES = [
-  ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Add to Home Screen', 'On a phone or tablet, open your trip from an icon'], ['Plan a new trip', 'Get the starter file, and have Claude find the courses'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
+  ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Add to Home Screen', 'On a phone or tablet, open your trip from an icon'], ['My trips', 'Switch trips, and look back at past ones', '', 'trips'], ['Plan a new trip', 'Get the starter file, and have Claude find the courses', '', 'newtrip'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
   ['list', 'Narrow down', [['Filters', 'City, price, day, time, course type, rating and more'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
-  ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Course details', 'Prices, policies, tees, phone, website and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
+  ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Course details', 'Tap a course’s name anywhere to see its website, prices, policies and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
   ['picks', 'Picks', [['Everyone’s votes', 'Votes and notes, with the favorites first'], ['Who still has to vote', 'And how many picks they have left', 'g'], ['Vote-by date', 'A deadline every golfer sees', 'og'], ['Invite golfers', 'Add a golfer and send their private link', 'og', 'group'], ['Booking reminders', 'In your calendar for the day a course opens'], ['Print or save to Excel', 'Keep a copy of your picks']]],
   ['plan', 'Day plan', [['Plan each day', 'Courses, tee times, costs and what’s booked', 'o'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
 ];
@@ -475,9 +518,13 @@ function showHome() {
   if (!ask) p.innerHTML = ''; else if (!p.innerHTML) p.innerHTML = '<form id="pasteform"><label for="mylink">Voting with a group? Paste your own link here.</label><div><input id="mylink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…"><button class="btn">Open</button></div><p class="err" id="linkerr" role="alert"></p></form>';
 }
 document.addEventListener('click', e => e.target.closest('.a2hs-btn') && startAdding(), true);
+document.addEventListener('submit', e => {
+  if (e.target.id !== 'tripform') return; e.preventDefault(); const [id, key] = fromHash($('#triplink').value);
+  if (!id || !key) { $('#triperr').textContent = 'That isn’t a golfer’s link. Copy the whole link the trip owner sent you.'; return; } $('#triplink').value = ''; openTrip(id, key);
+});
 $('#paste').addEventListener('submit', e => {
   e.preventDefault(); const t = $('#mylink').value, [id, key] = fromHash(t); if (!id || !key) { $('#linkerr').textContent = 'That isn’t a golfer’s link. Copy the whole link the trip owner sent you.'; return; }
-  try { sessionStorage.setItem('golftrip.pasted', '1'); } catch { /* private mode */ }
+  try { sessionStorage.setItem('golftrip.pasted', '1'); keep.set('icontrip', id); } catch { /* private mode */ }
   history.replaceState(history.state, '', `${location.pathname}#sheet=${id}&key=${key}`); location.reload();
 });
 
@@ -512,7 +559,12 @@ const acts = {
   open: d => { S.at = d.c; draw(); scrollTo(0, 0); },
   see: d => { const c = S.list.courses.find(x => x.name === d.c); if (!matches().includes(c)) { S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: [...new Set([...FILTERS.types, c.type])] }; S.cities = cityList().map(x => x[0]); save(); toast('Filters cleared to show this course.'); } S.at = d.c; go('review'); },
   step: d => { const l = matches(), i = l.findIndex(c => c.name === S.at); S.at = l[(i + +d.n + l.length) % l.length].name; draw(); scrollTo(0, 0); },
-  sample: () => { openSample(); history.replaceState({ v: 'start' }, '', address()); draw(); },
+  trip: d => d.id ? openTrip(d.id, '', d.to) : S.src.kind === 'file' ? go(d.to) : (async () => { const f = keep.get('file', null); if (!f) return; sendPlan(); await waiting; openFileList(f.list, f.name); go(d.to); })(),
+  droptrip: d => {
+    const t = myTrips().find(x => x.id === d.id) || {}; if (!confirm(`Take ${t.name || 'this trip'} off this list? Nothing changes in its Google Sheet, and your votes stay. To get it back, open your own link again.${t.owner ? ' Yours is in the sheet’s Golfers tab.' : ''}`)) return;
+    (async () => { const on = S.src.kind === 'sheet' && S.src.id === d.id; if (on) { sendPlan(); await waiting; openSample(); } keep.set('trips', keep.get('trips', []).filter(x => x.id !== d.id)); keep.del('key:' + d.id); keep.del('trip:sheet:' + d.id); if (on) history.replaceState({ v: 'trips' }, '', address()); draw(); toast('It’s off your list.'); })();
+  },
+  sample: () => { openSample(); S.view = 'start'; history.replaceState({ v: 'start' }, '', address()); draw(); scrollTo(0, 0); },
   copyscript: () => script ? copy(script, 'Script copied. Paste it into Apps Script.') : toast('The script is still loading. Please try again.'),
   updated: async () => { const src = S.src; toast('Checking…'); try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass); if (S.src !== src) return; take(d); draw(); toast(newer() ? 'Your sheet is up to date.' : 'Your sheet still has the older script. Check that you chose New version, then Deploy.', 7000); } catch (e) { toast(e.told ? e.message : 'The sheet didn’t answer. Please try again.', 7000); } },
   invite: () => {
@@ -545,7 +597,7 @@ document.addEventListener('change', async e => {
   else if (t.id === 'state') { S.state = t.value; S.cities = cityList().map(c => c[0]); }
   else if (t.id === 'file' && t.files[0]) {
     const f = t.files[0];
-    try { const list = readList(await readExcel(await f.arrayBuffer()), f.name); openFileList(list, f.name); keep.set('file', { list, name: f.name }); history.replaceState({ v: 'start' }, '', address()); toast(`${list.courses.length} courses loaded.`); }
+    try { const list = readList(await readExcel(await f.arrayBuffer()), f.name); openFileList(list, f.name); keep.set('file', { list, name: f.name }); S.view = 'start'; history.replaceState({ v: 'start' }, '', address()); toast(`${list.courses.length} courses loaded.`); }
     catch (x) { S.err = /course|Excel/.test(x.message) ? x.message : 'That file couldn’t be read. Save it from Excel as .xlsx and try again.'; draw(); return; }
   } else return;
   save(); draw();
@@ -616,8 +668,8 @@ document.addEventListener('visibilitychange', lookForNew); setInterval(lookForNe
 const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || [])[1], (t.match(/[&#]key=(k[0-9a-f]{32})\b/) || [])[1]];
 (async () => {
   const last = keep.get('src', {}); let [invited, key] = fromHash(), pasted = ''; try { pasted = sessionStorage.getItem('golftrip.pasted'); sessionStorage.removeItem('golftrip.pasted'); } catch { /* private mode */ }
-  // An icon opens its first link every time. Once that has worked, or a newer link was pasted, what the icon remembers wins
-  if (ICON && key && !pasted) { if (keep.get('icon', '') === key && last.kind === 'sheet') invited = key = undefined; else keep.set('icon', key); }
+  // An icon opens its first link every time, so it always opens the trip it was made for. A newer key it has been given since wins
+  if (ICON && key && !pasted) { if (keep.get('icon', '') !== key) keep.set('icon', key); else { const id = keep.get('icontrip', '') || invited; if (keep.get('key:' + id, '')) { invited = id; key = undefined; } } }
   const file = keep.get('file', null), id = invited || (last.kind === 'sheet' && last.id);
   let bad = '';
   try {
@@ -625,7 +677,7 @@ const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || []
     if (!S.list && last.kind === 'file' && file) openFileList(file.list, file.name);
     if (!S.list) { const was = keep.get('src', {}); openSample(); if (bad) keep.set('src', was); }
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
-  const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan'].includes(back)) S.view = back; // back from Help, or reloaded
+  const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan', 'trips', 'newtrip'].includes(back)) S.view = back; // back from Help, or reloaded
   S.err = bad; draw(); lookForNew(); history.replaceState({ v: S.view }, '', bad && invited ? location.href : address());
   if (key && !bad) toast(`Welcome, ${S.me}. Votes from this link go under your name.`, 6000);
 })();

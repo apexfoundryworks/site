@@ -23,7 +23,7 @@
 <body>
 <header class="bar"><h1>Golf trip planner</h1><a class="btn" href="./">Open the app</a></header>
 <main class="setup guide">
-<div><h2 class="title">Help</h2><p>Choose a topic to open it. The <b>Features</b> menu in the app lists everything it can do. On a phone or tablet, tap your name at the top right for Features and Help.</p></div>
+<div><h2 class="title">Help</h2><p>Choose a topic to open it. The <b>Features</b> menu in the app lists everything it can do. On a phone or tablet, tap your name at the top right for My trips, Features and Help.</p></div>
 <div id="find" hidden><label for="q">Search Help</label><input type="search" id="q" autocomplete="off" placeholder="Try sync, private or calendar"><p class="note" id="hits" role="status"></p>
 <div class="seg" role="group" aria-label="Who the directions are for"><button type="button" data-for="golfers">For golfers</button><button type="button" data-for="owner">For the trip owner</button></div></div>
 
@@ -48,7 +48,7 @@
 <ol><li>Download the starter file. On its first tab, fill in the yellow cells: city, state, first day and last day, and where you’re staying if you want drive times.</li>
 <li>Save it as an Excel file (.xlsx). Leave the other tabs alone, because they tell Claude what to do.</li>
 <li>At <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a>, start a chat, attach the file, and send: <b>Build the golf trip workbook from this file.</b></li>
-<li>Download the Excel file it makes. In the app, click <b>Choose an Excel file</b> and pick it.</li></ol>
+<li>Download the Excel file it makes. In the app, open <b>My trips</b>, choose <b>Start a new trip</b>, then <b>Choose an Excel file</b>.</li></ol>
 <a class="btn go" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a>
 <img src="starter.png" alt="The first tab of the starter file: questions on the left, yellow cells for your answers, and examples on the right" loading="lazy">
 <p class="note">Claude can make mistakes, and prices change, so check with the course before you book. To make the list without Claude, type your courses into the blank tabs from row 5 down. Only the course name is required.</p>
@@ -57,7 +57,7 @@
 <details class="panel topic" id="group" data-words="google sheet connect invite golfers links share set up setup new link remove drive times staying"><summary><h3>Vote as a group</h3></summary>
 <p>Do this before anyone votes, because votes already made in the app don’t move over.</p>
 <ol><li>Upload your Excel file to Google Drive and open it with Google Sheets. Choose <b>File</b>, then <b>Save as Google Sheets</b>.</li>
-<li>In the app, click <b>Use a Google Sheet</b> and follow the steps. They take about five minutes.</li>
+<li>In the app, open <b>My trips</b>, choose <b>Start a new trip</b>, then <b>Connect a Google Sheet</b>, and follow the steps. They take about five minutes.</li>
 <li>Add each golfer, and send each one their own link. To add more later, go to <b>Picks</b> and click <b>Invite golfers</b>.</li>
 <li>On <b>Location</b>, enter where you’re staying and click <b>Get drive times</b>. <b>See it in Google Maps</b> shows whether it’s the right place.</li></ol>
 <p class="note">If a link gets out, click <b>New link</b> beside that golfer. The old one stops working.</p>
@@ -114,8 +114,20 @@
 <details class="panel topic" id="narrow" data-words="filter sort map price city rating compare"><summary><h3>Narrow down the courses</h3></summary>
 <ul><li>On <b>Location</b>, choose the cities.</li>
 <li>On <b>Narrow down</b>, filter by price, day, course type or rating. Click a heading to sort, or <b>Show map</b> to see what’s close together.</li>
+<li>Tap a course’s name on <b>Narrow down</b> or <b>Picks</b> to see its details. Its website and tee times are right under the name.</li>
 <li>A ~ before a price means an estimate, because that course isn’t selling your dates yet.</li>
 <li>On your own, <b>Picks</b> shows your choices and the cost. Print them or save them to Excel.</li></ul>
+</details>
+
+<details class="panel topic" id="trips" data-words="my trips several multiple more than one switch past old history remove list"><summary><h3>Keep track of several trips</h3></summary>
+<p><b>My trips</b> lists every trip you’ve opened on this device. Tap one to switch to it. It’s on Location, and beside <b>Features</b> and <b>Help</b>.</p>
+<ul><li>Each trip has its own Google Sheet, so its courses, golfers, votes and costs stay separate.</li>
+<li>To add a trip, open your own link for it, or paste the link into <b>My trips</b>.</li>
+<li>Past trips stay on the list. Open one to see where you played and who paid.</li>
+<li><b>Take off this list</b> only changes this device. Your votes stay in the sheet, and opening your link brings the trip back.</li>
+<li>The list doesn’t sync. Open each trip’s link once on your other devices.</li>
+<li>A Home Screen icon on an iPhone or iPad always opens the trip it was made for. You can switch to another from there.</li>
+<li>The app keeps one Excel file at a time. Opening another takes its place.</li></ul>
 </details>
 
 <details class="panel topic" id="devices" data-words="sync syncing devices ipad iphone android mac add to home screen icon install"><summary><h3>Use it on your phone, tablet and computer</h3></summary>
