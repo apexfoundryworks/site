@@ -1,5 +1,6 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
+const VERSION = '1.6'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -398,7 +399,7 @@ const wide = matchMedia('(min-width: 1121px)'), small = matchMedia('(max-width: 
 function draw() {
   const a = document.activeElement, key = a && a !== document.body ? (a.id ? '#' + CSS.escape(a.id) : a.dataset?.act ? '[data-act="' + a.dataset.act + '"]' + ['c', 'v', 'to', 'k', 'i', 'n'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : a.dataset?.plan ? `[data-plan="${a.dataset.plan}"][data-f="${a.dataset.f}"]${a.type === 'checkbox' ? `[value="${CSS.escape(a.value)}"]` : ''}` : a.dataset?.add ? `[data-add="${CSS.escape(a.dataset.add)}"]` : a.dataset?.tick ? `[data-tick="${a.dataset.tick}"][value="${CSS.escape(a.value)}"]` : '') : '';
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
-  $('#view').innerHTML = views[S.view](); showDue();
+  $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue();
   $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
   if (stack) $('.stack') && ($('.stack').scrollTop = stack);
@@ -441,12 +442,13 @@ const FEATURES = [
 ];
 function features() {
   const d = $('#menu'), group = S.src.kind === 'sheet', can = !group || S.owner;
-  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
+  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
   d.showModal(); d.scrollTop = 0;
 }
 
 // ---- What the buttons do ----
 const acts = {
+  renewapp: async () => { sendPlan(); await waiting; await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); location.reload(); },
   features: () => features(), close: () => $('#menu').close(), feature: d => { $('#menu').close(); go(d.to); },
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
   map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
@@ -562,6 +564,18 @@ for (const m of [wide, small]) m.addEventListener('change', () => S.list && draw
 document.addEventListener('focusout', () => setTimeout(() => { if (S.stale && !typing()) draw(); }, 400));
 setInterval(refresh, 30000); document.addEventListener('visibilitychange', () => { if (document.hidden) sendPlan(); refresh(); });
 
+// ---- A newer version: a browser can keep an old copy, so the app looks at the site's own and offers to reload ----
+const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html'];
+let looked = 0;
+async function lookForNew() {
+  if (document.hidden || Date.now() - looked < 6e5) return; looked = Date.now();
+  try {
+    const r = await fetch('app.js', { cache: 'no-cache' }), v = r.ok && ((await r.text()).match(/^const VERSION = '([\d.]+)'/m) || [])[1]; if (!v) return;
+    const n = x => x.split('.').reduce((t, p) => t * 1000 + +p, 0), x = $('#new'); if (x) x.innerHTML = n(v) > n(VERSION) ? `<p><b>Version ${v} is ready.</b> <button type="button" class="link" data-act="renewapp">Reload</button></p>` : '';
+  } catch { /* offline: look again later */ }
+}
+document.addEventListener('visibilitychange', lookForNew); setInterval(lookForNew, 6e5);
+
 // ---- Start: an invite link, then whatever was used last, then the sample courses ----
 const fromHash = () => [(location.hash.match(/sheet=([\w-]{20,200})/) || [])[1], (location.hash.match(/[&#]key=(k[0-9a-f]{32})\b/) || [])[1]];
 (async () => {
@@ -572,6 +586,6 @@ const fromHash = () => [(location.hash.match(/sheet=([\w-]{20,200})/) || [])[1],
     if (!S.list && last.kind === 'file' && file) openFileList(file.list, file.name);
     if (!S.list) { const was = keep.get('src', {}); openSample(); if (bad) keep.set('src', was); }
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
-  S.err = bad; draw(); history.replaceState({ v: 'start' }, '', bad && invited ? location.href : address());
+  S.err = bad; draw(); lookForNew(); history.replaceState({ v: 'start' }, '', bad && invited ? location.href : address());
   if (key && !bad) toast(`Welcome, ${S.me}. Votes from this link go under your name.`, 6000);
 })();
