@@ -19,7 +19,7 @@ export function sample(now = new Date()) {
   const say = (d, o) => d.toLocaleDateString('en-US', o), md = { month: 'short', day: 'numeric' }, last = days[2], live = c => c[5] >= away, basis = c => live(c) ? 'Live, your dates' : 'Sample estimate';
   const dates = `${say(first, md)}–${last.getMonth() === first.getMonth() ? last.getDate() : say(last, md)}, ${last.getFullYear()}`, times = ['morning', 'noon–2', 'after 2'];
   return { title: 'Sample courses', tabs: {
-    'Courses': [['Sample courses'], [`Prices are for ${dates}.`], ['Staying at: Juniper Falls Lodge (39.5, -98.2)'], ['Rank', 'Course', 'City', 'State', 'Golfer rating', 'Reviews', 'From: morning', 'From: noon–2', 'From: after 2 pm', 'Price basis', 'Booking status', 'Phone', 'Days out to book', 'Why it ranks here'],
+    'Courses': [['Sample courses'], [`Prices are for ${dates}. Checked ${say(new Date(now.getFullYear(), now.getMonth(), now.getDate() - 5), { ...md, year: 'numeric' })}.`], ['Staying at: Juniper Falls Lodge (39.5, -98.2)'], ['Rank', 'Course', 'City', 'State', 'Golfer rating', 'Reviews', 'From: morning', 'From: noon–2', 'From: after 2 pm', 'Price basis', 'Booking status', 'Phone', 'Days out to book', 'Why it ranks here'],
       ...COURSES.map((c, i) => [i + 1, c[0], c[1], 'Sample State', c[2], c[3], ...c[6], basis(c), live(c) ? 'Open now' : 'Not open yet', `555-555-01${String(i + 10)}`, c[5], c[13]])],
     'Prices by day': [['Course', ...days.flatMap(d => times.map(t => `${say(d, { weekday: 'short' })} ${d.getDate()} ${t}`)), 'Price basis'],
       ...COURSES.map((c, i) => [c[0], ...[0, 15, 5].flatMap((more, d) => c[6].map((p, t) => !live(c) || p === null || (i === 3 && d === 1 && !t) ? null : p + more)), basis(c)])],

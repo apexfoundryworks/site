@@ -6,8 +6,8 @@ const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } } };
 const FILTERS = { day: 0, time: 0, max: 200, rate: 0, types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
-const GROUP = { golfers: [], owner: false, drives: null }, LEFT = 'Left for me to vote on';
-const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, notes: {}, ...GROUP };
+const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '' }, LEFT = 'Left for me to vote on';
+const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, live: false, notes: {}, ...GROUP };
 
 // ---- Where the list comes from ----
 const scriptUrl = id => `https://script.google.com/macros/s/${id}/exec`;
@@ -24,26 +24,27 @@ function use(list, src) {
   Object.assign(S, { list, src, at: '', err: '', notes: {}, ...GROUP, me: keep.get('me', ''), plan: src.kind === 'sheet' ? [] : keep.get('plan:' + src.key, []) });
   const states = [...new Set(list.courses.map(c => c.state))].sort();
   S.state = states.includes(old.state) ? old.state : states[0];
-  S.cities = (old.cities || []).filter(c => list.courses.some(x => x.city === c)); if (!S.cities.length) S.cities = cityList().map(c => c[0]);
+  S.cities = (old.cities || []).filter(c => list.courses.some(x => x.city === c)); if (S.cities.length && old.known && states.includes(old.state)) S.cities.push(...cityList().map(c => c[0]).filter(c => !old.known.includes(c) && !S.cities.includes(c))); // a city added since last time
+  if (!S.cities.length) S.cities = cityList().map(c => c[0]);
   S.f = { ...FILTERS, ...old.f }; if (S.f.day > list.days.length) S.f.day = 0;
   S.first = old.first || list.first;
   if (/^day/.test(S.f.sort) && !list.days[+S.f.sort.match(/\d+/)[0]]) S.f.sort = 'rank:1';
   // Votes made while the app still came with a real list (version 1.1 and before) move to the person's own file
   if (src.kind !== 'sheet') S.votes = keep.get('votes:' + src.key, null) || (src.kind === 'file' ? keep.get('votes:starter', []).filter(v => list.courses.some(c => c.name === v[1])) : []);
 }
-const save = () => keep.set('trip:' + S.src.key, { state: S.state, cities: S.cities, f: S.f, first: S.first });
+const save = () => keep.set('trip:' + S.src.key, { state: S.state, cities: S.cities, known: cityList().map(c => c[0]), f: S.f, first: S.first });
 function openSample() { const d = sample(); use(readList(cells(d.tabs), d.title), { kind: 'sample', key: 'sample', name: d.title }); S.first = S.list.first; keep.set('src', { kind: 'sample' }); }
 async function openSheet(id, given) {
   const key = given || keep.get('key:' + id, ''); if (!key) throw Object.assign(new Error('This link is missing the part that says who you are. Ask the trip owner for your own link.'), { told: true });
   const d = await ask(scriptUrl(id) + '?key=' + key); if (!d.tabs) throw new Error('bad answer');
-  use(readList(cells(d.tabs), d.title), { kind: 'sheet', key: 'sheet:' + id, id, pass: key, name: d.title }); take(d); keep.set('key:' + id, key);
+  use(readList(cells(d.tabs), d.title), { kind: 'sheet', key: 'sheet:' + id, id, pass: key, name: d.title }); take(d); save(); keep.set('key:' + id, key);
   keep.set('src', { kind: 'sheet', id });
 }
 function openFileList(list, name) { use(list, { kind: 'file', key: 'file:' + name, name }); keep.set('src', { kind: 'file' }); }
 
 // What the sheet says about the group. The owner also gets everyone's links.
 function take(d) {
-  S.me = d.me.name; S.owner = d.me.owner; S.golfers = d.golfers; S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
+  S.me = d.me.name; S.owner = d.me.owner; S.script = d.script || 0; S.golfers = d.golfers; if (!paying) S.paidBack = d.paidBack || []; S.checks = d.checks || []; S.voteBy = d.voteBy || ''; S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
   const mine = (d.golfers.find(g => g[0] === d.me.name)?.[2] || '').match(/&key=(\w+)$/); if (mine && mine[1] !== S.src.pass) { S.src.pass = mine[1]; keep.set('key:' + S.src.id, mine[1]); }
 }
 
@@ -80,7 +81,7 @@ const typing = () => document.activeElement?.matches?.('#view input:not([type=ch
 function calm() { if (typing()) S.stale = true; else draw(); } // never redraw under someone who is typing
 async function refresh() {
   const src = S.src; if (src?.kind !== 'sheet' || busy || planTimer || document.hidden) return;
-  try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass), now = () => JSON.stringify([S.votes, S.golfers, S.plan]); if (S.src !== src || busy || planTimer) return; const was = now(); take(d); if (now() !== was) calm(); } catch (e) { if (e.code === 'key') toast(e.message, 9000); /* otherwise the next try may work */ }
+  try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass), now = () => JSON.stringify([S.votes, S.golfers, S.plan, S.paidBack, S.checks, S.voteBy, S.script]); if (S.src !== src || busy || planTimer) return; const was = now(); take(d); if (now() !== was) calm(); } catch (e) { if (e.code === 'key') toast(e.message, 9000); /* otherwise the next try may work */ }
 }
 
 // ---- Numbers and dates ----
@@ -96,7 +97,10 @@ function booking(c) {
   return on <= now ? { text: 'Should be open', cls: 'sale', when: 1 } : { text: 'Opens ' + nice(on), cls: 'later', when: +on, on };
 }
 
-// ---- The trip's days, and the plan ---- a planned round is [day, time, course, cost, booked]
+// How many days ahead the course sells tee times
+const daysOut = c => c.out == null ? '' : `<div class="soft drv">${c.out} ${c.out === 1 ? 'day' : 'days'} out</div>`;
+
+// ---- The trip's days, and the plan ---- a planned round is [day, time, course, cost, booked, who paid, who shares it]
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function tripDays() {
   const l = S.list, from = S.first;
@@ -125,6 +129,24 @@ function sendPlan() {
   if (!planTimer) return; clearTimeout(planTimer); planTimer = 0; const was = planWas, now = S.plan; planWas = null;
   send({ plan: now }, () => { if (S.plan === now) S.plan = was; }, 'The day plan didn’t reach the sheet. Check your connection and try again.');
 }
+// ---- Who owes what ---- rounds one golfer paid for, minus what has been paid back
+const NEW = 1.5, newer = () => S.script >= NEW, sharers = r => (r[6] || '').split(', ').filter(Boolean), dollars = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+let paying = 0;
+function debts() {
+  const owe = new Map(), add = (from, to, n) => { const [k, x] = from < to ? [from + '>' + to, n] : [to + '>' + from, -n]; owe.set(k, (owe.get(k) || 0) + x); };
+  for (const r of S.plan) if (r[5] && r[3] !== '' && r[3] != null) for (const n of sharers(r)) if (!same(n, r[5])) add(n, r[5], +r[3]);
+  for (const [from, to, n] of S.paidBack) add(from, to, -n);
+  return [...owe].map(([k, n]) => { const [a, b] = k.split('>'), x = Math.round(n * 100) / 100; return x > 0 ? [a, b, x] : [b, a, -x]; }).filter(x => x[2] >= .01).sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+}
+function savePaidBack(next) {
+  const was = S.paidBack; S.paidBack = next; paying++; draw();
+  send({ paidBack: next }, () => { if (S.paidBack === next) S.paidBack = was; }, 'That didn’t reach the sheet. Check your connection and try again.').finally(() => { paying--; });
+}
+function owesPanel() {
+  if (S.src.kind !== 'sheet' || !newer() || S.golfers.length < 2) return '';
+  const l = debts(), you = n => same(n, S.me) ? 'You' : n, paid = S.plan.filter(r => r[5]), blank = paid.filter(r => r[3] === '' || r[3] == null).length;
+  return `<section class="panel"><h2>Who owes what</h2>${l.length ? `<ul class="people">${l.map(([a, b, n]) => `<li><div><b>${esc(you(a))}</b> ${same(a, S.me) ? 'owe' : 'owes'} <b>${esc(same(b, S.me) ? 'you' : b)}</b> ${dollars(n)}</div>${S.owner ? `<div class="acts"><button type="button" class="btn" data-act="payback" data-c="${esc(a)}" data-to="${esc(b)}" data-n="${n}">Mark as paid</button></div>` : ''}</li>`).join('')}</ul>` : `<p>${paid.length > blank ? 'Everyone is paid up.' : S.owner ? 'When one golfer pays for the group, choose them under Paid by.' : 'Nothing to pay back yet.'}</p>`}${blank ? `<p class="note">${blank} paid ${blank === 1 ? 'round has' : 'rounds have'} no cost typed in, so ${blank === 1 ? 'it isn’t' : 'they aren’t'} counted.</p>` : ''}${S.paidBack.length ? `<h3 class="sub">Paid back</h3><ul class="people">${S.paidBack.map(([a, b, n], i) => `<li><div>${esc(you(a))} paid ${esc(same(b, S.me) ? 'you' : b)} ${dollars(n)}</div>${S.owner ? `<div class="acts"><button type="button" class="link" data-act="unpay" data-i="${i}">Undo</button></div>` : ''}</li>`).join('')}</ul>` : ''}<p class="note">The app only keeps track. It doesn’t move any money.</p></section>`;
+}
 // Puts the top courses by votes on the empty days, in the order that costs least
 function fillPlan() {
   const empty = tripDays().filter(d => !S.plan.some(r => r[0] === d.key)).slice(0, 6), best = ranked().filter(c => names(c.name, 'Yes').length && !S.plan.some(r => r[2] === c.name)).slice(0, empty.length);
@@ -142,7 +164,8 @@ const at = c => { const [, , a, b] = drive(c); return a == null || b == null ? n
 const apart = ([a, b], [c, d]) => { const r = Math.PI / 180, x = Math.sin((c - a) * r / 2) ** 2 + Math.cos(a * r) * Math.cos(c * r) * Math.sin((d - b) * r / 2) ** 2; return 7918 * Math.asin(Math.sqrt(x)); };
 const far = n => n < .2 ? 'same place' : n < 1 ? 'under 1 mile' : `${Math.round(n)} ${Math.round(n) === 1 ? 'mile' : 'miles'}`;
 const near = c => { const p = at(c); return p ? S.list.courses.filter(x => x !== c && at(x)).map(x => [x, apart(p, at(x))]).filter(x => x[1] <= 8).sort((a, b) => a[1] - b[1]).slice(0, 3) : []; };
-const route = c => { const s = stay()?.address, to = c.address ? c.name + ', ' + c.address : ''; return to && s ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(s)}&destination=${encodeURIComponent(to)}` : ''; };
+const placeOf = c => [c.name, ...(c.address ? [c.address] : [c.city, c.state].filter(x => x !== 'Other'))].join(', '), mapLink = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
+const route = c => { const s = stay()?.address, to = placeOf(c); return s && S.src.kind !== 'sample' ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(s)}&destination=${encodeURIComponent(to)}` : ''; };
 function mapOf(l) {
   const spots = l.filter(at), s = stay(), home = s?.lat != null && s.lng != null ? [s.lat, s.lng] : null; if (!spots.length) return `<div class="empty"><h3>No map yet</h3><p class="soft">None of these courses has a location in the list. ${S.src.kind === 'sheet' ? 'The trip owner can add one by getting drive times on Location.' : 'With a Google Sheet, the app can look them up for you.'}</p></div>`;
   const W = small.matches ? 380 : 860, H = small.matches ? 400 : 520, pad = 34, all = [...spots.map(at), ...(home ? [home] : [])], mid = [0, 1].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2), k = Math.cos(mid[0] * Math.PI / 180);
@@ -155,15 +178,49 @@ ${h ? `<g><rect class="home" x="${h[0] - 11}" y="${h[1] - 11}" width="22" height
 <p class="note">${h ? 'Rings show straight-line miles from where you’re staying. ' : ''}Green means you voted yes, and orange means maybe.${spots.length < l.length ? ` ${l.length - spots.length} ${l.length - spots.length === 1 ? 'course has' : 'courses have'} no location in the list.` : ''}</p>`;
 }
 
+// ---- How old the prices are, and when votes are due ----
+const OLD = 21, today = () => iso(new Date()), since = d => Math.round((day(today()) - day(d)) / 864e5);
+const checkedOn = c => [S.list.checked || '', (S.checks.find(x => x[0] === c.name) || [])[1] || ''].sort()[1];
+const isOld = c => { const d = checkedOn(c); return !!d && since(d) > OLD; };
+const ago = d => { const n = since(d); return n < 1 ? 'today' : n === 1 ? 'yesterday' : n < 14 ? `${n} days ago` : `${Math.floor(n / 7)} weeks ago`; };
+const checkedText = c => { const d = checkedOn(c); return d ? `<span class="${isOld(c) ? 'later' : 'soft'} age">Price checked ${nice(day(d))}${isOld(c) ? `, ${ago(d)}` : ''}</span>` : ''; };
+function voteLine() {
+  if (S.src?.kind !== 'sheet' || !S.voteBy || !['start', 'list', 'review', 'picks'].includes(S.view)) return '';
+  const n = -since(S.voteBy), on = nice(day(S.voteBy), { weekday: 'long', month: 'short', day: 'numeric' }), left = ranked().filter(c => !voteOf(c.name)).length, mine = S.votes.some(v => v[2] && same(v[0], S.me));
+  return `<p><b>${n < 0 ? `Votes were due ${on}.` : n === 0 ? 'Votes are due today.' : `Vote by ${on}.`}</b> ${!mine ? 'You haven’t voted yet.' : left ? `You have ${left} ${left === 1 ? 'pick' : 'picks'} left to vote on.` : 'You’ve voted on every pick.'}${n < 0 && (left || !mine) ? ' You can still vote.' : ''}${mine && left ? ' <button type="button" class="link" data-act="todo">Vote on them</button>' : ''}</p>`;
+}
+
+// ---- Tee times, as calendar events ---- in the course's own time zone
+const ZONES = { Eastern: 'America/New_York', Central: 'America/Chicago', Mountain: 'America/Denver', Pacific: 'America/Los_Angeles' };
+const IN = { Eastern: 'Connecticut,Delaware,District of Columbia,Florida,Georgia,Indiana,Kentucky,Maine,Maryland,Massachusetts,Michigan,New Hampshire,New Jersey,New York,North Carolina,Ohio,Pennsylvania,Rhode Island,South Carolina,Vermont,Virginia,West Virginia', Central: 'Alabama,Arkansas,Illinois,Iowa,Kansas,Louisiana,Minnesota,Mississippi,Missouri,Nebraska,North Dakota,Oklahoma,South Dakota,Tennessee,Texas,Wisconsin', Mountain: 'Colorado,Idaho,Montana,New Mexico,Utah,Wyoming', Pacific: 'California,Nevada,Oregon,Washington' };
+function zoneOf(c) {
+  const x = drive(c)[3], lat = drive(c)[2], s = c.state; if (s === 'Arizona') return 'America/Phoenix'; if (s === 'Hawaii') return 'Pacific/Honolulu'; if (s === 'Alaska') return 'America/Anchorage';
+  const split = { Florida: [-85, 'Central'], Kentucky: [-86, 'Central'], Texas: [-104.9, 'Mountain'], Nebraska: [-101, 'Mountain'], 'South Dakota': [-101, 'Mountain'] }[s]; // states with two zones
+  if (split && x != null && x < split[0]) return ZONES[split[1]]; if (s === 'Tennessee' && x > -85.4) return ZONES.Eastern; if (s === 'Idaho' && lat > 45.5) return ZONES.Pacific;
+  return ZONES[Object.keys(IN).find(z => IN[z].split(',').includes(s))] || '';
+}
+const clock = t => new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+const teeTimes = () => S.plan.filter(r => r[1] && r[4] && tripDays().some(d => d.key === r[0] && d.on) && S.list.courses.some(c => c.name === r[2])).sort((a, b) => days2(a) < days2(b) ? -1 : 1);
+const days2 = r => (tripDays().find(d => d.key === r[0])?.on || '') + (r[1] || '99');
+function teeEvent(r) {
+  const c = S.list.courses.find(x => x.name === r[2]), on = tripDays().find(d => d.key === r[0]).on, [h, m] = r[1].split(':').map(Number), a = day(on), b = new Date(a.getFullYear(), a.getMonth(), a.getDate(), h, m + (c.holes === 9 ? 135 : 270)), t = d => stamp(d) + 'T' + [d.getHours(), d.getMinutes(), 0].map(x => String(x).padStart(2, '0')).join('');
+  return { id: `tee-${stamp(a)}-${r[1].replace(':', '')}`, name: c.name, from: stamp(a) + 'T' + r[1].replace(':', '') + '00', to: t(b), zone: zoneOf(c), where: placeOf(c), title: 'Golf: ' + c.name, text: [`Tee time ${clock(r[1])}, course time.`, driveText(c) && `${driveText(c)} from where you’re staying.`, c.phone && 'Phone: ' + c.phone].filter(Boolean).join('\n'), alarms: [['-P1D', 'Tomorrow: '], ['-PT2H', '']] };
+}
+// The plan as a message for a group chat
+function planText() {
+  const days = tripDays().map(d => [d, S.plan.filter(r => r[0] === d.key).sort((a, b) => days2(a) < days2(b) ? -1 : 1)]).filter(x => x[1].length);
+  return ['Golf trip plan', ...days.map(([d, l]) => [dayName(d), ...l.map(r => { const c = S.list.courses.find(x => x.name === r[2]), [p, sure] = costOf(r); return [r[2], r[1] ? clock(r[1]) : 'no tee time yet', p != null && `${money(p, sure)} each`, r[4] ? 'booked' : 'not booked yet'].filter(Boolean).join(', ') + (c?.address ? '\n' + c.address : ''); })].join('\n'))].join('\n\n') + (S.plan.some(r => !costOf(r)[1]) ? '\n\n~ means an estimate.' : '');
+}
+
 // ---- Booking reminders, as calendar events on the day a course opens ----
-const remind = (c, b) => ({ c, on: b.on, title: `Book tee times: ${c.name}`, text: [plannedOn(c) ? `For ${nice(day(plannedOn(c)), { weekday: 'long', month: 'long', day: 'numeric' })}.` : S.first ? `For the trip starting ${nice(day(S.first), { month: 'long', day: 'numeric' })}.` : '', `Times should open today, ${c.out} days ahead. Check with the course.`, c.phone && 'Phone: ' + c.phone, c.book].filter(Boolean).join('\n') });
+const remind = (c, b) => ({ id: stamp(b.on), name: c.name, from: stamp(b.on) + 'T070000', to: stamp(b.on) + 'T071500', alarms: [['-P1D', 'Tomorrow: '], ['PT0S', '']], title: `Book tee times: ${c.name}`, text: [plannedOn(c) ? `For ${nice(day(plannedOn(c)), { weekday: 'long', month: 'long', day: 'numeric' })}.` : S.first ? `For the trip starting ${nice(day(S.first), { month: 'long', day: 'numeric' })}.` : '', `Times should open today, ${c.out} days ahead. Check with the course.`, c.phone && 'Phone: ' + c.phone, c.book].filter(Boolean).join('\n') });
 const stamp = d => iso(d).replace(/-/g, '');
-const googleEvent = e => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${stamp(e.on)}T070000/${stamp(e.on)}T071500&details=${encodeURIComponent(e.text)}`;
+const googleEvent = e => `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(e.title)}&dates=${e.from}/${e.to}&details=${encodeURIComponent(e.text)}${e.where ? '&location=' + encodeURIComponent(e.where) : ''}${e.zone ? '&ctz=' + encodeURIComponent(e.zone) : ''}`;
 function calendar(l) {
   const t = s => s.replace(/[\\;,]/g, '\\$&').replace(/\n/g, '\\n'), enc = new TextEncoder();
   const fold = s => { let o = '', n = 0; for (const c of s) { const b = enc.encode(c).length; if (n + b > 73) { o += '\r\n '; n = 1; } o += c; n += b; } return o; };
   const now = new Date().toISOString().replace(/[-:]|\.\d+/g, ''), alarm = (w, s) => ['BEGIN:VALARM', 'ACTION:DISPLAY', 'DESCRIPTION:' + t(s), 'TRIGGER:' + w, 'END:VALARM'];
-  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Apex Foundry Works//Golf Trip Planner//EN', 'CALSCALE:GREGORIAN', ...l.flatMap(e => ['BEGIN:VEVENT', `UID:${stamp(e.on)}-${[...enc.encode(e.c.name)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 60)}@golf-trip.apexfoundryworks.com`, 'DTSTAMP:' + now, `DTSTART:${stamp(e.on)}T070000`, `DTEND:${stamp(e.on)}T071500`, 'SUMMARY:' + t(e.title), 'DESCRIPTION:' + t(e.text), ...alarm('-P1D', 'Tomorrow: ' + e.title), ...alarm('PT0S', e.title), 'END:VEVENT']), 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Apex Foundry Works//Golf Trip Planner//EN', 'CALSCALE:GREGORIAN', ...l.flatMap(e => ['BEGIN:VEVENT', `UID:${e.id}-${[...enc.encode(e.name)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 60)}@golf-trip.apexfoundryworks.com`, 'DTSTAMP:' + now, 'DTSTART:' + e.from, 'DTEND:' + e.to, 'SUMMARY:' + t(e.title), ...(e.where ? ['LOCATION:' + t(e.where)] : []), 'DESCRIPTION:' + t(e.text), ...e.alarms.flatMap(([w, s]) => alarm(w, s + e.title)), 'END:VEVENT']), 'END:VCALENDAR'].map(fold).join('\r\n') + '\r\n';
 }
 const download = (blob, name) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 9000); };
 function toBook(l) { return l.filter(c => !isBooked(c)).map(c => [c, booking(c)]).sort((a, b) => a[1].when - b[1].when); }
@@ -208,7 +265,7 @@ const views = {
     const states = [...new Set(S.list.courses.map(c => c.state))].sort(), list = cityList(), all = S.cities.length === list.length, n = inState().filter(c => S.cities.includes(c.city)).length, k = S.src.kind;
     return `<main class="start"><div><h2 class="title">Where do you want to play?</h2>
 <section><h2>Course list</h2><div class="file"><div><b>${esc(S.src.name)}</b><span class="soft">${S.list.courses.length} courses, ${k === 'sheet' ? 'from a Google Sheet' : k === 'file' ? 'from your Excel file' : 'made up, so you can try the app'}</span></div></div>
-<div class="source"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label><button type="button" class="btn" data-act="go" data-to="setup">${k === 'sheet' ? 'Change the Google Sheet' : 'Use a Google Sheet'}</button>${k === 'sample' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
+<div class="source"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label>${k === 'sheet' && S.owner ? '<button type="button" class="btn" data-act="go" data-to="add">Add a course</button>' : ''}<button type="button" class="btn" data-act="go" data-to="setup">${k === 'sheet' ? 'Change the Google Sheet' : 'Use a Google Sheet'}</button>${k === 'sample' ? '' : '<button type="button" class="btn" data-act="sample">Use the sample courses</button>'}</div>
 ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>` : ''}
 <p class="note">${k === 'sheet' ? 'Votes, notes and the day plan are saved in the sheet, so your whole group sees them. <a href="how-to.html#sheet">Changing the sheet safely</a>' : (k === 'sample' ? 'Choose your own Excel file or Google Sheet to see real courses. ' : '') + 'Votes stay on this device. To vote as a group, use a Google Sheet.'}</p></section>
 <section><h2>Plan a new trip</h2><ol class="steps"><li>Get the starter file, and fill in the city, state and dates.</li><li>Attach it to a chat with Claude, and ask it to build the workbook.</li><li>Choose the Excel file it makes here.</li></ol><div class="acts"><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a><a class="btn" href="how-to.html">Read the directions</a></div></section>
@@ -235,10 +292,10 @@ ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>
     const i = l.findIndex(c => c.name === S.at), c = l[i], b = booking(c), days = S.list.days, link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
     const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '', done = l.filter(x => voteOf(x.name)).length;
     return `<main class="review"><aside class="stack" aria-label="Courses"><h2>${done} of ${l.length} decided</h2>${sortPick(S.f.sort, sorts())}${l.map(x => { const v = voteOf(x.name); return `<button type="button" data-act="open" data-c="${esc(x.name)}" class="v-${v}"${x === c ? ' aria-current="true"' : ''}><span>${esc(x.name)}</span><span>${v}</span></button>`; }).join('')}</aside>
-<section class="course"><div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p></div><p class="${b.cls}">${b.text}</p></div>
-<div class="grid"><table><thead><tr><th scope="col">${c.live ? 'Price' : 'Estimate'}</th>${days.map(d => `<th scope="col">${esc(d.label)}</th>`).join('')}</tr></thead><tbody>${TIMES.map((t, k) => `<tr><th scope="row">${t}</th>${c.prices.map(p => `<td class="${fits(p[k]) ? '' : 'over'}">${money(p[k], c.live)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+<section class="course"><div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p></div><div><p class="${b.cls}">${b.text}</p>${daysOut(c)}</div></div>
+<div class="grid"><table><thead><tr><th scope="col">${c.live ? 'Price' : 'Estimate'}</th>${days.map(d => `<th scope="col">${esc(d.label)}</th>`).join('')}</tr></thead><tbody>${TIMES.map((t, k) => `<tr><th scope="row">${t}</th>${c.prices.map(p => `<td class="${fits(p[k]) ? '' : 'over'}">${money(p[k], c.live)}</td>`).join('')}</tr>`).join('')}</tbody></table>${checkedOn(c) || (S.owner && newer()) ? `<div class="row checkrow">${checkedText(c)}${S.owner && newer() && checkedOn(c) !== today() ? `<button type="button" class="link" data-act="checked" data-c="${esc(c.name)}">I checked it today</button>` : ''}</div>` : ''}</div>
 ${c.why ? `<p>${esc(c.why)}</p>` : ''}
-<dl class="facts">${fact('Booking', esc(c.status) + (c.book ? `${c.status ? '<br>' : ''}${link(c.book, 'See tee times')}` : ''))}${fact('Phone', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : '')}${fact('Prepaid', esc(c.prepaid))}${fact('Cancellation', esc(c.cancel))}${fact('Course', [c.holes && c.holes + ' holes', c.par && 'par ' + c.par].filter(Boolean).join(', '))}${fact('Back tees', c.back ? c.back.toLocaleString('en-US') + ' yards' + (c.slope ? ', slope ' + c.slope : '') : '')}${fact('Middle tees', esc(c.mid))}${fact('Cart', esc(c.cart))}${fact('Address', c.address ? link('https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(c.name + ', ' + c.address), esc(c.address)) : '')}${fact('Drive', driveText(c) + (route(c) ? `${driveText(c) ? '<br>' : ''}${link(route(c), 'Directions')}` : ''))}${fact('Courses nearby', near(c).map(([x, n]) => `${esc(x.name)} <span class="soft">(${far(n)})</span>`).join('<br>'))}${fact('Links', [c.site && link(c.site, 'Website'), c.card && link(c.card, 'Scorecard')].filter(Boolean).join(', '))}${fact('Votes', tally(c))}</dl>
+<dl class="facts">${fact('Booking', esc(c.status) + (c.book ? `${c.status ? '<br>' : ''}${link(c.book, 'See tee times')}` : ''))}${fact('Phone', c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">${esc(c.phone)}</a>` : '')}${fact('Prepaid', esc(c.prepaid))}${fact('Cancellation', esc(c.cancel))}${fact('Course', [c.holes && c.holes + ' holes', c.par && 'par ' + c.par].filter(Boolean).join(', '))}${fact('Back tees', c.back ? c.back.toLocaleString('en-US') + ' yards' + (c.slope ? ', slope ' + c.slope : '') : '')}${fact('Middle tees', esc(c.mid))}${fact('Cart', esc(c.cart))}${fact('Address', c.address ? link(mapLink(placeOf(c)), esc(c.address)) : S.src.kind === 'sample' ? '' : link(mapLink(placeOf(c)), 'Find it in Google Maps'))}${fact('Drive', driveText(c) + (route(c) ? `${driveText(c) ? '<br>' : ''}${link(route(c), 'Directions')}` : ''))}${fact('Courses nearby', near(c).map(([x, n]) => `${esc(x.name)} <span class="soft">(${far(n)})</span>`).join('<br>'))}${fact('Links', [c.site && link(c.site, 'Website'), c.card && link(c.card, 'Scorecard')].filter(Boolean).join(', '))}${fact('Votes', tally(c))}</dl>
 <form class="mynote" id="noteform" data-c="${esc(c.name)}"><label for="note"><b>Your note</b> <span class="soft">${S.src.kind === 'sheet' ? 'Your group sees it.' : 'Only on this device.'}</span></label><input type="text" id="note" data-keep="${esc(c.name)}" maxlength="200" autocomplete="off" placeholder="Too far, or played it and loved it" value="${esc(S.notes[c.name] ?? noteOf(c.name))}"><button class="btn">Save note</button></form>
 <div class="decide"><button type="button" class="btn" data-act="step" data-n="-1">Back</button>${buttons(c)}<button type="button" class="btn" data-act="step" data-n="1">Skip</button></div></section></main>`;
   },
@@ -247,7 +304,7 @@ ${c.why ? `<p>${esc(c.why)}</p>` : ''}
     return `<main class="picks"><div class="row"><div><h2 class="title">${S.src.kind === 'sheet' ? 'Group picks' : 'My picks'}</h2><p class="soft">${g.length ? `Votes from ${esc(g.join(', '))}` : 'Courses with a yes or maybe show up here.'}</p></div>
 <div class="acts">${S.src.kind !== 'sheet' || S.owner ? '<button type="button" class="btn" data-act="invite">Invite golfers</button>' : ''}<button type="button" class="btn" data-act="print"${l.length ? '' : ' disabled'}>Print</button><button type="button" class="btn go" data-act="excel"${l.length ? '' : ' disabled'}>Save to Excel</button></div></div>
 ${S.src.kind === 'sheet' ? waitingFor(l) : ''}
-${l.length ? `<div>${sortPick(S.picksort, PICKSORTS)}</div><table class="cards"><thead><tr>${sortHead('name', 'Course', S.picksort)}${sortHead('vote', 'Your vote', S.picksort)}${sortHead('votes', 'Everyone', S.picksort)}${sortHead('from', 'From', S.picksort, 'n')}${sortHead('book', 'Booking', S.picksort)}<th scope="col">Cancellation</th><th scope="col">Phone</th></tr></thead><tbody>${l.map(c => { const v = voteOf(c.name), b = booking(c), p = from(c); return `<tr><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="soft" style="font-weight:400">${esc(c.city)}</div></th><td><span class="lab2">Your vote</span>${v ? `<span class="chip v-${v}">${v}</span><button type="button" class="remove" data-act="remove" data-c="${esc(c.name)}" aria-label="Remove your vote for ${esc(c.name)}">Remove</button>` : '–'}</td><td class="mid tally"><span class="lab2">Everyone</span>${tally(c)}</td><td class="n"><span class="lab2">From</span><b>${money(p[0], c.live)}</b><div class="soft">${p[1]}</div></td><td class="mid"><span class="lab2">Booking</span><span class="${b.cls}">${b.text}</span></td><td class="wide"><span class="lab2">Cancellation</span>${esc(c.cancel) || '–'}</td><td class="wide">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" style="white-space:nowrap">${esc(c.phone)}</a>` : '–'}</td></tr>`; }).join('')}</tbody></table>
+${l.length ? `<div>${sortPick(S.picksort, PICKSORTS)}</div><table class="cards"><thead><tr>${sortHead('name', 'Course', S.picksort)}${sortHead('vote', 'Your vote', S.picksort)}${sortHead('votes', 'Everyone', S.picksort)}${sortHead('from', 'From', S.picksort, 'n')}${sortHead('book', 'Booking', S.picksort)}<th scope="col">Cancellation</th><th scope="col">Phone</th></tr></thead><tbody>${l.map(c => { const v = voteOf(c.name), b = booking(c), p = from(c); return `<tr><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="soft" style="font-weight:400">${esc(c.city)}</div></th><td><span class="lab2">Your vote</span>${v ? `<span class="chip v-${v}">${v}</span><button type="button" class="remove" data-act="remove" data-c="${esc(c.name)}" aria-label="Remove your vote for ${esc(c.name)}">Remove</button>` : '–'}</td><td class="mid tally"><span class="lab2">Everyone</span>${tally(c)}</td><td class="n"><span class="lab2">From</span><b>${money(p[0], c.live)}</b><div class="soft">${p[1]}</div>${isOld(c) ? `<div class="later age">Checked ${nice(day(checkedOn(c)))}</div>` : ''}</td><td class="mid"><span class="lab2">Booking</span><span class="${b.cls}">${b.text}</span>${daysOut(c)}</td><td class="wide"><span class="lab2">Cancellation</span>${esc(c.cancel) || '–'}</td><td class="wide">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" style="white-space:nowrap">${esc(c.phone)}</a>` : '–'}</td></tr>`; }).join('')}</tbody></table>
 <div class="two"><section class="panel"><h2>Cost per golfer</h2>${mine.length ? `<p><span class="big">${mine.every(c => c.live) ? '' : '~'}$${Math.round(sum)}</span> for your ${mine.length} yes ${mine.length === 1 ? 'pick' : 'picks'}, at the lowest price shown</p>` : '<p>Vote yes on a course to see the cost.</p>'}</section>
 ${nextPanel(next, 'Courses with a yes show up here.')}</div>
 <div class="acts"><button type="button" class="btn go" data-act="go" data-to="plan">${S.src.kind !== 'sheet' || S.owner ? 'Make the day plan' : 'See the day plan'}</button></div>
@@ -256,12 +313,15 @@ ${nextPanel(next, 'Courses with a yes show up here.')}</div>
   plan() {
     const days = tripDays(), can = S.src.kind !== 'sheet' || S.owner, picks = ranked(), rest = S.list.courses.filter(c => !picks.includes(c)).sort((a, b) => a.name.localeCompare(b.name)), opt = (c, on) => `<option value="${esc(c.name)}"${on === c.name ? ' selected' : ''}>${esc(c.name)}</option>`;
     const choose = on => `${picks.length ? `<optgroup label="Picks">${picks.map(c => opt(c, on)).join('')}</optgroup>` : ''}<optgroup label="${picks.length ? 'Other courses' : 'Courses'}">${rest.map(c => opt(c, on)).join('')}</optgroup>`;
-    const clock = t => t ? new Date(2000, 0, 1, ...t.split(':')).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : 'No time yet';
-    return `<main class="picks plan"><div class="row"><div><h2 class="title">Day plan</h2><p class="soft">${can ? S.src.kind === 'sheet' ? 'Your golfers see this, and only you can change it.' : 'Put your courses on each day, with tee times.' : 'The trip owner sets the plan. Changes show up here.'}</p></div><div class="acts">${can ? '<button type="button" class="btn go" data-act="fill">Fill in from votes</button>' : ''}<button type="button" class="btn" data-act="print"${S.plan.length ? '' : ' disabled'}>Print</button></div></div>
+    const tees = teeTimes(), cal = r => tees.includes(r) ? `<div class="acts"><button type="button" class="link" data-act="tee" data-i="${S.plan.indexOf(r)}">Calendar file</button><a class="link" href="${esc(googleEvent(teeEvent(r)))}" target="_blank" rel="noopener">Google Calendar</a></div>` : '';
+    const split = S.src.kind === 'sheet' && newer() && S.golfers.length > 1, all = r => [...new Set([...S.golfers.map(g => g[0]), ...sharers(r)])];
+    const payer = (r, i) => split ? `<label class="payer">Paid by<select data-plan="${i}" data-f="5"><option value="">Everyone pays their own</option>${[...new Set([...S.golfers.map(g => g[0]), r[5]].filter(Boolean))].map(n => `<option${n === r[5] ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${r[5] ? `<fieldset class="split"><legend>Who it was for</legend>${all(r).map(n => `<label class="done"><input type="checkbox" data-plan="${i}" data-f="6" value="${esc(n)}"${sharers(r).includes(n) ? ' checked' : ''}>${esc(n)}</label>`).join('')}</fieldset>` : ''}` : '';
+    return `<main class="picks plan"><div class="row"><div><h2 class="title">Day plan</h2><p class="soft">${can ? S.src.kind === 'sheet' ? 'Your golfers see this, and only you can change it.' : 'Put your courses on each day, with tee times.' : 'The trip owner sets the plan. Changes show up here.'}</p></div><div class="acts">${S.plan.length ? `<button type="button" class="btn" data-act="share">${phone.matches && navigator.share ? 'Share plan' : 'Copy plan'}</button>` : ''}${can ? '<button type="button" class="btn go" data-act="fill">Fill in from votes</button>' : ''}<button type="button" class="btn" data-act="print"${S.plan.length ? '' : ' disabled'}>Print</button></div></div>
 <div class="days">${days.map(d => { const l = S.plan.map((r, i) => [r, i]).filter(x => x[0][0] === d.key).sort((a, b) => (a[0][1] || '99') < (b[0][1] || '99') ? -1 : 1); return `<section class="panel day"><h2>${esc(dayName(d))}</h2>${l.map(([r, i]) => {
       const c = S.list.courses.find(x => x.name === r[2]), b = c && booking(c), [p, sure] = costOf(r), note = c ? [driveText(c) && driveText(c) + ' from where you’re staying', r[4] ? '' : b.text].filter(Boolean).join('. ') : 'This course is no longer in the list.';
-      return can ? `<div class="round"><select data-plan="${i}" data-f="2" aria-label="Course">${c ? '' : `<option selected>${esc(r[2])}</option>`}${choose(r[2])}</select><div class="bits"><label>Tee time<input type="time" data-plan="${i}" data-f="1" value="${esc(r[1])}"></label><label>Cost each<input type="number" min="0" max="9999" step="any" inputmode="decimal" data-plan="${i}" data-f="3" value="${esc(r[3])}" placeholder="${p == null ? '' : money(p, sure)}"></label></div><div class="row"><label class="done"><input type="checkbox" data-plan="${i}" data-f="4"${r[4] ? ' checked' : ''}>Booked</label><button type="button" class="remove" data-act="unplan" data-i="${i}" aria-label="Remove ${esc(r[2])} from ${esc(dayName(d))}">Remove</button></div><p class="soft">${esc(note)}</p></div>`
-        : `<div class="round"><b>${esc(r[2])}</b><p>${clock(r[1])}, ${p == null ? 'no price yet' : money(p, sure) + ' each'}${r[4] ? '. <span class="sale">Booked</span>' : ''}</p><p class="soft">${esc(note)}</p></div>`; }).join('') || (can ? '' : '<p class="soft">Nothing planned yet.</p>')}${between(l.map(x => x[0][2]))}${can ? `<select data-add="${esc(d.key)}" aria-label="Add a course on ${esc(dayName(d))}"><option value="">${l.length ? 'Add another course' : 'Add a course'}</option>${choose('')}</select>` : ''}</section>`; }).join('')}</div>
+      return can ? `<div class="round"><select data-plan="${i}" data-f="2" aria-label="Course">${c ? '' : `<option selected>${esc(r[2])}</option>`}${choose(r[2])}</select><div class="bits"><label>Tee time<input type="time" data-plan="${i}" data-f="1" value="${esc(r[1])}"></label><label>Cost each<input type="number" min="0" max="9999" step="any" inputmode="decimal" data-plan="${i}" data-f="3" value="${esc(r[3])}" placeholder="${p == null ? '' : money(p, sure)}"></label></div><div class="row"><label class="done"><input type="checkbox" data-plan="${i}" data-f="4" value="on"${r[4] ? ' checked' : ''}>Booked</label><button type="button" class="remove" data-act="unplan" data-i="${i}" aria-label="Remove ${esc(r[2])} from ${esc(dayName(d))}">Remove</button></div>${payer(r, i)}<p class="soft">${esc(note)}</p>${cal(r)}</div>`
+        : `<div class="round"><b>${esc(r[2])}</b><p>${r[1] ? clock(r[1]) : 'No time yet'}, ${p == null ? 'no price yet' : money(p, sure) + ' each'}${r[4] ? '. <span class="sale">Booked</span>' : ''}</p>${r[5] ? `<p>Paid by ${esc(r[5])} for ${esc(sharers(r).join(', ') || 'nobody yet')}</p>` : ''}<p class="soft">${esc(note)}</p>${cal(r)}</div>`; }).join('') || (can ? '' : '<p class="soft">Nothing planned yet.</p>')}${between(l.map(x => x[0][2]))}${can ? `<select data-add="${esc(d.key)}" aria-label="Add a course on ${esc(dayName(d))}"><option value="">${l.length ? 'Add another course' : 'Add a course'}</option>${choose('')}</select>` : ''}</section>`; }).join('')}</div>
+${tees.length ? `<div class="acts">${tees.length > 1 ? `<button type="button" class="btn" data-act="tee" data-i="*">Add ${tees.length > 2 ? 'all ' + tees.length : 'both'} tee times to your calendar</button>` : ''}</div>` : S.plan.length ? `<p class="note" style="margin:0">${can ? 'Once a round has a tee time and is marked Booked, each golfer can add it to their calendar.' : 'Once a round is booked, you can add it to your calendar.'}</p>` : ''}
 <div class="two" id="plansum">${planSum()}</div></main>`;
   },
   group() {
@@ -271,6 +331,26 @@ ${nextPanel(next, 'Courses with a yes show up here.')}</div>
 <section class="panel"><h2>${S.golfers.length} ${S.golfers.length === 1 ? 'golfer' : 'golfers'}</h2><ul class="people">${S.golfers.map(([n, o]) => `<li><div><b>${esc(n)}</b>${o ? ' <span class="soft">Trip owner. Use your link on your other devices.</span>' : ''}</div><div class="acts"><button type="button" class="btn" data-act="link" data-c="${esc(n)}">${phone.matches && navigator.share ? 'Send link' : 'Copy link'}</button><button type="button" class="btn" data-act="renew" data-c="${esc(n)}">New link</button>${o ? '' : `<button type="button" class="btn" data-act="drop" data-c="${esc(n)}">Remove</button>`}</div></li>`).join('')}</ul></section>
 <p class="note" style="margin:0">If a link gets out, choose New link, and the old one stops working. The links are also in the sheet’s Golfers tab, so share the sheet itself only with people you trust.</p>
 <div><button type="button" class="btn" data-act="go" data-to="picks">Back to picks</button></div></main>`;
+  },
+  add() {
+    if (S.src.kind !== 'sheet' || !S.owner) return `<main class="setup"><p>${S.src.kind === 'sheet' ? 'Only the trip owner can add a course.' : 'To add a course here, use a Google Sheet. <a href="how-to.html#add">Add one to an Excel file</a>'}</p></main>`;
+    const back = '<button type="button" class="btn" data-act="go" data-to="start">Back</button>';
+    if (!newer()) return `<main class="setup"><div><h2 class="title">Update your sheet’s script</h2><p class="soft">Adding courses, a vote-by date, price checks and who owes what need the newest script in your Google Sheet. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p></div>
+<section class="panel"><ol><li>Open your sheet in Google Sheets. Choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
+<li>Delete what’s in the editor, paste the new script, and click the save icon.<div class="acts" style="margin-top:8px"><button type="button" class="btn go" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li>
+<li>Click <b>Deploy</b>, then <b>Manage deployments</b>. Don’t choose New deployment, because that makes a different link.</li>
+<li>Click the pencil. Under <b>Version</b>, choose <b>New version</b>, then click <b>Deploy</b>.</li>
+<li>Come back here and click <b>I’ve updated it</b>.</li></ol></section>
+<div class="acts"><button type="button" class="btn go" data-act="updated">I’ve updated it</button>${back}</div></main>`;
+    const states = [...new Set(S.list.courses.map(c => c.state))], days = S.list.days.filter(d => d.label !== 'Price'), live = S.live && days.length;
+    const box = (id, label, more = '', type = 'text') => `<label>${label}<input id="c-${id}" data-keep="add" type="${type}" autocomplete="off" ${type === 'number' ? 'min="0" step="any" inputmode="decimal"' : 'maxlength="200"'} ${more}></label>`;
+    const prices = (id, name) => `<fieldset><legend>${name}</legend><div class="three">${TIMES.map((t, i) => box(`${id}-${i}`, t, 'max="9999" placeholder="$"', 'number')).join('')}</div></fieldset>`;
+    return `<main class="setup"><div><h2 class="title">Add a course</h2><p class="soft">It goes at the bottom of each course tab in your Google Sheet. Only the name and city are required. Leave out anything you don’t know.</p></div>
+<form id="courseform" class="addform"><section class="panel"><div class="pair">${box('course', 'Course name', 'required maxlength="80"')}${box('city', 'City', 'required maxlength="60" list="c-cities"')}<datalist id="c-cities">${[...new Set(S.list.courses.map(c => c.city))].sort().map(c => `<option value="${esc(c)}">`).join('')}</datalist>${states.length > 1 ? box('state', 'State', `maxlength="40" value="${esc(S.state)}"`) : ''}
+<label>Course type<select id="c-access" data-keep="add">${['Public', 'Resort', 'Semi-private', 'Private'].map(t => `<option>${t}</option>`).join('')}</select></label>${box('phone', 'Phone', 'maxlength="30"', 'tel')}${box('out', 'Days ahead you can book', 'max="730" step="1" placeholder="14"', 'number')}</div></section>
+<section class="panel"><h2>Price for each golfer</h2>${days.length ? `<label class="kind">These prices are<select id="c-live"><option value="">An estimate</option><option value="1"${live ? ' selected' : ''}>On sale now for our dates</option></select></label>` : ''}${live ? days.map((d, i) => prices('d' + i, esc(d.label))).join('') : prices('p', 'Any day')}</section>
+<section class="panel"><h2>More details</h2><div class="pair">${box('address', 'Address', 'maxlength="150" placeholder="Street, city, state and ZIP"')}${box('website', 'Website', 'placeholder="example.com"')}${box('rating', 'Golfer rating, out of 5', 'max="5"', 'number')}${box('holes', 'Holes', 'max="99" step="1"', 'number')}${box('par', 'Par', 'max="200" step="1"', 'number')}${box('cancellation', 'Cancellation policy')}</div></section>
+<p class="err" id="adderr" role="alert"></p><div class="acts"><button class="btn go">Add course</button>${back}</div></form></main>`;
   },
   setup() {
     return `<main class="setup"><div><h2 class="title">Use a Google Sheet</h2><p class="soft">You set this up once, in about five minutes. Your golfers only open a link. Connected it already? Open your own link instead: it’s in the sheet’s Golfers tab.</p></div>
@@ -284,7 +364,7 @@ ${nextPanel(next, 'Courses with a yes show up here.')}</div>
 <li>Click <b>Deploy</b> and allow access. Google warns that it hasn’t checked the app, because the script is your own copy. Choose <b>Advanced</b>, then continue.</li>
 <li>Copy the <b>Web app</b> link.</li></ol></section>
 <section class="panel"><h2><label for="sheet">3. Paste the link here</label></h2><form class="link" id="sheetform"><input type="url" id="sheet" required autocomplete="off" data-keep="sheet" placeholder="https://script.google.com/macros/s/…/exec"><label>Your name<input type="text" id="owner" data-keep="owner" required maxlength="30" autocomplete="given-name" value="${esc(S.src.kind === 'sheet' ? '' : S.me)}"></label><button class="btn go">Connect</button></form><p class="note">You become the trip owner. After this, you add your golfers and send each one a link.</p><p class="err" id="sheeterr" role="alert"></p></section>
-<p class="note" style="margin:0">Golfers with a link can see the course tabs, votes, notes, day plan and where you’re staying. Your other tabs stay private. The script only writes to its own tabs, named Golfers, Votes, Day plan and Drive times. Your formulas and formatting aren’t touched.</p>
+<p class="note" style="margin:0">Golfers with a link can see the course tabs, votes, notes, day plan and where you’re staying. Your other tabs stay private. The script writes to its own tabs, named Golfers, Votes, Day plan and Drive times. It adds a few more, such as Paid back and Price checks, when you use those features. When you add a course in the app, it also adds a row at the bottom of each course tab. Courses already in the sheet aren’t changed.</p>
 <div><button type="button" class="btn" data-act="go" data-to="start">Back</button></div></main>`;
   }
 };
@@ -292,41 +372,43 @@ const cap = () => S.f.max >= TOP ? 'Any price' : `Price under $${S.f.max}`;
 const nothing = () => '<div class="empty"><h3>No courses match</h3><p class="soft">Try a higher price, another day, or more cities.</p><div class="acts"><button type="button" class="btn" data-act="reset">Clear filters</button></div></div>';
 function found() {
   const l = matches(), days = S.list.days, t = S.f.time, est = l.some(c => !c.live);
-  return `<div class="row"><h2 class="title" aria-live="polite">${l.length} of ${inState().length} courses match</h2>${l.length ? `<div class="acts">${sortPick(S.f.sort, sorts())}<button type="button" class="btn" data-act="map" aria-pressed="${S.map}">${S.map ? 'Show list' : 'Show map'}</button><button type="button" class="btn go" data-act="go" data-to="review">Go through them</button></div>` : ''}</div>${l.length && S.map ? mapOf(l) : l.length ? `<table class="cards"><thead><tr>${sortHead('name', 'Course', S.f.sort)}${sortHead('city', 'City', S.f.sort)}${sortHead('rating', 'Rating', S.f.sort, 'n')}${days.map((d, i) => sortHead('day' + i, esc(d.label), S.f.sort, 'n')).join('')}${sortHead('book', 'Booking', S.f.sort)}${sortHead('vote', 'Want to play', S.f.sort)}</tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button></th><td>${esc(c.city)}${drive(c)[0] != null ? `<div class="soft drv">${drive(c)[0]} min drive</div>` : ''}</td><td class="n"><span class="lab2">Rating</span>${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td style="order:-1"><span class="${b.cls}">${b.text}</span></td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
-<p class="note">${est ? '~ means an estimate, because that course isn’t selling your dates yet. ' : ''}Gray prices are over your limit. A dash means no price was listed.</p>` : nothing()}`;
+  return `<div class="row"><h2 class="title" aria-live="polite">${l.length} of ${inState().length} courses match</h2>${l.length ? `<div class="acts">${sortPick(S.f.sort, sorts())}<button type="button" class="btn" data-act="map" aria-pressed="${S.map}">${S.map ? 'Show list' : 'Show map'}</button><button type="button" class="btn go" data-act="go" data-to="review">Go through them</button></div>` : ''}</div>${l.length && S.map ? mapOf(l) : l.length ? `<table class="cards"><thead><tr>${sortHead('name', 'Course', S.f.sort)}${sortHead('city', 'City', S.f.sort)}${sortHead('rating', 'Rating', S.f.sort, 'n')}${days.map((d, i) => sortHead('day' + i, esc(d.label), S.f.sort, 'n')).join('')}${sortHead('book', 'Booking', S.f.sort)}${sortHead('vote', 'Want to play', S.f.sort)}</tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button></th><td>${esc(c.city)}${drive(c)[0] != null ? `<div class="soft drv">${drive(c)[0]} min drive</div>` : ''}</td><td class="n"><span class="lab2">Rating</span>${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td style="order:-1"><span class="${b.cls}">${b.text}</span>${daysOut(c)}</td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
+<p class="note">${est ? '~ means an estimate, because that course isn’t selling your dates yet. ' : ''}Gray prices are over your limit. A dash means no price was listed.${oldNote(l)}</p>` : nothing()}${S.owner ? '<p class="note">Don’t see a course? <button type="button" class="link" data-act="go" data-to="add">Add a course</button></p>' : ''}`;
 }
+const oldNote = l => { const n = l.filter(isOld).length; return n ? ` <span class="later age">${n === l.length ? 'These prices were' : n === 1 ? '1 price was' : `${n} prices were`} checked over 3 weeks ago, so check again before you book.</span>` : S.list.checked ? ` Prices were checked ${nice(day(S.list.checked))}${l.some(c => checkedOn(c) > S.list.checked) ? ' or later' : ''}.` : ''; };
 const ranked = () => S.list.courses.map(c => [c, names(c.name, 'Yes').length, names(c.name, 'Maybe').length, names(c.name, 'No').length]).filter(x => x[1] + x[2]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || a[0].rank - b[0].rank).map(x => x[0]);
 
 // Two courses on one day: how far apart they are
 const between = l => { const p = [...new Set(l)].map(n => S.list.courses.find(c => c.name === n)).filter(c => c && at(c)); return p.length === 2 ? `<p class="note" style="margin:0 0 12px">These two are ${far(apart(at(p[0]), at(p[1])))}${apart(at(p[0]), at(p[1])) < .2 ? '' : ' apart, in a straight line'}.</p>` : ''; };
 function planSum() {
   const l = S.plan.filter(r => tripDays().some(d => d.key === r[0])), c = l.map(costOf), sum = c.reduce((t, x) => t + (x[0] || 0), 0), n = S.golfers.length, gaps = c.filter(x => x[0] == null).length, about = c.every(x => x[1]) ? '' : '~';
-  return `<section class="panel"><h2>Cost per golfer</h2>${l.length ? `<p><span class="big">${about}$${Math.round(sum)}</span> for ${l.length} ${l.length === 1 ? 'round' : 'rounds'}${n > 1 ? `, or ${about}$${Math.round(sum * n).toLocaleString('en-US')} for all ${n} golfers` : ''}</p>${gaps ? `<p class="note">${gaps} ${gaps === 1 ? 'round has' : 'rounds have'} no price yet.</p>` : ''}<p class="note">${about ? '~ means an estimate. ' : ''}Type in the real cost once you book.</p>` : '<p>Add a course to see the cost.</p>'}</section>${nextPanel(toBook(planned()), S.plan.length ? 'Everything in the plan is booked.' : 'Courses in the plan show up here.')}`;
+  return `<section class="panel"><h2>Cost per golfer</h2>${l.length ? `<p><span class="big">${about}$${Math.round(sum)}</span> for ${l.length} ${l.length === 1 ? 'round' : 'rounds'}${n > 1 ? `, or ${about}$${Math.round(sum * n).toLocaleString('en-US')} for all ${n} golfers` : ''}</p>${gaps ? `<p class="note">${gaps} ${gaps === 1 ? 'round has' : 'rounds have'} no price yet.</p>` : ''}<p class="note">${about ? '~ means an estimate. ' : ''}Type in the real cost once you book.</p>` : '<p>Add a course to see the cost.</p>'}</section>${nextPanel(toBook(planned()), S.plan.length ? 'Everything in the plan is booked.' : 'Courses in the plan show up here.')}${owesPanel()}`;
 }
 function waitingFor(l) {
   const left = n => l.filter(c => !voteOf(c.name, n)).length, has = n => S.votes.some(v => v[0] === n && v[2]);
-  return `<section class="panel"><h2>Who still has to vote</h2><ul class="people">${S.golfers.map(([n]) => { const x = left(n); return `<li><div><b>${esc(n)}</b>${same(n, S.me) ? ' (you)' : ''}</div><div class="acts"><span class="${x || !has(n) ? 'later' : 'sale'}">${!has(n) ? 'Hasn’t voted yet' : x ? `${x} of ${l.length} picks left` : l.length ? `Voted on all ${l.length} picks` : 'Has voted'}</span>${same(n, S.me) && x ? '<button type="button" class="link" data-act="todo">Vote on them</button>' : ''}</div></li>`; }).join('')}</ul><p class="note">Picks are the courses with a yes or maybe from anyone.</p></section>`;
+  return `<section class="panel"><h2>Who still has to vote</h2><ul class="people">${S.golfers.map(([n]) => { const x = left(n); return `<li><div><b>${esc(n)}</b>${same(n, S.me) ? ' (you)' : ''}</div><div class="acts"><span class="${x || !has(n) ? 'later' : 'sale'}">${!has(n) ? 'Hasn’t voted yet' : x ? `${x} of ${l.length} picks left` : l.length ? `Voted on all ${l.length} picks` : 'Has voted'}</span>${same(n, S.me) && x ? '<button type="button" class="link" data-act="todo">Vote on them</button>' : ''}</div></li>`; }).join('')}</ul><p class="note">Picks are the courses with a yes or maybe from anyone.</p>${S.owner && newer() ? `<label class="due">Vote by <input type="date" id="voteby" value="${esc(S.voteBy)}"></label><p class="note" style="margin-top:6px">Your golfers see this date in the app. Clear it to take it away.</p>` : ''}${S.owner && !newer() ? '<p class="note">A vote-by date, who owes what and adding courses need the newest script. <button type="button" class="link" data-act="go" data-to="add">Update your sheet’s script</button></p>' : ''}</section>`;
 }
 function stayBox() {
-  const s = stay(), group = S.src.kind === 'sheet', got = S.list.courses.filter(c => drive(c)[0] != null).length;
-  if (group && S.owner) return `<section><h2><label for="stay">Where you’re staying</label></h2><form class="link" id="stayform"><input type="text" id="stay" data-keep="stay" maxlength="150" autocomplete="off" placeholder="Address, or hotel and city" value="${esc(s?.address || '')}"><button class="btn"${S.driving ? ' disabled' : ''}>${S.driving || 'Get drive times'}</button></form><p class="note">${S.drives ? `${got} of ${S.list.courses.length} courses have a drive time. ` : ''}Google Maps works out the drive to each course. Your golfers can see this address.</p></section>`;
-  return s || group ? `<section><h2>Where you’re staying</h2><p>${s ? esc(s.address) : 'The trip owner hasn’t added it yet.'}</p></section>` : '';
+  const s = stay(), group = S.src.kind === 'sheet', see = s?.address ? `<p><a class="link" href="${esc(mapLink(s.address))}" target="_blank" rel="noopener">See it in Google Maps</a></p>` : '', got = S.list.courses.filter(c => drive(c)[0] != null).length;
+  if (group && S.owner) return `<section><h2><label for="stay">Where you’re staying</label></h2><form class="link" id="stayform"><input type="text" id="stay" data-keep="stay" maxlength="150" autocomplete="off" placeholder="Address, or hotel and city" value="${esc(s?.address || '')}"><button class="btn"${S.driving ? ' disabled' : ''}>${S.driving || 'Get drive times'}</button></form>${see}<p class="note">${S.drives ? `${got} of ${S.list.courses.length} courses have a drive time. ` : ''}Google Maps works out the drive to each course. Your golfers can see this address.</p></section>`;
+  return s || group ? `<section><h2>Where you’re staying</h2><p>${s ? esc(s.address) : 'The trip owner hasn’t added it yet.'}</p>${S.src.kind === 'sample' ? '' : see}</section>` : '';
 }
 
 const wide = matchMedia('(min-width: 1121px)'), small = matchMedia('(max-width: 619px)'), phone = matchMedia('(pointer: coarse)');
 function draw() {
-  const a = document.activeElement, key = a && a !== document.body ? (a.id ? '#' + CSS.escape(a.id) : a.dataset?.act ? '[data-act="' + a.dataset.act + '"]' + ['c', 'v', 'to', 'k', 'i', 'n'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : a.dataset?.plan ? `[data-plan="${a.dataset.plan}"][data-f="${a.dataset.f}"]` : a.dataset?.add ? `[data-add="${CSS.escape(a.dataset.add)}"]` : a.dataset?.tick ? `[data-tick="${a.dataset.tick}"][value="${CSS.escape(a.value)}"]` : '') : '';
+  const a = document.activeElement, key = a && a !== document.body ? (a.id ? '#' + CSS.escape(a.id) : a.dataset?.act ? '[data-act="' + a.dataset.act + '"]' + ['c', 'v', 'to', 'k', 'i', 'n'].filter(k => a.dataset[k] !== undefined).map(k => `[data-${k}="${CSS.escape(a.dataset[k])}"]`).join('') : a.dataset?.plan ? `[data-plan="${a.dataset.plan}"][data-f="${a.dataset.f}"]${a.type === 'checkbox' ? `[value="${CSS.escape(a.value)}"]` : ''}` : a.dataset?.add ? `[data-add="${CSS.escape(a.dataset.add)}"]` : a.dataset?.tick ? `[data-tick="${a.dataset.tick}"][value="${CSS.escape(a.value)}"]` : '') : '';
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
-  $('#view').innerHTML = views[S.view]();
+  $('#view').innerHTML = views[S.view](); showDue();
   $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `Voting as <strong>${esc(S.me)}</strong>` : 'Add your name';
   if (stack) $('.stack') && ($('.stack').scrollTop = stack);
   for (const [id, k, v] of typed) { const x = document.getElementById(id); if (x?.dataset.keep === k) x.value = v; }
   if (key) $(key)?.focus({ preventScroll: true });
 }
+const showDue = () => { const x = $('#due'); if (x) x.innerHTML = voteLine(); };
 let script = ''; // fetched ahead, because Safari only lets a click copy what is already here
 function go(v, push = true) {
-  if (v === 'setup' && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
+  if (['setup', 'add'].includes(v) && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
   S.view = views[v] ? v : 'start'; if (v !== 'setup') S.err = ''; draw(); scrollTo(0, 0);
   if (push) history.pushState({ v: S.view }, '', address());
 }
@@ -354,7 +436,11 @@ const acts = {
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
   map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
   unplan: d => { savePlan(S.plan.filter((_, i) => i !== +d.i)); draw(); },
-  ics: d => { const l = d.c === '*' ? JSON.parse(d.l) : [d.c], e = l.map(n => S.list.courses.find(c => c.name === n)).map(c => [c, booking(c)]).filter(x => x[1].on).map(x => remind(...x)); download(new Blob([calendar(e)], { type: 'text/calendar' }), e.length === 1 ? `Book ${e[0].c.name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf booking reminders.ics'); toast('Open the file to add it to your calendar.', 5000); },
+  tee: d => { const l = (d.i === '*' ? teeTimes() : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
+  share: async () => { const text = planText(); if (navigator.share && phone.matches) { try { await navigator.share({ text }); } catch { /* closed */ } } else copy(text, 'Plan copied. Paste it into your group chat.'); },
+  payback: d => savePaidBack([...S.paidBack, [d.c, d.to, +d.n]]), unpay: d => savePaidBack(S.paidBack.filter((_, i) => i !== +d.i)),
+  checked: d => { const was = S.checks; S.checks = [...was.filter(x => x[0] !== d.c), [d.c, today()]]; draw(); send({ checked: d.c, on: today() }, () => { S.checks = was; }, 'That didn’t reach the sheet. Check your connection and try again.'); },
+  ics: d => { const l = d.c === '*' ? JSON.parse(d.l) : [d.c], e = l.map(n => S.list.courses.find(c => c.name === n)).map(c => [c, booking(c)]).filter(x => x[1].on).map(x => remind(...x)); download(new Blob([calendar(e)], { type: 'text/calendar' }), e.length === 1 ? `Book ${e[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf booking reminders.ics'); toast('Open the file to add it to your calendar.', 5000); },
   todo: () => { const c = ranked().find(x => !voteOf(x.name)); if (!c) return; S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: ['Public', 'Resort', 'Semi-private', 'Private'], flags: [LEFT] }; S.cities = cityList().map(x => x[0]); S.at = ''; save(); go('review'); toast('Showing only the picks you haven’t voted on. Clear filters to see the rest.', 6000); },
   link: async d => { const url = S.golfers.find(g => g[0] === d.c)?.[2]; if (!url) return; if (navigator.share && phone.matches) { try { await navigator.share({ title: 'Golf trip: vote on courses', text: `${d.c}, this is your own link to vote. Keep it, and don’t share it.`, url }); } catch { /* closed */ } } else copy(url, `${d.c}’s link copied. Send it only to ${d.c}.`); },
   renew: d => { if (confirm(`Make a new link for ${d.c}? The old link stops working.`)) send({ renew: d.c, ...here() }, null, 'That didn’t reach the sheet. Check your connection and try again.').then(x => x && toast(`${d.c} has a new link. Send it to them.`)); },
@@ -375,6 +461,7 @@ const acts = {
   step: d => { const l = matches(), i = l.findIndex(c => c.name === S.at); S.at = l[(i + +d.n + l.length) % l.length].name; draw(); scrollTo(0, 0); },
   sample: () => { openSample(); history.replaceState({ v: 'start' }, '', address()); draw(); },
   copyscript: () => script ? copy(script, 'Script copied. Paste it into Apps Script.') : toast('The script is still loading. Please try again.'),
+  updated: async () => { const src = S.src; toast('Checking…'); try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass); if (S.src !== src) return; take(d); draw(); toast(newer() ? 'Your sheet is up to date.' : 'Your sheet still has the older script. Check that you chose New version, then Deploy.', 7000); } catch (e) { toast(e.told ? e.message : 'The sheet didn’t answer. Please try again.', 7000); } },
   invite: () => {
     if (S.src.kind !== 'sheet') { toast('To vote as a group, connect a Google Sheet first.', 5000); return go('setup'); }
     if (S.owner) go('group'); else toast('The trip owner sends the links. Ask them to add your golfer.', 5000);
@@ -392,10 +479,12 @@ document.addEventListener('toggle', e => { if (e.target.id === 'filters') S.open
 document.addEventListener('change', async e => {
   const t = e.target, k = t.dataset.tick;
   if (t.dataset.plan) {
-    const f = +t.dataset.f, v = f === 4 ? t.checked : f === 3 ? (t.value === '' || !t.validity.valid ? '' : +t.value) : t.value; savePlan(S.plan.map((r, i) => i === +t.dataset.plan ? r.map((x, j) => j === f ? v : x) : r));
-    if (f === 2 || f === 4) draw(); else $('#plansum').innerHTML = planSum(); return; // leave the boxes alone while someone types
+    const f = +t.dataset.f, v = f === 4 ? t.checked : f === 3 ? (t.value === '' || !t.validity.valid ? '' : +t.value) : t.value; savePlan(S.plan.map((r, i) => i !== +t.dataset.plan ? r : Object.assign([...r.slice(0, 5), r[5] || '', r[6] || ''], f === 5 ? { 5: v, 6: v ? r[6] || S.golfers.map(g => g[0]).join(', ') : '' } : f === 6 ? { 6: [...sharers(r).filter(n => n !== v), ...(t.checked ? [v] : [])].join(', ') } : { [f]: v })));
+    if ([2, 4, 5].includes(f)) draw(); else $('#plansum').innerHTML = planSum(); return; // leave the boxes alone while someone types
   }
   if (t.dataset.add) { if (t.value) { savePlan([...S.plan, [t.dataset.add, '', t.value, '', false]]); draw(); } return; }
+  if (t.id === 'voteby') { const was = S.voteBy, to = t.value; if (to === was || (to && !/^20\d\d/.test(to))) return; S.voteBy = to; showDue(); send({ voteBy: to }, () => { S.voteBy = was; }, 'The date didn’t reach the sheet. Check your connection and try again.'); return; }
+  if (t.id === 'c-live') { S.live = !!t.value; return draw(); }
   if (k) { const l = k === 'cities' ? S.cities : S.f[k], n = t.checked ? [...l, t.value] : l.filter(x => x !== t.value); if (k === 'cities') S.cities = n; else S.f[k] = n; }
   else if (t.id === 'sort') return setSort(t.value);
   else if (t.id === 'rate') S.f.rate = +t.value;
@@ -410,10 +499,29 @@ document.addEventListener('change', async e => {
 });
 const here = () => ({ page: location.origin + location.pathname, id: S.src.id });
 // Google Maps answers for ten courses at a time
-async function findDrives(where) {
-  const src = S.src; if (S.driving) return; $('#stay').defaultValue = $('#stay').value; S.driving = 'Working…'; draw(); let d, n = 0;
-  do { d = await send({ stay: where }, null, 'That didn’t reach the sheet. Check your connection and try again.'); if (S.src !== src) break; if (d?.left) { S.driving = `${d.left} to go…`; draw(); } } while (d?.left && ++n < 60);
-  S.driving = ''; if (S.src === src) { draw(); if (d) toast(where ? 'Drive times are ready.' : 'Drive times are removed.'); }
+async function findDrives(where, quiet) {
+  const src = S.src, show = quiet ? calm : draw; if (S.driving) return; if (!quiet) $('#stay').defaultValue = $('#stay').value; S.driving = 'Working…'; show(); let d, n = 0;
+  do { d = await send({ stay: where }, null, 'That didn’t reach the sheet. Check your connection and try again.'); if (S.src !== src) break; if (d?.left) { S.driving = `${d.left} to go…`; show(); } } while (d?.left && ++n < 60);
+  S.driving = ''; if (S.src === src) { show(); if (d && !quiet) toast(where ? 'Drive times are ready.' : 'Drive times are removed.'); }
+}
+// A new course goes to the sheet, and the list comes back with it
+const LOST = { city: 'city', state: 'state', address: 'address', phone: 'phone', website: 'website', access: 'course type', rating: 'rating', holes: 'holes', par: 'par', out: 'days ahead', prepaid: 'prepaid', cancellation: 'cancellation', why: 'reason', price: 'prices' };
+async function addCourse(form) {
+  const v = id => ($('#c-' + id)?.value || '').replace(/\s+/g, ' ').trim(), three = id => [0, 1, 2].map(t => v(`${id}-${t}`)).map(x => x === '' ? '' : +x), src = S.src, days = S.list.days.filter(d => d.label !== 'Price'), live = S.live && days.length > 0;
+  const c = { live, ...Object.fromEntries(['course', 'city', 'state', 'address', 'phone', 'website', 'access', 'rating', 'holes', 'par', 'out', 'cancellation'].map(k => [k, v(k)])), prices: live ? [] : three('p'), days: live ? Object.fromEntries(days.map((d, i) => [d.label, three('d' + i)])) : {} };
+  if (!c.state && S.state !== 'Other') c.state = S.state;
+  const typed = v('state'), err = m => { const x = $('#adderr'); if (x) x.textContent = m; }, same1 = s => s.toLowerCase().replace(/[–—]/g, '-');
+  if (S.list.courses.some(x => same1(x.name) === same1(c.course))) return err(`${c.course} is already on the list.`);
+  if (live && !Object.values(c.days).flat().some(x => x !== '')) return err('Add at least one price, or change the prices to an estimate.');
+  err(''); const b = form.querySelector('button'); b.disabled = true; b.textContent = 'Adding…';
+  const fail = m => { err(m); if (b.isConnected) { b.disabled = false; b.textContent = 'Add course'; } };
+  let d; busy++; const turn = waiting; let done; waiting = new Promise(r => done = r); await turn;
+  try { d = await ask(scriptUrl(src.id), { key: src.pass, newCourse: c, on: today() }); } catch (x) { return fail(x.told ? x.message : 'The sheet didn’t answer. The course may still have been added, so reload the app before you try again.'); } finally { busy--; done(); }
+  if (S.src !== src || !d.tabs) return;
+  const gone = (d.lost || []).filter(k => k !== 'state' || typed), old = S.list.courses.map(x => x.name); S.list = readList(cells(d.tabs), d.title); take(d); S.live = false;
+  const now = S.list.courses.find(x => !old.includes(x.name)); if (!now) return fail('The sheet saved the course, but it isn’t in the list. Check the bottom of the Courses tab.');
+  acts.see({ c: now.name }); save(); toast(`${now.name} is added. Your golfers see it when they reload the app.${gone.length ? ` Your sheet has no column for: ${gone.map(k => LOST[k] || k).join(', ')}.` : ''}`, 7000);
+  if (S.drives?.stay?.address) findDrives(S.drives.stay.address, true);
 }
 document.addEventListener('submit', async e => {
   if (e.target.id === 'ask' || e.target.closest('#ask')) return; e.preventDefault();
@@ -422,6 +530,7 @@ document.addEventListener('submit', async e => {
     const x = $('#golfer'), n = x.value.replace(/\s+/g, ' ').trim(); if (!GOOD.test(n)) return $('#golfererr').textContent = 'Start with a letter, and use only letters, numbers and spaces.';
     const b = e.target.querySelector('button'); b.disabled = true; const d = await send({ add: n, ...here() }, null, 'That didn’t reach the sheet. Check your connection and try again.'); if (d && $('#golfer')) { $('#golfer').value = ''; draw(); toast(`${n} is added. Send them their link.`); } else if (b.isConnected) b.disabled = false; return;
   }
+  if (e.target.id === 'courseform') return addCourse(e.target);
   if (e.target.id === 'stayform') return findDrives($('#stay').value.trim());
   if (e.target.id !== 'sheetform') return;
   const t = $('#sheet').value.trim(), id = sheetId(t), err = m => { const x = $('#sheeterr'); if (x) x.textContent = m; }, b = e.target.querySelector('button');

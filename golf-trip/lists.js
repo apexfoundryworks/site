@@ -45,6 +45,12 @@ export function readList(tabs, title) {
     if (m) last = `${m[5]}-${String(MONTHS.indexOf((m[3] || m[1]).toLowerCase()) + 1).padStart(2, '0')}-${m[4].padStart(2, '0')}`;
     if (m) first = `${m[5] - (MONTHS.indexOf((m[3] || '').toLowerCase()) >= 0 && MONTHS.indexOf(m[3].toLowerCase()) < MONTHS.indexOf(m[1].toLowerCase()) ? 1 : 0)}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
   }
+  // "Checked Jan 1, 2027" above the prices says how old they are
+  let checked = '';
+  for (const k of ['prices by day', 'courses']) for (const r of (tabs[Object.keys(tabs).find(x => norm(x) === k)] || []).slice(0, 3)) for (const c of r) {
+    const m = !checked && String(c?.v ?? '').match(/\b(?:found|checked|as of)[: ]+(?:on )?(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? (\d{1,2}),? (20\d\d)/i);
+    if (m) checked = `${m[3]}-${String(MONTHS.indexOf(m[1].toLowerCase()) + 1).padStart(2, '0')}-${m[2].padStart(2, '0')}`;
+  }
   const seen = new Set();
   const courses = main.list.filter(r => !seen.has(norm(r.name)) && seen.add(norm(r.name))).map((r, i) => {
     const k = norm(r.name), d = details.get(k) || none, p = prices.get(k), b = rules.get(k) || none, any = (...q) => { const a = r.get(...q); return a.v != null && a.v !== '' ? a : d.get(...q); };
@@ -65,7 +71,10 @@ export function readList(tabs, title) {
       prices: days.length ? days.map(x => x.cols && [0, 1, 2].map(t => live ? num(p?.r[x.cols[t]]) : avg[t])) : [avg]
     };
   });
-  return { title, first, last, stay, days: days.length ? days.map(({ label, short }) => ({ label, short })) : [{ label: 'Price', short: 'Price' }], courses };
+  // A course added without a state belongs with the rest when they're all in one state
+  const states = [...new Set(courses.map(c => c.state))].filter(s => s !== 'Other');
+  if (states.length === 1) for (const c of courses) c.state = states[0];
+  return { title, first, last, stay, checked, days: days.length ? days.map(({ label, short }) => ({ label, short })) : [{ label: 'Price', short: 'Price' }], courses };
 }
 
 // ---- Excel in ----
