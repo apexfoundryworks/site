@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20261231-2345">
+<meta name="app-build" content="20270101-0110">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -229,6 +229,9 @@ body.fgplay .practice-sec{padding-block:8px 0;-webkit-user-select:none;user-sele
 /* the tile you drew can be tapped */
 #fgdrawn{cursor:pointer;touch-action:manipulation;position:relative}#fgdrawn::before{content:"";position:absolute;inset:-8px -9px}#fgdrawn.sel{outline:3px solid #ffd34d;outline-offset:1px}
 /* the tabs stay at the top of the screen in a game, so nothing slides up behind an iPhone's clock and battery */
+.fghb{display:flex;flex-wrap:wrap;gap:8px}.fghb button{min-height:44px;font-size:15px;font-weight:700;padding:0 13px}.fghb:empty{display:none}.fgnd p{margin:0;font-size:15.5px;line-height:1.35}.fgnd .pat{flex-wrap:nowrap;gap:5px;margin:6px 4px 2px 0;max-width:560px}.fgnd .grp{gap:1px;flex:var(--n) 1 0}.fgnd .pat .t{width:auto;flex:1 1 0}.fgnd .pat .t b{font-size:clamp(12px,3.6vw,17px)}.fgnd .pat .t i{font-size:clamp(5px,1.5vw,8.5px)!important;margin-top:1px}.fgnd .pat .t.jk::after{right:-2px}#fgch .fghb{margin-top:10px}#fgch .fgnd{margin-top:10px}.fgres .fghb{margin-top:14px}#fgneed{display:grid;gap:9px}#fgneed:empty{display:none}
+/* with the hand's buttons showing, a phone uses the tighter layout of smaller phones, so your tiles stay in view */
+@media(max-width:699px){.fg:has(#fgneed>*){gap:7px}.fg:has(#fgneed>*) .fgopp{min-height:72px;padding-block:3px 5px}.fg:has(#fgneed>*) .fgdisc{min-height:80px}.fg:has(#fgneed>*) .fgdisc .t{aspect-ratio:5/6}.fg:has(#fgneed>*) .fgrk{padding-block:7px 9px}.fg:has(#fgneed>*) .fgrk .t{aspect-ratio:1}.fg:has(#fgneed>*) .fgadv{padding-block:6px;gap:6px}.fgadv .fghb button{min-height:40px}#fgneed{gap:5px}}
 body.fgplay header{position:sticky;top:0;z-index:6}@media(max-width:389px){.fgopp .nof{display:none}}
 /* playing with friends: inviting, joining, and who is at the table */
 .fr{display:grid;gap:12px;padding-bottom:18px;grid-template-columns:minmax(0,1fr)}.fr .pstep{margin:0}.fr .pstep p{margin:0;line-height:1.4}.fr h3{margin:0 0 4px}
@@ -1138,10 +1141,11 @@ function drawLog(){const l=getLog(),pts=l.reduce((a,x)=>a+(x.pts||0),0);$('logsu
   $('logundo').onclick=()=>{const k=getLog();k.pop();store.set('mj.log',JSON.stringify(k));drawLog()};
   $('logclear').onclick=()=>{if(!logArm){logArm=true;$('logclear').textContent='Tap again to clear all wins';return}logArm=false;store.set('mj.log','[]');drawLog()}}
 /* ---------- What's new: shown once after an update (not on a first visit) ---------- */
-const NEWS={id:'2026-12-31-2.29',date:'December 31, 2026',intro:'New in this update, then everything MJ Finder can do:',groups:[
+const NEWS={id:'2027-01-01-2.30',date:'January 1, 2027',intro:'New in this update, then everything MJ Finder can do:',groups:[
   ['New',[
     ['','<b>Full game</b> under <b>Practice</b>: play a whole game against three computer players, from the Charleston to Mahjong. Pick Easy, Medium or Hard, and show or hide hints any time.'],
     ['','<b>Full game</b> with <b>Friends on their own phones</b>: invite 1 to 3 friends with a QR code, a text or a 4-letter code. Computer players fill the empty seats.'],
+    ['','<b>Full game</b> hints: <b>Show on card</b> opens your card with that hand highlighted, and <b>Show tiles I need</b> fades the tiles you are missing. The end of a game has <b>Show on card</b> too.'],
     ['','<b>Full game</b>: pick who you play. Tap a seat, then a face, or leave it on Random.'],
     ['','<b>Full game</b>: turn on <b>Show timer</b> to see how long each pass and throw takes, with your averages at the end. The other players\' faces are shown in the Charleston.'],
     ['','<b>Full game</b>: every computer player has a face, and you can tap the tiles in a Charleston hint to mark them on your rack.'],
@@ -1713,19 +1717,26 @@ function fgTap(id,focus){fgTapped=performance.now();FG.sel=FG.sel===id?null:id;f
 let fgTapped=0;const fgDrawn=()=>fgMine()&&FG.drew!=null&&FG.seats[0].tiles.find(x=>x.id===FG.drew&&x.t===FG.sayT)||null;
 function fgDrawnTap(){const x=fgDrawn(),now=performance.now(),quick=now-fgTapped<600;fgTapped=now;if(!x||quick||FR.busy)return;if(FG.sel!==x.id){FG.sel=x.id;fgDraw()}else if(x.t!=='J')fgAct('throw',x.id)}
 const fgFocus=id=>{const e=$('fgrack')&&$('fgrack').querySelector(`[data-id="${id}"]`);if(e)e.focus()};
+// the advice in words, and the hand it is about (r), which Show on card and Tiles I need use
 function fgHint(){
-  if(FG.ph==='ask'){const t=FG.last.t;if(FG.ask.mj)return'<b>Hint: call it.</b> It finishes your hand.';const b=fgWant(0,t);
-    return b?`<b>Hint: take it as ${b.g.length}.</b> You'd be ${b.top.s.miss} away from ${fgHand(b.top)}.`:fgWant(0,t,undefined,true)?'<b>Hint: no thanks.</b> It helps, but it\'s early. Calling now would rule out too many other hands.':'<b>Hint: no thanks.</b> Calling it wouldn\'t get you closer to a hand.'}
-  const o=fgOut(0);if(!o.top)return`<b>Hint: throw ${aThe(o.t)}.</b> None of the hands on your card can be made with these tiles any more, so just throw tiles others won't want.`;
-  return`<b>Hint: throw ${aThe(o.t)}.</b> You're ${o.top.s.miss} away from ${fgHand(o.top)}. ${o.used?'Losing this tile hurts your top hands least.':'Your top hands don\'t need this tile.'}`}
+  if(FG.ph==='ask'){const t=FG.last.t;if(FG.ask.mj)return{h:'<b>Hint: call it.</b> It finishes your hand.'};const b=fgWant(0,t),now=()=>fgRank(0).live[0];
+    return b?{h:`<b>Hint: take it as ${b.g.length}.</b> You'd be ${b.top.s.miss} away from ${fgHand(b.top)}.`,r:b.top}:{h:fgWant(0,t,undefined,true)?'<b>Hint: no thanks.</b> It helps, but it\'s early. Calling now would rule out too many other hands.':'<b>Hint: no thanks.</b> Calling it wouldn\'t get you closer to a hand.',r:now()}}
+  const o=fgOut(0);if(!o.top)return{h:`<b>Hint: throw ${aThe(o.t)}.</b> None of the hands on your card can be made with these tiles any more, so just throw tiles others won't want.`};
+  return{r:o.top,h:`<b>Hint: throw ${aThe(o.t)}.</b> You're ${o.top.s.miss} away from ${fgHand(o.top)}. ${o.used?'Losing this tile hurts your top hands least.':'Your top hands don\'t need this tile.'}`}}
+/* Under a hint: open the card at that hand, and the hand's tiles with the ones you still need faded. The second is a switch that stays as you left it (mj.fgneed) */
+const fgNeed=()=>store.get('mj.fgneed')==='1',fgSeeBtn=(k='')=>`<button type="button" data-see="${k}">Show on card</button>`;
+function fgHandBox(r,said){if(!r)return'';const on=fgNeed(),no={};r.g.forEach((g,i)=>g.tiles.forEach((t,k)=>{if(r.s.marks[i][k]==='no')no[t]=(no[t]||0)+1}));
+  return`<div class="fghb">${fgSeeBtn()}<button type="button" data-need aria-expanded="${on}">${on?'Hide':'Show'} tiles I need</button></div>${on?`<div class="fgnd">${said?'':`<p><b>${hlab(r.h)}</b>, ${r.s.miss} away</p>`}${patHTML(r)}<p class="sr-only">Still needed: ${Object.entries(no).map(([t,n])=>n+' '+tname(t)).join(', ')||'nothing'}.</p></div>`:''}`}
+const fgHandTap=(r,again)=>e=>{const b=e.target.closest('button');if(!b)return;if('see'in b.dataset){const x=r(b.dataset.see);if(x)openView(x,true)}else if('need'in b.dataset){store.set('mj.fgneed',fgNeed()?'0':'1');again();const n=document.querySelector('#practice [data-need]');if(n)n.focus({preventScroll:true})}};
+let fgAbout=null;   // the hand shown in the box now
 /* Hint in the Charleston: the same picks the app compares you with in Charleston practice. Follows the same Show hints switch as the game */
 function fgCharTip(){const c=counts(PR.tiles.map(x=>x.t)),top=pTop(pRank(c));if(!top.length)return{h:'No hands to work from.',ts:[]};
-  const h=top[0].h,m=minMiss(h,c),away=`You're ${m} away from ${fgHand(top[0])}.`,ts=charleston(top,c),spare=[],left={...c};
+  const h=top[0].h,m=minMiss(h,c),away=`You're ${m} away from ${fgHand(top[0])}.`,ts=charleston(top,c),spare=[],left={...c},r=top[0];
   // spare: the picks the closest hand can do without
   for(const t of ts){left[t]--;if(minMiss(h,left)>m)break;spare.push(t)}
-  if(PR.at==='ask')return spare.length===3?{h:`<b>Hint: keep passing.</b> ${away} It doesn't need these 3 tiles.`,ts:sortT2(spare)}:{h:`<b>Hint: stop here.</b> ${away} You don't have 3 tiles it can spare.`,ts:[]};
-  if(PR.at==='court'){const n=spare.slice(0,PR.offer);return n.length?{h:`<b>Hint: pass ${n.length===1?'this tile':'these '+n.length}.</b> ${away} It doesn't need ${n.length===1?'it':'them'}.`,ts:sortT2(n)}:{h:`<b>Hint: ${PR.offer?'no courtesy pass':'just continue'}.</b> ${PR.offer?away+' It needs the tiles you have.':pAcross()+" doesn't want to trade."}`,ts:[]}}
-  return{h:`<b>Hint: pass these 3.</b> ${away} ${spare.length===3?"It doesn't need them.":'Losing them hurts your top hands least.'}`,ts:sortT2(ts)}}
+  if(PR.at==='ask')return spare.length===3?{r,h:`<b>Hint: keep passing.</b> ${away} It doesn't need these 3 tiles.`,ts:sortT2(spare)}:{r,h:`<b>Hint: stop here.</b> ${away} You don't have 3 tiles it can spare.`,ts:[]};
+  if(PR.at==='court'){const n=spare.slice(0,PR.offer);return n.length?{r,h:`<b>Hint: pass ${n.length===1?'this tile':'these '+n.length}.</b> ${away} It doesn't need ${n.length===1?'it':'them'}.`,ts:sortT2(n)}:{r,h:`<b>Hint: ${PR.offer?'no courtesy pass':'just continue'}.</b> ${PR.offer?away+' It needs the tiles you have.':pAcross()+" doesn't want to trade."}`,ts:[]}}
+  return{r,h:`<b>Hint: pass these 3.</b> ${away} ${spare.length===3?"It doesn't need them.":'Losing them hurts your top hands least.'}`,ts:sortT2(ts)}}
 // the hint's tiles stand for tiles on the rack (fgHintIds, by tile id): a tap marks that tile there, and a mark made on the rack shows here
 let fgHintIds=[];
 function fgHintSync(){const el=$('fgch');if(!el)return;const type=id=>(PR.tiles.find(x=>x.id===id)||{}).t;
@@ -1733,7 +1744,8 @@ function fgHintSync(){const el=$('fgch');if(!el)return;const type=id=>(PR.tiles.
   fgHintIds.forEach((id,i)=>{if(PR.sel.has(id))return;const other=PR.tiles.find(x=>x.t===type(id)&&PR.sel.has(x.id)&&!fgHintIds.includes(x.id));if(other)fgHintIds[i]=other.id});   // you marked another copy of the same tile
   el.querySelectorAll('.pgot [data-i]').forEach(b=>{const id=fgHintIds[+b.dataset.i],on=PR.sel.has(id);b.classList.toggle('sel',on);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',tname(type(id))+(on?', marked to pass':', mark to pass'))})}
 function fgCharHint(){const x=fgTips()?fgCharTip():null,can=!!x&&!!x.ts.length&&pMax()>0;
-  $('fgch').innerHTML='<button type="button" id="fgchb"></button>'+`<div role="status">${x?`<p>${x.h}</p>${x.ts.length?`<div class="pgot">${x.ts.map((t,i)=>tile(t,'',can?`role="button" tabindex="0" data-i="${i}"`:'')).join('')}</div>${can?'<p class="htap">Tap a tile here to mark it on your rack.</p>':''}`:''}`:''}</div>`;
+  $('fgch').innerHTML='<button type="button" id="fgchb"></button>'+`<div role="status">${x?`<p>${x.h}</p>${x.ts.length?`<div class="pgot">${x.ts.map((t,i)=>tile(t,'',can?`role="button" tabindex="0" data-i="${i}"`:'')).join('')}</div>${can?'<p class="htap">Tap a tile here to mark it on your rack.</p>':''}`:''}`:''}</div><div id="fgneed">${x?fgHandBox(x.r,/away from/.test(x.h)):''}</div>`;
+  $('fgneed').onclick=fgHandTap(()=>x.r,fgCharHint);
   fgHintIds=[];if(can)x.ts.forEach(t=>fgHintIds.push(PR.tiles.find(y=>y.t===t&&!fgHintIds.includes(y.id)).id));fgHintSync();
   const tap=e=>{const b=e.target.closest('[data-i]');if(b)pMark(fgHintIds[+b.dataset.i])},got=$('fgch').querySelector('.pgot');
   if(can&&got){got.onclick=tap;got.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tap(e)}}}
@@ -1753,12 +1765,12 @@ const fgEnd=()=>FG.net==='guest'?'Leave game':'End game';
 // End game asks once more before it ends
 function fgQuit(b){let arm=0;b.onclick=()=>{if(!arm){arm=1;b.textContent=FG.net==='guest'?'Tap again to leave':'Tap again to end this game';setTimeout(()=>{arm=0;if(b.isConnected)b.textContent=fgEnd()},4000);return}fgReset();PR.tiles=[];PR.passes=[];PR.got=[];pRender();scrollTo(0,0)}}
 function fgPlay(){
-  $('practice').innerHTML=`<div class="fg"><div class="fgopps" id="fgopps"></div><div class="fgtab" id="fgtab"></div><div class="fgadv">${fgMyCk()}<div id="fgsay" role="status"></div><div id="fgmore" style="display:contents"></div></div>
+  $('practice').innerHTML=`<div class="fg"><div class="fgopps" id="fgopps"></div><div class="fgtab" id="fgtab"></div><div class="fgadv">${fgMyCk()}<div id="fgsay" role="status"></div><div id="fgneed"></div><div id="fgmore" style="display:contents"></div></div>
     <div class="fgrk"><div class="fgupr" id="fgupr"><span class="lab">Face up</span><div id="fgup" role="img"></div></div><div class="rack" id="fgrack" role="group" aria-label="Your tiles"></div></div>
     <div class="fgbtn"><button type="button" id="fghint"></button><button type="button" id="fgcard">Card</button><button type="button" id="fgsort">Sort</button><button type="button" id="fgno" class="no">No thanks</button><button type="button" id="fggo" class="go"></button></div>
     <div class="fgfoot"><span>${FG.net?'Game '+FG.code:'Computer players: '+FGLV[FG.seats[1].lv??2][0]}</span><button type="button" class="fgend" id="fgquit">${fgEnd()}</button></div></div>`;
   FG.busy=dragRack($('fgrack'),{locked:()=>FG.st!=='play',tap:fgTap,move:(id,to)=>moveTile(FG.seats[0].tiles,id,to),draw:f=>{fgSave();fgDraw();if(f!=null)fgFocus(f)},after:()=>fgDraw()});
-  $('fghint').onclick=()=>{fgTipSet(!fgTips());fgDraw()};$('fgcard').onclick=()=>openView(null);
+  $('fghint').onclick=()=>{fgTipSet(!fgTips());fgDraw()};$('fgcard').onclick=()=>openView(fgAbout,!!fgAbout,false);$('fgneed').onclick=fgHandTap(()=>fgAbout,fgDraw);
   $('fgsort').onclick=()=>{FG.seats[0].tiles.sort((a,b)=>ORDER.indexOf(a.t)-ORDER.indexOf(b.t));fgSave();fgDraw()};
   $('fgsay').onclick=e=>{if(e.target.closest('#fgdrawn'))fgDrawnTap()};$('fgsay').onkeydown=e=>{if(e.target.id==='fgdrawn'&&(e.key==='Enter'||e.key===' ')){e.preventDefault();if(!e.repeat)fgDrawnTap()}};
   $('fgno').onclick=()=>fgAct('no');
@@ -1774,9 +1786,12 @@ function fgDraw(){if(FG.st!=='play'||!$('fgopps'))return;const me=FG.seats[0],ou
   // left, across, right: where they'd sit around the table
   fgPut('fgopps',[3,2,1].map(i=>{const s=FG.seats[i],act=open?FG.last.from===i:FG.turn===i;return`<div class="fgopp ${s.off&&!s.auto?'gone':act?'act':''} ${s.name.length>7?'long':''}">${fgFace(s.face||s.name)}<strong><span>${esc(s.name)}</span> <em>${FGN[i]}</em></strong>${frTag(s)}<small>${pl(s.tiles.length,'tile')}<span class="hd"> hidden</span>${fgTime()?`<span class="mk"><span class="sr-only">, last throw took </span>${fgCk}${s.ms==null?'–':fgMS(s.ms+500)}</span>`:''}</small>${fgExp(s.exp)||'<small class="nof">Nothing face up</small>'}</div>`}).join(''));
   fgPut('fgtab',`<div class="h"><span>Thrown tiles: ${n}</span><span>${FG.wall.length} left in the wall</span></div><div class="fgdisc ${n>30?'many':''}">${FG.disc.map((t,i)=>tile(t,i===n-1&&open?'last':'')).join('')}</div>`);
-  const won=mine&&fgWon(0),hint=fgTips()&&(ask||mine)&&!won,from=ask&&esc(FG.seats[FG.last.from].name),dr=won?null:fgDrawn(),foc=document.activeElement&&document.activeElement.id==='fgdrawn';
-  fgPut('fgsay',`<div class="l">${FG.sayT&&!stop?dr?tile(dr.t,dr.id===FG.sel?'sel':'',`role="button" tabindex="0" id="fgdrawn" aria-pressed="${dr.id===FG.sel}" aria-label="${tname(dr.t)}, the tile you drew. ${dr.id!==FG.sel?'Tap to select it':dr.t==='J'?'Selected':'Tap again to throw it'}"`):tile(FG.sayT):''}<p>${stop?frStop(out):ask?(FG.ask.mj?`<b>${from} threw ${aThe(FG.last.t)}. That's Mahjong!</b> Take it to win.`:`<b>${from} threw ${aThe(FG.last.t)}. Want it?</b> The game waits for you. Tiles you call go face up.`):won?`<b>That's Mahjong!</b> You finished ${fgHand(won)}.`:dr&&dr.id===FG.sel&&dr.t!=='J'?FG.say.replace(' Tap the tile you want to throw.','')+' Tap it again to throw it.':hint?FG.say.replace(' Tap the tile you want to throw.',''):FG.say+(FG.net&&open&&FG.last.t!=='J'?' Seeing if anyone wants it.':'')}</p></div>${hint?`<p class="hint" id="fghtx">${fgHint()}</p>`:''}`);
+  const won=mine&&fgWon(0),hint=fgTips()&&(ask||mine)&&!won,from=ask&&esc(FG.seats[FG.last.from].name),dr=won?null:fgDrawn(),foc=document.activeElement&&document.activeElement.id==='fgdrawn',tip=hint?fgHint():null;
+  // with Tiles I need on, the hand stays up while the others play, so the screen doesn't jump
+  fgAbout=!fgTips()||won||stop?null:tip?tip.r||null:fgRank(0).live[0]||null;
+  fgPut('fgsay',`<div class="l">${FG.sayT&&!stop?dr?tile(dr.t,dr.id===FG.sel?'sel':'',`role="button" tabindex="0" id="fgdrawn" aria-pressed="${dr.id===FG.sel}" aria-label="${tname(dr.t)}, the tile you drew. ${dr.id!==FG.sel?'Tap to select it':dr.t==='J'?'Selected':'Tap again to throw it'}"`):tile(FG.sayT):''}<p>${stop?frStop(out):ask?(FG.ask.mj?`<b>${from} threw ${aThe(FG.last.t)}. That's Mahjong!</b> Take it to win.`:`<b>${from} threw ${aThe(FG.last.t)}. Want it?</b> The game waits for you. Tiles you call go face up.`):won?`<b>That's Mahjong!</b> You finished ${fgHand(won)}.`:dr&&dr.id===FG.sel&&dr.t!=='J'?FG.say.replace(' Tap the tile you want to throw.','')+' Tap it again to throw it.':hint?FG.say.replace(' Tap the tile you want to throw.',''):FG.say+(FG.net&&open&&FG.last.t!=='J'?' Seeing if anyone wants it.':'')}</p></div>${hint?`<p class="hint" id="fghtx">${tip.h}</p>`:''}`);
   if(foc&&$('fgdrawn'))$('fgdrawn').focus({preventScroll:true});
+  fgPut('fgneed',hint||fgNeed()?fgHandBox(fgAbout,tip&&/away from/.test(tip.h)):'');
   const sw=mine&&!won?fgSwaps(0):[];
   fgPut('fgmore',stop?frStopBtn(out):ask&&FG.ask.gs.length&&!FG.ask.mj?`<div class="fgopts" role="group" aria-label="How to take it">${FG.ask.gs.map((g,k)=>`<button type="button" data-k="${k}" aria-pressed="${k===FG.ask.k}">Take it as ${g.length}<span class="g">${g.map(t=>tile(t)).join('')}</span></button>`).join('')}</div>`
     :won?'<button type="button" class="win" id="fgwin">Mahjong!</button>':sw.map((w,k)=>`<button type="button" class="sw2" data-w="${k}">Swap your ${tname(w.t)} for ${w.k?esc(FG.seats[w.k].name)+"'s":'your face up'} Joker</button>`).join(''));
@@ -1786,14 +1801,15 @@ function fgDraw(){if(FG.st!=='play'||!$('fgopps'))return;const me=FG.seats[0],ou
   $('fggo').disabled=FR.busy||!ask&&!(mine&&sel);$('fgno').disabled=FR.busy;$('fggo').textContent=ask?(FG.ask.mj?'Mahjong!':'Call it'):!mine?'Wait':sel?'Throw '+tname(sel.t):'Pick a tile'}
 function fgOverDraw(){const{i,r,from,t}=FG.res,st=fgStats(),you=i===0,nm=i===null?'':esc(FG.seats[i].name);
   const show=(x,mark)=>{let h=patHTML(x);if(mark){const el=document.createElement('div');el.innerHTML=h;const q=[...el.querySelectorAll('.t.ok, .t.jk')].filter(e=>e.classList.contains('jk')?mark==='J':e.classList.contains(/\d/.test(mark)?mark[1]:mark==='0'?'Z':mark)&&e.querySelector('b').textContent===(/\d[BCD]/.test(mark)?mark[0]:HON[mark][0])).pop();if(q)q.classList.add('lastt');h=el.innerHTML}return h};
-  let mine='';if(!you){const p=fgRank(0),b=p.live[0];if(b){const no=new Map();b.g.forEach((gr,gi)=>gr.tiles.forEach((q,k)=>{if(b.s.marks[gi][k]==='no')no.set(q,gr.jok)}));const one=b.s.miss===1&&[...no][0];
-      mine=`<div class="pstep"><h3>You were ${b.s.miss} away</h3><p><b>${hlab(b.h)}.</b> ${one?`You still needed ${/^[8]/.test(one[0])?'an':'a'} ${tname(one[0])}${one[1]?' or a Joker':''}.`:'The faded tiles are the ones you still needed.'}</p>${show(b)}</div>`}
+  let mine='',near=null;if(!you){const p=fgRank(0),b=p.live[0];if(b){const no=new Map();b.g.forEach((gr,gi)=>gr.tiles.forEach((q,k)=>{if(b.s.marks[gi][k]==='no')no.set(q,gr.jok)}));const one=b.s.miss===1&&[...no][0];
+      mine=`<div class="pstep"><h3>You were ${b.s.miss} away</h3><p><b>${hlab(b.h)}.</b> ${one?`You still needed ${/^[8]/.test(one[0])?'an':'a'} ${tname(one[0])}${one[1]?' or a Joker':''}.`:'The faded tiles are the ones you still needed.'}</p>${show(b)}<div class="fghb">${fgSeeBtn('me')}</div></div>`;near=b}
     else mine='<div class="pstep"><h3>Your hand was stuck</h3><p>None of the hands on your card could be made with your tiles any more.</p></div>'}
   $('practice').innerHTML=`<div class="fgres"><div class="pstep"><h2 id="fgh" tabindex="-1" class="${you?'w':''}">${i===null||you?'':fgFace(FG.seats[i].face||nm)}${i===null?'Nobody won this one':you?'Mahjong! You won':nm+' won this one'}</h2><p>${i===null?'The wall ran out of tiles before anyone finished a hand.':from!==null?`${from?esc(FG.seats[from].name):'You'} threw ${aThe(t)}, the last tile ${you?'you':nm} needed.`:you?'You drew the last tile you needed.':`${nm} drew the last tile they needed.`}</p>
-    ${r?`<p style="margin-top:10px">${hlab(r.h)}</p>${cardLine(r.h)}${show(r,t)}`:''}</div>${mine}${fgAvg()}
+    ${r?`<p style="margin-top:10px">${hlab(r.h)}</p>${cardLine(r.h)}${show(r,t)}<div class="fghb">${fgSeeBtn('won')}</div>`:''}</div>${mine}${fgAvg()}
     <div class="pstep"><h3>Your games</h3><p>${pl(st.n,'game')} played, ${st.w} won.${you&&F.log?' This win is saved in your game log.':''}</p></div>
     <div class="pstep fgall" id="fgall" ${FG.all?'':'hidden'}><h3>Everyone's tiles</h3>${FG.seats.map((s,i)=>{const h=s.tiles.map(x=>x.t);sortT(h);return`<h4>${fgFace(s.face||s.name)}${esc(s.name)}${i?` <em>${FGN[i]}</em>`:''}</h4>${fgExp([...s.exp,...(h.length?[h]:[])])}`}).join('')}</div>
     ${FG.net?'':fgLvPick()+fgSwitch()}<div class="fgacts"><button type="button" id="fgsee" aria-expanded="${!!FG.all}">${FG.all?'Hide':'See'} everyone's tiles</button>${FG.net==='guest'?`<p class="frwait" role="status">${FR.lost?frStop([]):`Waiting for ${esc(FG.seats[FG.hostAt].name)} to start another game.`}</p>`:'<button type="button" class="fgbig" id="fgagain">Play again</button>'}${FG.net?`<button type="button" id="fgquit">${fgEnd()}</button>`:''}</div></div>`;
+  $('practice').querySelectorAll('.fghb').forEach(b=>b.onclick=fgHandTap(k=>k==='me'?near:r));
   $('fgsee').onclick=()=>{FG.all=!FG.all;fgOverDraw();if(FG.all)$('fgall').scrollIntoView({block:'nearest'})};
   if(FG.net){fgQuit($('fgquit'));if($('fgagain'))$('fgagain').onclick=frAgain;return}
   $('fgagain').onclick=fgDeal;fgLvOn();fgSwitchOn()}
@@ -2057,7 +2073,7 @@ const HELP={
     ['Full game',1,['Pick <b>Easy</b>, <b>Medium</b> or <b>Hard</b> computer players, then tap <b>Deal the tiles</b>.','To choose who you play, tap <b>Left</b>, <b>Across</b> or <b>Right</b>, then a face. Seats left on <b>Random</b> get someone new each game.','Do the Charleston: tap 3 tiles to pass, three times. Then keep passing or stop, and make the courtesy pass.','On your turn a tile is drawn for you. Tap the tile you want to throw, then <b>Throw</b>. To throw the tile you just drew, you can tap it in the <b>Your turn</b> box, then tap it again.','When you could use a tile someone threw, the game stops and asks. Tap <b>Call it</b> or <b>No thanks</b>.','The first to finish a hand on your card wins.']],
     ['Playing with friends',1,['Pick <b>Friends on their own phones</b>, type your name and tap <b>Invite friends</b>.','Friends scan the QR code, tap the link you text them, or tap <b>Join a friend\'s game with a code</b> and type the 4 letters. They can be far away, but everyone needs the internet.','Tap <b>Deal the tiles</b>. Computer players take the empty seats.','Everyone passes at the same time. The second Charleston happens only if everyone wants it.','When someone could use a tile, the others see <b>Seeing if anyone wants it</b>. There is no time limit.']],
     ['Good to know with friends',0,['The phone that sent the invite runs the game. If it is locked or leaves MJ Finder, everyone waits until it is back.','If a friend loses the connection, the game waits. The person who sent the invite can let the computer play for them. The friend gets the seat back when they return.','If a phone can\'t join, try mobile data on that phone, or turn off its VPN.','There is no timer in games with friends.']],
-    ['Buttons in the full game',0,['<b>Show hints</b> and <b>Hide hints</b> turn MJ Finder\'s advice on and off. Hints are just as good at every level.','<b>Show timer</b>, on the screen where you deal, shows how long each pass and throw takes. There is no limit. Your averages come at the end.','<b>Card</b> opens your card. <b>Sort</b> puts your tiles in order, or drag them.','You can leave and come back later. The game waits for you. If you reload during the Charleston, though, it starts over.']],
+    ['Buttons in the full game',0,['<b>Show hints</b> and <b>Hide hints</b> turn MJ Finder\'s advice on and off. Hints are just as good at every level.','Under a hint, <b>Show on card</b> opens your card with that hand highlighted. <b>Show tiles I need</b> shows the hand with the tiles you still need faded, and stays on until you hide it.','<b>Show timer</b>, on the screen where you deal, shows how long each pass and throw takes. There is no limit. Your averages come at the end.','<b>Card</b> opens your card. With hints on, the hand you are closest to is highlighted. <b>Sort</b> puts your tiles in order, or drag them.','You can leave and come back later. The game waits for you. If you reload during the Charleston, though, it starts over.']],
     ['Charleston',0,['Only the passing. Pass your tiles, choose the hand you would go for, then tap <b>Compare with MJ Finder</b> to see how you did.']],
     ['One pass',0,['The quick one. Choose 3 tiles to pass and a hand, then compare.']]]};
 let helpFrom=null;const helpOpen=()=>!$('helpdlg').hidden;
@@ -2088,16 +2104,17 @@ $('hidep').checked=store.get('mj.hidep')==='1';$('hidep').onchange=()=>{store.se
 let blurOn=true;
 let lastRanked=[];
 // r: a ranked hand, or null for the plain card (Full game, where ranks would be a tip)
-function openView(r){
-  const h=r&&r.h,rk=new Map();if(r)lastRanked.slice(0,3).forEach((x,i)=>rk.set(x.h,{n:i+1,miss:x.s.miss}));
+// solo: highlight just this hand (Full game), and say whether the other rows start blurred
+function openView(r,solo,blur=true){
+  const h=r&&r.h,rk=new Map();if(solo)rk.set(h,{n:'★',miss:r.s.miss});else if(r)lastRanked.slice(0,3).forEach((x,i)=>rk.set(x.h,{n:i+1,miss:x.s.miss}));
   if(r&&!rk.has(h)){const i=lastRanked.indexOf(r);rk.set(h,{n:i+1,miss:r.s.miss})}
-  const badge=x=>{const b=rk.get(x);return b?`<span class="rk r${Math.min(b.n,4)}"><b>${b.n}</b><small>${b.miss===0?'Mahjong!':b.miss+' away'}</small></span>`:''};const pages=[...new Set(card.secs.map(x=>x.page))].sort((a,b)=>a-b);
+  const badge=x=>{const b=rk.get(x);return b?`<span class="rk r${solo?1:Math.min(b.n,4)}"><b>${b.n}</b><small>${b.miss===0?'Mahjong!':b.miss+' away'}</small></span>`:''};const pages=[...new Set(card.secs.map(x=>x.page))].sort((a,b)=>a-b);
   $('mpages').innerHTML=pages.map(pn=>{let firstDone=false;return `<div class="pgc"><div class="pgno">Page ${pn}</div><section class="pg" data-p="${pn}">${
     card.secs.map((sc,si)=>[sc,si]).filter(([sc])=>sc.page===pn).map(([sc,si])=>{
       const rows=card.hands.filter(x=>x.si===si).sort((a,b)=>a.row-b.row);if(!rows.length)return'';
       const first=!firstDone;firstDone=true;
       return (first?`<h3 class="hv"><span></span><span>${esc(sc.name)}</span><span class="vl">VALUES</span></h3>`:`<h3>${esc(sc.name)}</h3>`)+rows.map(x=>`<div class="srow ${rk.has(x)?'on':'off'} ${x===h?'cur':''}">${badge(x)}${cardLine(x)}</div>`).join('')}).join('')}<div class="fade"></div></section></div>`}).join('');
-  setBlur(!!r);$('mblur').style.visibility=r?'':'hidden';
+  setBlur(!!r&&blur);$('mblur').style.visibility=r?'':'hidden';
   $('modal').hidden=false;document.body.style.overflow='hidden';
   // open on the #1 pick (best hand), whichever hand's View was tapped
   const top1=$('mpages').querySelector('.rk.r1'),on=(top1&&top1.closest('.srow'))||$('mpages').querySelector('.srow.cur'),pg=on&&on.closest('.pg'),box=$('mpages');
@@ -2481,7 +2498,7 @@ frLink();
 </script>
 <div id="updbar" class="updbar" role="status" hidden><span>A new version is ready.</span><button type="button" id="updbtn">Update</button></div>
 <script>{/* App version: bump with each release and add a line to VERSIONS.md. */
-const APP_VERSION='2.29';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
+const APP_VERSION='2.30';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
 window.setVer=()=>{const v=document.getElementById('setver');if(!v)return;const y=window.mjCardYear||'';v.textContent='Mahjong Hand Finder v'+APP_VERSION+(y?' · '+y+' card':'')+(bs?' · build '+bs:'')};setVer();window.APP_VERSION=APP_VERSION}</script>
 <script>{/* Update check: Home Screen apps keep the old page; this fetches the page fresh and reloads when the build stamp changes. */
 const cur=(document.querySelector('meta[name=app-build]')||{}).content||'';let busy=false,nb='';
