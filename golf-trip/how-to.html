@@ -22,7 +22,7 @@
 <header class="bar"><h1>Golf trip planner</h1><a class="btn" href="./">Open the app</a></header>
 <main class="setup guide">
 <div><h2 class="title">How to use it</h2><p>You need a list of courses for the place you’re going. Claude, an AI assistant, can research it for you. Then you narrow the list down here and vote as a group.</p>
-<p class="soft" style="margin-top:8px">Jump to: <a href="#group">vote as a group</a>, <a href="#sheet">change your Google Sheet safely</a>, <a href="#questions">questions</a></p></div>
+<p class="soft" style="margin-top:8px">Jump to: <a href="#group">vote as a group</a>, <a href="#add">add a course</a>, <a href="#sheet">change your Google Sheet safely</a>, <a href="#questions">questions</a></p></div>
 
 <section class="panel"><h2>1. Fill in the starter file</h2>
 <ol><li>Download the file and open it in Excel, Numbers, or Google Sheets.</li>
@@ -53,11 +53,33 @@
 <li>Choose <b>File</b>, then <b>Save as Google Sheets</b>.</li>
 <li>In the app, click <b>Use a Google Sheet</b> and follow the steps there. They take about five minutes.</li>
 <li>Add each golfer’s name, and send each one their own link. To add more later, go to <b>Picks</b> and click <b>Invite golfers</b>.</li>
-<li>On <b>Location</b>, enter where you’re staying and click <b>Get drive times</b>.</li></ol>
+<li>On <b>Location</b>, enter where you’re staying and click <b>Get drive times</b>. <b>See it in Google Maps</b> shows whether it’s the right place.</li></ol>
 <p class="note">Picks shows who still has to vote. Golfers see the day plan, and only the person who set up the sheet can change it.</p></section>
 
+<section class="panel" id="add"><h2>Add a course that isn’t listed</h2>
+<p>With a Google Sheet, the person who set up the trip can add a course in the app:</p>
+<ol><li>On <b>Location</b>, click <b>Add a course</b>. If the app asks you to <a href="#update">update your sheet’s script</a>, do that first.</li>
+<li>Type the name and city. Add the prices, phone, days ahead you can book, and anything else you know. The app doesn’t look these up.</li>
+<li>Click <b>Add course</b>. It goes at the bottom of your sheet’s course tabs, and your golfers see it when they reload the app.</li></ol>
+<p class="note" style="margin-bottom:12px">To fix a mistake later, change the course in the sheet. Your other tabs, such as Summary or My planner, don’t get the new course.</p>
+<p><b>Add one by hand, or to an Excel file</b></p>
+<ol><li>On the <b>Courses</b> tab, go to the first empty row at the bottom. Type the course name and city, and anything else you know. For <b>Price basis</b>, type “Estimate”. Don’t add rows in the middle, because that can move formulas out of line.</li>
+<li>The <b>Prices by day</b>, <b>Course details</b> and <b>Booking policies</b> tabs are optional. If you use them, put the course on the same row number as on Courses, and spell its name the same.</li>
+<li>With a Google Sheet, reload the app, then click <b>Get drive times</b> on Location. With an Excel file, save it under the same name and choose it again. Your votes stay.</li>
+<li>If you don’t see the course on <b>Narrow down</b>, click <b>Clear filters</b>.</li></ol>
+<p class="note">Claude can look up the details. In the chat where it made your file, ask: “Add [course name] in [city] to my golf trip. Give me one row to paste at the bottom of each course tab.” Check the price with the course.</p></section>
+
+<section class="panel" id="update"><h2>Update your sheet’s script</h2>
+<p>Do this only when the app asks. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p>
+<ol><li>In the app, go to <b>Location</b>, click <b>Add a course</b>, then <b>Copy the script</b>.</li>
+<li>Open your Google Sheet. Choose <b>Extensions</b>, then <b>Apps Script</b>.</li>
+<li>Delete what’s in the editor, paste the new script, and click the save icon.</li>
+<li>Click <b>Deploy</b>, then <b>Manage deployments</b>. Don’t choose New deployment, because that makes a different link.</li>
+<li>Click the pencil. Under <b>Version</b>, choose <b>New version</b>, then click <b>Deploy</b>.</li>
+<li>Go back to the app and click <b>I’ve updated it</b>.</li></ol></section>
+
 <section class="panel" id="sheet"><h2>Change your Google Sheet safely</h2>
-<p>You connect the sheet once. After that, everyone uses the app, and it saves votes, notes, and the day plan in the sheet for you. Open the sheet again only to change course information, such as a price. The app shows the change the next time it’s opened or reloaded.</p>
+<p>You connect the sheet once. After that, everyone uses the app, and it saves votes, notes, and the day plan in the sheet for you. You can also add a course in the app. Open the sheet again only to change course information, such as a price. The app shows the change the next time it’s opened or reloaded.</p>
 <p><b>Safe to do</b></p>
 <ul><li>Update prices and other facts. In a file from Claude, change prices on <b>Prices by day</b>, because the prices on <b>Courses</b> are usually formulas that fill in from there.</li>
 <li>Change colors, and resize rows or columns.</li>

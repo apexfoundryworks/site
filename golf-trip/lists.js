@@ -65,6 +65,9 @@ export function readList(tabs, title) {
       prices: days.length ? days.map(x => x.cols && [0, 1, 2].map(t => live ? num(p?.r[x.cols[t]]) : avg[t])) : [avg]
     };
   });
+  // A course added without a state belongs with the rest when they're all in one state
+  const states = [...new Set(courses.map(c => c.state))].filter(s => s !== 'Other');
+  if (states.length === 1) for (const c of courses) c.state = states[0];
   return { title, first, last, stay, days: days.length ? days.map(({ label, short }) => ({ label, short })) : [{ label: 'Price', short: 'Price' }], courses };
 }
 
