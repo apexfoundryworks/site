@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Free apps for game night, the golf course, the workshop and the desk, with no ads and every feature included: Mahjong Hand Finder, the Rink Rally party game, Golf Stats, BoltForge for 3D printing, an Enigma machine with the Bombe that breaks its codes, Typewriter, and Punch Card.">
+  <meta name="description" content="Free apps for game night, the golf course, the workshop and the desk, with no ads and every feature included: Mahjong Hand Finder, the Rink Rally party game, Golf Stats, the Golf Trip Planner, BoltForge for 3D printing, an Enigma machine with the Bombe that breaks its codes, Typewriter, and Punch Card.">
   <title>Apex Foundry Works</title>
   <link rel="canonical" href="https://apexfoundryworks.com/">
   <link rel="alternate" type="application/rss+xml" title="Apex Foundry Works blog" href="/blog/feed.xml">
@@ -31,7 +31,7 @@
   <meta property="og:site_name" content="Apex Foundry Works">
   <meta property="og:url" content="https://apexfoundryworks.com/">
   <meta property="og:title" content="Apex Foundry Works">
-  <meta property="og:description" content="Free apps for game night, the golf course, the workshop and the desk, with no ads and every feature included: Mahjong Hand Finder, the Rink Rally party game, Golf Stats, BoltForge for 3D printing, an Enigma machine with the Bombe that breaks its codes, Typewriter, and Punch Card.">
+  <meta property="og:description" content="Free apps for game night, the golf course, the workshop and the desk, with no ads and every feature included: Mahjong Hand Finder, the Rink Rally party game, Golf Stats, the Golf Trip Planner, BoltForge for 3D printing, an Enigma machine with the Bombe that breaks its codes, Typewriter, and Punch Card.">
   <meta property="og:image" content="https://apexfoundryworks.com/assets/share.png?v=2">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
@@ -93,10 +93,9 @@
     h1 { margin: 16px 0 12px; color: var(--navy); font-size: clamp(2rem, 4vw, 3rem); line-height: 1.04; letter-spacing: -.035em; }
     .intro { max-width: 42ch; margin: 0; color: var(--muted); font-size: 1.05rem; line-height: 1.55; }
     .quick { grid-area: quick; }
-    .quick ul { display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; }
+    .quick ul { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 0; padding: 0; list-style: none; }
     .quick a { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 18px 8px 14px; border: 1px solid #e1e8ef; border-radius: 18px; color: var(--navy); font-weight: 700; text-align: center; text-decoration: none; transition: transform .16s ease, box-shadow .16s ease, border-color .16s ease; }
     .quick a:hover, .quick a:focus-visible { transform: translateY(-2px); border-color: var(--blue); box-shadow: 0 12px 28px rgba(11,31,58,.1); }
-    .quick li:last-child:nth-child(odd) { grid-column: 1 / -1; }
     .app-icon { display: grid; place-items: center; flex: none; width: 80px; height: 80px; overflow: hidden; border-radius: 23%; }
     .app-icon img { display: block; width: 100%; height: 100%; }
     .app-icon svg { width: 78%; height: 78%; }
@@ -157,6 +156,13 @@
     .help-card.dark span:not(.eyebrow) { color: #c9d6e4; }
     .help-card.dark em { color: #ff8094; }
     footer { padding: 24px; text-align: center; color: var(--muted); font-size: .9rem; }
+    /* Small iPads and narrow windows: three icons across need smaller tiles. */
+    @media (min-width: 761px) and (max-width: 1000px) {
+      .hero { column-gap: 28px; }
+      .quick ul { gap: 10px; }
+      .quick a { padding: 14px 4px 12px; font-size: .84rem; }
+      .quick .app-icon { width: 60px; height: 60px; }
+    }
     @media (max-width: 760px) {
       header { align-items: flex-start; flex-direction: column; gap: 4px; padding-top: 14px; padding-bottom: 6px; }
       /* 44px tall links, so they are easy to tap */
@@ -248,6 +254,7 @@
           <li><a href="/mahjong/"><span class="app-icon"><img src="/mahjong/icons/icon-192.png" alt="" width="192" height="192"></span><span>Mahjong</span></a></li>
           <li><a href="https://centerlinesports.app/rink-rally/"><span class="app-icon ice"><svg viewBox="0 0 64 64" aria-hidden="true"><rect x="4" y="50" width="56" height="6" rx="3" fill="#dceefb" stroke="#0b1f3a" stroke-width="2.5"/><path d="M8 44 V28 H26 V16 H44 L50 28 H56 V44 Z" fill="#f9f6ee" stroke="#0b1f3a" stroke-width="3" stroke-linejoin="round"/><path d="M30 19 H42 L46 27 H30 Z" fill="#9cc7f0" stroke="#0b1f3a" stroke-width="2"/><rect x="8" y="34" width="48" height="5" fill="#c8102e"/><text x="17" y="33" text-anchor="middle" font-family="Arial, Helvetica, sans-serif" font-size="9" font-weight="700" fill="#0b1f3a">7</text><circle cx="18" cy="46" r="5" fill="#0b1f3a"/><circle cx="46" cy="46" r="5" fill="#0b1f3a"/></svg></span><span>Rink Rally</span></a></li>
           <li><a href="/golf/"><span class="app-icon"><img src="/golf/icon-192.png" alt="" width="192" height="192"></span><span>Golf Stats</span></a></li>
+          <li><a href="/golf-trip/"><span class="app-icon"><img src="/golf-trip/icons/icon-192.png" alt="" width="192" height="192"></span><span>Golf Trip</span></a></li>
           <li><a href="/boltforge/"><span class="app-icon"><img src="/boltforge/icons/icon-192.png" alt="" width="192" height="192"></span><span>BoltForge</span></a></li>
           <li><a href="/enigma/"><span class="app-icon"><img src="/enigma/icons/icon-192.png" alt="" width="192" height="192"></span><span>Enigma</span></a></li>
           <li><a href="/bombe/"><span class="app-icon"><img src="/bombe/icons/icon-192.png" alt="" width="192" height="192"></span><span>Bombe</span></a></li>
@@ -359,7 +366,7 @@
       <a class="help-card dark" href="/contact/"><span class="eyebrow">Get in touch</span><h2>Send us a message</h2><span>Ask a question, report a problem, or suggest the next game.</span><em>Contact us →</em></a>
     </section>
   </main>
-  <footer>© <span id="year">2026</span> Apex Foundry Works. All rights reserved. · <a href="/mahjong/" style="color:inherit">Mahjong</a> · <a href="/golf/" style="color:inherit">Golf Stats</a> · <a href="/boltforge/" style="color:inherit">BoltForge</a> · <a href="/enigma/" style="color:inherit">Enigma</a> · <a href="/bombe/" style="color:inherit">Bombe</a> · <a href="/typewriter/" style="color:inherit">Typewriter</a> · <a href="/punchcard/" style="color:inherit">Punch Card</a> · <a href="/blog/" style="color:inherit">Blog</a> · <a href="/about/" style="color:inherit">About</a> · <a href="/faq/" style="color:inherit">FAQ</a> · <a href="/contact/" style="color:inherit">Contact</a> · <a href="/terms/" style="color:inherit">Terms</a> · <a href="/?view=app" data-view="app" style="color:inherit">Switch to app view</a></footer>
+  <footer>© <span id="year">2026</span> Apex Foundry Works. All rights reserved. · <a href="/mahjong/" style="color:inherit">Mahjong</a> · <a href="/golf/" style="color:inherit">Golf Stats</a> · <a href="/golf-trip/" style="color:inherit">Golf Trip Planner</a> · <a href="/boltforge/" style="color:inherit">BoltForge</a> · <a href="/enigma/" style="color:inherit">Enigma</a> · <a href="/bombe/" style="color:inherit">Bombe</a> · <a href="/typewriter/" style="color:inherit">Typewriter</a> · <a href="/punchcard/" style="color:inherit">Punch Card</a> · <a href="/blog/" style="color:inherit">Blog</a> · <a href="/about/" style="color:inherit">About</a> · <a href="/faq/" style="color:inherit">FAQ</a> · <a href="/contact/" style="color:inherit">Contact</a> · <a href="/terms/" style="color:inherit">Terms</a> · <a href="/?view=app" data-view="app" style="color:inherit">Switch to app view</a></footer>
   <script>document.getElementById("year").textContent = new Date().getFullYear();</script>
 </body>
 </html>
