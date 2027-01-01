@@ -626,13 +626,17 @@
   document.getElementById('topView').onclick = () => { viewer.el = 1.5; viewer.az = -1.5708; viewer.draw(); };
 
   const mq = window.matchMedia('(max-width:760px)'), more = document.getElementById('more');
-  const syncMore = () => { if (!mq.matches) more.open = true; else if (!more.dataset.touched) more.open = false; };
+  // On phones the view buttons join the icon row at the top; on wider screens they sit over the 3D view.
+  const viewBtns = document.querySelector('.viewbtns'), stageEl = document.querySelector('.stage');
+  const syncMore = () => {
+    if (mq.matches) more.before(viewBtns); else stageEl.insertBefore(viewBtns, document.getElementById('hud'));
+    if (!mq.matches) more.open = true; else if (!more.dataset.touched) more.open = false; };
   more.addEventListener('toggle', () => { if (mq.matches) more.dataset.touched = '1'; });
   mq.addEventListener ? mq.addEventListener('change', syncMore) : mq.addListener(syncMore); syncMore();
   const vt = document.getElementById('viewToggle');
   vt.onclick = () => {
     const hide = !document.body.classList.contains('hide3d'); document.body.classList.toggle('hide3d', hide);
-    vt.textContent = hide ? '3D view: Off' : '3D view: On'; vt.setAttribute('aria-pressed', String(!hide));
+    vt.querySelector('span').textContent = hide ? '3D off' : '3D on'; vt.setAttribute('aria-pressed', String(!hide));
     if (!hide) requestAnimationFrame(() => viewer.draw());
   };
   // ------------------------------------------------------------ undo / redo, share link, shortcuts, inches
