@@ -49,6 +49,12 @@ async function open(name, options) {
 }
 const text = (page) => page.evaluate(() => window.typewriter.m.page.text);
 const idle = (page) => page.waitForFunction(() => !window.typewriter.m.busy);
+// Words stay inside their button or key, with a little room on each side.
+const wordsFit = (page) => page.evaluate(() => [...document.querySelectorAll('#bar button, .key.tool .cap')].filter((b) => {
+  const words = document.createRange(); words.selectNodeContents(b);
+  const w = words.getBoundingClientRect(), r = b.getBoundingClientRect();
+  return r.width && (w.left < r.left + 3 || w.right > r.right - 3);
+}).map((b) => b.textContent));
 const fits = (page) => page.evaluate((innerWidth) => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#bar button, .key')].every((b) => { const r = b.getBoundingClientRect(); return !r.width || (r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1); }), page.viewportSize().width);
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
@@ -71,6 +77,7 @@ if (part('mac')) {
   await page.keyboard.press('Tab'); await page.keyboard.type('R');
   check('mac: red ribbon and tab', await page.evaluate(() => { const s = window.typewriter.m.page.lines[1].at(-1); return s.red && s.letter === 'R' && s.column === 15; }));
   check('mac: fits', await fits(page));
+  check('mac: words fit their buttons', !(await wordsFit(page)).length, await wordsFit(page));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(out, 'mac-lever.png') });
 
   // A click on a button must not leave Return and Space working that button.
@@ -168,6 +175,7 @@ for (const name of devices) {
   if (name.startsWith('iPhone')) check(name + ': asks to play in Silent Mode', await page.evaluate(() => window.silentWay === 'playback' && navigator.audioSession.type === 'playback'));
   for (const k of ['O', 'K']) await page.getByRole('button', { name: k, exact: true }).tap();
   check(name + ': fits', await fits(page));
+  check(name + ': words fit their buttons', !(await wordsFit(page)).length, await wordsFit(page));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(out, file + '.png') });
   if (name.startsWith('iPhone')) {
     check(name + ': Silent Mode hint', await page.isVisible('#hint'));
