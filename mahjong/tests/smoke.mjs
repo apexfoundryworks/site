@@ -802,6 +802,16 @@ await test('Expose in Play: the message and Lock can be read in Light and Dark',
   ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
+if (browserName === 'chromium') await test('The rack: no empty space above it, and it stays below the iPhone clock', async () => {
+  const { ctx, page } = await fresh(); await page.setViewportSize({ width: 320, height: 693 }); const cdp = await ctx.newCDPSession(page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47 } }); await add(page, ['5D', 'N']);
+  const at = q => page.evaluate(q => { const r = document.querySelector(q).getBoundingClientRect(); return [r.top, r.bottom]; }, q);
+  await page.evaluate(() => scrollTo(0, 0)); const gap = (await at('#rack'))[0] - (await at('.playsw'))[1]; ok(gap > 0 && gap < 30, 'space above the rack: ' + gap);
+  ok(await page.evaluate(() => { const r = document.querySelector('#mplay').getBoundingClientRect(); return document.elementFromPoint(r.x + 20, r.bottom - 4).id === 'mplay'; }), 'the tabs are covered');
+  await page.evaluate(() => scrollTo(0, 600)); await page.waitForTimeout(100); ok((await at('#rack'))[0] >= 47, 'the rack is behind the clock'); ok(await page.evaluate(() => !!document.elementFromPoint(100, 20).closest('.dock')), 'the page shows behind the clock');
+  ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
+
 await test('Icon buttons: one row on phones, the plain buttons on wider screens', async () => {
   const f = await fullGame(), { page, ctx } = f, kids = q => page.$$eval(q + ' > .ic', l => l.filter(x => x.offsetWidth).map(x => x.id).join());
   // in every row: nothing spills out, labels fit their button, and everything is on one line
@@ -811,7 +821,8 @@ await test('Icon buttons: one row on phones, the plain buttons on wider screens'
   ok(await kids('#rack+.bar') === 'undo,clear,xpose,share,barmore', await kids('#rack+.bar')); ok(await page.isHidden('#newgame'), 'the More menu starts open');
   await page.click('#barmore'); ok(await page.isVisible('#newgame') && await page.getAttribute('#barmore', 'aria-expanded') === 'true', 'More did not open');
   await page.keyboard.press('Escape'); ok(await page.isHidden('#newgame'), 'Escape did not close More');
-  await page.click('#barmore'); await page.click('#apptitle'); ok(await page.isHidden('#newgame'), 'a tap outside did not close More');
+  await page.click('#barmore'); for (const w of widths) { await page.setViewportSize({ width: w, height: 800 }); ok(await neat('#moremenu'), 'More row at ' + w); }
+  ok(await page.evaluate(() => document.querySelector('#moremenu').getBoundingClientRect().top >= document.querySelector('#undo').getBoundingClientRect().bottom), 'More is not its own row'); await page.click('#barmore'); ok(await page.isHidden('#newgame'), 'a second tap did not close More');
   await more(page, '#newgame'); ok(await page.isHidden('#newgame'), 'More stayed open after a pick');
   await page.click('#mgame'); ok(await kids('.gturn') === 'gthey,gdrew,gundo,gxp,gnew', await kids('.gturn')); for (const w of widths) { await page.setViewportSize({ width: w, height: 800 }); ok(await neat('.gturn'), 'Game row at ' + w); }
   await page.setViewportSize({ width: 1000, height: 800 }); await page.waitForTimeout(80); ok(await kids('.gfoot') === 'gnew,gxp' && await page.isHidden('.gturn svg'), 'Game did not go back to plain buttons');
