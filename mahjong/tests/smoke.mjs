@@ -730,6 +730,35 @@ await test('Full game: your turn, hint, throwing, calling with a joker, joker sw
   ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
 
+await test('Full game: the hand in a hint, highlighted on the card, and the tiles still needed', async () => {
+  const f = await fullGame(), { page, ctx } = f, shot = n => page.screenshot({ path: path.join(out, `hand-${n}-${browserName}.png`) }); await page.setViewportSize({ width: 390, height: 844 });
+  const marked = () => page.$$eval('#mpages .srow.on', l => l.map(x => x.className + ' ' + x.querySelector('.rk').textContent)), close = () => page.click('#mclose');
+  // the Charleston hint has both, and the choice to show the tiles is kept for the game
+  await page.click('#mprac'); await page.click('#fgdeal'); ok(!(await page.$('[data-see], [data-need]')), 'shows with hints off'); await page.click('#fgchb');
+  await page.click('#fgch [data-see]'); ok((await marked()).length === 1, 'Charleston: no hand is marked on the card'); await close();
+  ok(!(await page.$('.fgnd')), 'the tiles show by themselves'); await page.click('#fgch [data-need]'); ok(await page.isVisible('#fgch .fgnd .pat .t.no'), 'Charleston: no faded tiles'); ok(await page.evaluate(() => document.activeElement.hasAttribute('data-need')), 'the button lost its place'); await shot('charleston');
+  await f.table({ turn: 0, seats: [{ tiles: 'F F 5B 5B 5B J 5C 5C 5C 5D 5D 1B E' }, { tiles: junk }, {}, {}], next: '4C', disc: 'W N 1D 9B R' }); await f.phase('throw');
+  const away = +(await page.textContent('#fghtx')).match(/(\d+) away/)[1]; ok(away > 0 && (await page.$$('#fgneed .pat .t')).length === 14 && (await page.$$('#fgneed .pat .t.no')).length === away, 'faded tiles do not match ' + away + ' away');
+  ok(/Still needed: \d/.test(await page.textContent('.fgnd')), await page.textContent('.fgnd')); await shot('game');
+  // Show on card blurs the rest; Card marks the same hand and leaves the rest readable
+  await page.click('#fgneed [data-see]'); let on = await marked(); ok(on.length === 1 && on[0].includes(away + ' away') && await page.evaluate(() => document.querySelector('#mcard').classList.contains('blur')), 'Show on card: ' + on);
+  ok(await page.evaluate(() => { const a = document.querySelector('#mpages .srow.on').getBoundingClientRect(), b = document.querySelector('#mpages').getBoundingClientRect(); return a.left >= b.left && a.right <= b.right + 7 && a.top >= b.top && a.bottom <= b.bottom; }), 'the marked hand is out of sight'); await shot('card'); await close();
+  await page.click('#fgcard'); ok((await marked()).join() === on.join() && !(await page.evaluate(() => document.querySelector('#mcard').classList.contains('blur'))), 'Card does not mark the hand'); await close();
+  // nothing runs off the side, and the buttons stay in reach
+  for (const w of [320, 390, 820, 1280]) { await page.setViewportSize({ width: w, height: 800 }); await page.waitForTimeout(60); ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth && document.querySelector('#fggo').getBoundingClientRect().bottom <= innerHeight && [...document.querySelectorAll('.fgnd .t')].every(t => t.getBoundingClientRect().right <= document.querySelector('.fgadv').getBoundingClientRect().right)), 'does not fit at ' + w); await shot(w); } await page.setViewportSize({ width: 390, height: 844 });
+  // it stays up while the others play, and when you are asked about a tile
+  await f.table({ turn: 2, last: 2, seats: [{ tiles: 'F F 5B 5B 5B J 5C 5C 5C 5D 5D 1B 8C' }, { tiles: junk }, {}, {}], disc: 'W N 1D 9B R 5D' }); await f.phase('ask'); ok(await page.isVisible('#fgneed .pat') && await page.isVisible('#fghtx'), 'nothing to see when asked');
+  await page.evaluate(() => { clearTimeout(FG.tm); FG.ph = 'draw'; FG.turn = 2; FG.ask = null; pRender(); clearTimeout(FG.tm); }); ok(await page.isVisible('#fgneed .pat') && !(await page.$('#fghtx')), 'the tiles went away on another turn');
+  await page.click('#fgneed [data-need]'); ok(!(await page.$('#fgneed *')), 'did not hide');
+  // with hints off the card gives nothing away
+  await page.click('#fghint'); await page.click('#fgcard'); ok(!(await page.$('#mpages .rk, #mpages .srow.on')), 'the plain card gives the hand away'); await close();
+  // the end screen: your hand, without hints
+  await page.evaluate(() => fgOver(null)); const near = +(await page.textContent('#practice')).match(/You were (\d+) away/)[1]; await page.click('[data-see="me"]'); on = await marked(); ok(on.length === 1 && on[0].includes(near + ' away'), 'end: ' + on); await close(); await page.locator('[data-see="me"]').scrollIntoViewIfNeeded(); await shot('end');
+  // the winning hand too
+  await f.table({ turn: 0, seats: [{ tiles: 'F F 5B 5B 5B J 5C 5C 5C 5D 5D 5D 5D' }, { tiles: junk }, {}, {}], next: '5B' }); await f.phase('throw');
+  if (await page.$('#fgwin')) { await page.click('#fgwin'); await page.click('[data-see="won"]'); on = await marked(); ok(on.length === 1 && on[0].includes('Mahjong!'), 'winning hand: ' + on); await close(); } else ok(false, 'the test hand did not win');
+  ok(!page.errors.length, page.errors.join()); await ctx.close();
+});
 await test('Full game: who gets a tile, concealed hands, thrown Jokers, declining, a computer win and an empty wall', async () => {
   const f = await fullGame(), { page, ctx } = f, st = () => page.evaluate(() => ({ st: FG.st, ph: FG.ph, turn: FG.turn, res: FG.res && FG.res.i, exp: FG.seats.map(s => s.exp.length) }));
   // you could call the 5 Dot, but Left needs it for Mahjong, and Mahjong comes first
