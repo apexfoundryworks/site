@@ -25,9 +25,14 @@ h1, h2, p { margin: 0; }
 .btn { flex: none; height: 34px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 7px; background: #fff; color: var(--ink); font-size: 14px; font-weight: 600; white-space: nowrap; }
 .btn:active { opacity: .75; }
 button:disabled { opacity: .45; cursor: default; }
+.tab { flex: none; display: flex; align-items: center; justify-content: center; gap: 6px; height: 36px; padding: 0 10px; border: 0; border-radius: 9px; background: none; font-size: 14px; font-weight: 600; white-space: nowrap; }
+.tab svg { flex: none; width: 21px; height: 21px; fill: none; stroke: #2F6B57; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.tab:active, .tab[aria-expanded=true] { background: #D5DEDF; }
+@media (hover: hover) { .tab:hover:enabled { background: #E1E8E7; } }
 .btn.danger { border-color: var(--red); background: var(--red); color: #fff; }
 #status { flex: 1; min-width: 0; overflow: hidden; color: var(--muted); font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
 #tools, #timer { display: flex; align-items: center; gap: 8px; }
+#tools { gap: 2px; }
 #clock { font-size: 20px; font-variant-numeric: tabular-nums; }
 #speed { color: var(--muted); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
 #lengths button { padding: 0 9px; }
@@ -106,11 +111,13 @@ button:disabled { opacity: .45; cursor: default; }
 #toast { position: fixed; bottom: 32px; left: 50%; z-index: 9; transform: translateX(-50%); padding: 9px 18px; border-radius: 99px; background: var(--ink); color: #fff; font-weight: 600; }
 #print { display: none; }
 
-/* Not enough room for everything in one row */
-@media (max-width: 1000px) {
-  #bar { flex-wrap: wrap; row-gap: 8px; }
-  #tools, #timer { order: 2; flex: 1 0 100%; }
-  #speed { flex: 1; }
+/* Less room: the words go under the pictures, like the tabs in a phone app */
+@media (max-width: 1000px), (max-height: 480px) {
+  .tab { flex-direction: column; gap: 2px; height: 42px; padding: 0 8px; font-size: 11.5px; line-height: 1.1; }
+  .tab .wide { display: none; }
+  #timer { min-width: 0; }
+  #speed { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  #timer:not([hidden]) ~ #setupButton { display: none; }
 }
 /* Phones and small tablets: full-width keys under a close-up of the machine */
 .compact #keyboard { width: 100%; height: auto; padding: 0 max(3px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); background: var(--well); }
@@ -124,38 +131,52 @@ button:disabled { opacity: .45; cursor: default; }
 #app.compact .key.down .cap, #app.compact .key.on .cap { transform: translateY(2px); box-shadow: 0 1px 0 var(--under); }
 .compact #passage { padding: 7px 10px; }
 .compact #sheet { flex-direction: column; gap: 14px; padding: 12px 12px max(12px, env(safe-area-inset-bottom)); }
-.compact .actions { flex-flow: row wrap; justify-content: center; width: 100%; gap: 8px; }
-.compact .actions button { padding: 0 14px; }
+.compact .actions { display: grid; grid-template-columns: repeat(6, 1fr); width: 100%; max-width: 420px; gap: 8px; }
+.compact .actions button { grid-column: span 2; padding: 0; font-size: 14px; }
+.compact .actions button:nth-child(n+4) { grid-column: span 3; }
 .compact #drawerPages { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 14px; padding: 4px 14px 32px; }
 .compact #drawerBar { padding: 10px 14px; }
+.compact #drawerActions { order: 1; flex: 0 0 100%; display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.compact #drawerActions .btn { grid-column: span 2; height: 38px; padding: 0; }
+.compact #drawerActions .btn:nth-child(n+4) { grid-column: span 3; }
 .short #sheet { flex-direction: row; }
+.short #drawerActions { grid-template-columns: repeat(5, 1fr); }
+.short #drawerActions .btn:nth-child(n) { grid-column: auto; }
 .short .actions { width: 280px; }
+.short .actions button:nth-child(n) { grid-column: span 3; }
+.short .actions button:last-child { grid-column: 1 / -1; }
 .short .cap { flex-direction: row; gap: 7px; font-size: 16px; }
 .short .cap small { order: 1; font-size: 13px; opacity: .85; }
 .short #hint { top: auto; bottom: calc(5 * var(--h) + 14px); left: 8px; }
 .short #passage { top: 4px; padding: 3px 10px; }
-@media (max-width: 480px) {
-  #bar { gap: 8px; padding-inline: 10px; }
-  #tools { gap: 6px; }
-  #tools .btn { flex: 1 1 auto; padding: 0 6px; font-size: 13.5px; }
-  #status { font-size: 12px; line-height: 1.25; white-space: normal; }
-  .seg button { padding: 0 10px; }
-  #setupButton { padding: 0 11px; }
+/* A phone held upright: the machines on top, and five equal tabs under them */
+@media (max-width: 600px) {
+  #bar { flex-wrap: wrap; gap: 4px 10px; padding: 6px 12px 4px; }
+  #status { font-size: 13px; line-height: 1.25; text-align: right; white-space: normal; }
+  #tools { flex: 0 0 80%; order: 2; gap: 0; margin-right: -10px; }
+  #tools .tab { flex: 1 1 0; min-width: 0; padding: 0; }
+  #setupButton { flex: 0 0 20%; order: 3; padding: 0; }
+  #timer { flex: 1 0 100%; order: 2; min-height: 42px; }
+  #speed { flex: 1; }
 }
 @media (max-width: 360px) {
-  #bar { gap: 6px; padding-inline: 6px; }
+  #bar { padding-inline: 8px; }
   #home svg { width: 28px; height: 28px; }
-  #tools { gap: 4px; }
-  #tools .btn { padding: 0 2px; font-size: 12px; }
-  #status { font-size: 11px; }
-  .seg button { padding: 0 7px; font-size: 13px; }
-  #setupButton { padding: 0 8px; font-size: 13px; }
+  #status { font-size: 11.5px; }
+  #machines button { padding: 0 9px; font-size: 13px; }
+  #timer { gap: 6px; }
+  #speed { font-size: 12px; }
+  .tab { font-size: 10.5px; }
+  #lengths button { padding: 0 6px; font-size: 13px; }
+  #stopTimer { padding: 0 9px; font-size: 13px; }
+  .compact #drawerActions .btn, .compact .actions button { font-size: 12px; }
   #app.compact .key.tool .cap { font-size: 12px; }
 }
-/* A phone on its side has no height to spare, so the bar stays on one line. */
+/* A phone on its side has no height to spare. */
 @media (max-height: 480px) and (min-width: 560px) {
-  #bar { flex-wrap: nowrap; min-height: 0; padding-block: 4px; gap: 6px; }
-  #tools, #timer { order: 0; flex: 0 1 auto; gap: 5px; }
+  #bar { min-height: 0; padding-block: 3px; gap: 8px; }
+  .tab { height: 36px; gap: 1px; font-size: 11px; }
+  .tab svg { width: 19px; height: 19px; }
   #bar .btn { height: 30px; padding: 0 9px; font-size: 13px; }
   #bar .seg button { height: 24px; padding: 0 8px; font-size: 13px; }
   #home svg { width: 26px; height: 26px; }
