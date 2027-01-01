@@ -17,7 +17,7 @@
   function save(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* private mode */ } }
   function closest(el, sel) { return el && el.closest ? el.closest(sel) : null; }
 
-  // "Switch to app view" / "Switch to website view"
+  // "Switch to app view" / "Website view"
   document.addEventListener('click', function (e) {
     var link = closest(e.target, '[data-view]');
     if (!link) return;

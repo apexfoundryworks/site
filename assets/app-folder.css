@@ -3,19 +3,22 @@
    or when someone picks "Switch to app view". See assets/app-folder.js. */
 html:not(.app-view) #app-folder { display: none; }
 html.app-view, html.app-view body { height: 100%; overflow: hidden; }
+/* the strip behind the iPhone clock takes the page colour, so it must match the top of the wallpaper */
+html.app-view, html.app-view body { background: #0b1f3a; }
 html.app-view body > header,
 html.app-view body > main,
 html.app-view body > footer { display: none; }
 
 .af {
-  --af-ink: #0b1f3a;
-  --af-label: #0b1f3a;
-  --af-title: #0b1f3a;
-  --af-panel: rgba(255, 255, 255, .42);
-  --af-panel-edge: rgba(255, 255, 255, .7);
-  --af-pill: rgba(255, 255, 255, .5);
+  --af-ink: #fff;
+  --af-label: #fff;
+  --af-title: #fff;
+  --af-panel: rgba(255, 255, 255, .11);
+  --af-panel-edge: rgba(255, 255, 255, .22);
+  --af-pill: rgba(255, 255, 255, .12);
+  --af-accent: #8fd0f5;
   --af-icon: 62px;
-  --af-dot: #0a84ff;
+  --af-dot: #5cb8ff;
   position: fixed;
   inset: 0;
   overflow: hidden;
@@ -25,52 +28,14 @@ html.app-view body > footer { display: none; }
   user-select: none;
   -webkit-tap-highlight-color: transparent;
 }
-@media (prefers-color-scheme: dark) {
-  .af {
-    --af-ink: #fff;
-    --af-label: #fff;
-    --af-title: #fff;
-    --af-panel: rgba(34, 40, 52, .42);
-    --af-panel-edge: rgba(255, 255, 255, .14);
-    --af-pill: rgba(255, 255, 255, .14);
-  }
-}
 
-/* Wallpaper: soft brand colours and faint "icons", blurred like a Home Screen behind an open folder */
+/* Wallpaper: the site's navy, with a blue glow behind the folder. Same in light and dark mode. */
 .af-wall {
   position: absolute;
-  inset: -60px;
+  inset: 0;
   background:
-    radial-gradient(40% 35% at 18% 20%, rgba(79, 168, 216, .75), transparent 70%),
-    radial-gradient(38% 30% at 85% 30%, rgba(200, 16, 46, .45), transparent 70%),
-    radial-gradient(50% 40% at 70% 85%, rgba(79, 168, 216, .55), transparent 70%),
-    radial-gradient(45% 35% at 15% 90%, rgba(255, 196, 120, .45), transparent 70%),
-    linear-gradient(160deg, #e6f1fa, #cfe0ef 55%, #f4e7ea);
-  filter: blur(26px) saturate(1.2);
-  transform: scale(1.05);
-}
-.af-wall i {
-  position: absolute;
-  width: 15vmin;
-  height: 15vmin;
-  border-radius: 24%;
-  background: rgba(255, 255, 255, .7);
-}
-.af-wall i:nth-child(1) { top: 14%; left: 16%; background: #10603e; }
-.af-wall i:nth-child(2) { top: 14%; left: 42%; background: #f29a3a; }
-.af-wall i:nth-child(3) { top: 14%; left: 68%; background: #0b1f3a; }
-.af-wall i:nth-child(4) { top: 72%; left: 22%; background: #4fa8d8; }
-.af-wall i:nth-child(5) { top: 72%; left: 48%; background: #c8102e; }
-.af-wall i:nth-child(6) { top: 72%; left: 74%; background: #fff; }
-@media (prefers-color-scheme: dark) {
-  .af-wall {
-    background:
-      radial-gradient(40% 35% at 18% 20%, rgba(79, 168, 216, .55), transparent 70%),
-      radial-gradient(38% 30% at 85% 30%, rgba(200, 16, 46, .5), transparent 70%),
-      radial-gradient(50% 40% at 70% 85%, rgba(40, 90, 160, .6), transparent 70%),
-      linear-gradient(160deg, #0b1f3a, #071427 60%, #1d0d1a);
-  }
-  .af-wall i { opacity: .55; }
+    radial-gradient(75% 42% at 50% 46%, #2b6596, transparent),
+    linear-gradient(#0b1f3a, #12305a 50%, #0b1f3a);
 }
 
 .af-stage {
@@ -156,6 +121,7 @@ html.app-view body > footer { display: none; }
   gap: 4px;
   max-width: 100%;
   font-size: 12px;
+  font-weight: 500;
   line-height: 1.2;
   white-space: nowrap;
 }
@@ -186,23 +152,49 @@ html.app-view body > footer { display: none; }
   text-transform: uppercase;
 }
 
-/* Below the folder */
-.af-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 0; padding: 0; list-style: none; }
-.af-links a, .af-done {
-  display: inline-block;
-  padding: 8px 14px;
-  border: 0;
-  border-radius: 999px;
+/* Below the folder: one bar of links, then the button back to the website */
+.af-links {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  width: min(100%, 340px);
+  margin: 0;
+  padding: 4px;
+  border-radius: 24px;
   background: var(--af-pill);
+  box-shadow: inset 0 0 0 1px var(--af-panel-edge), 0 8px 24px rgba(0, 0, 0, .12);
+  list-style: none;
+}
+.af-links a, .af-switch {
+  display: flex;
+  align-items: center;
+  justify-content: center;
   color: var(--af-ink);
-  font: inherit;
-  font-size: 13px;
   font-weight: 600;
   text-decoration: none;
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
+  touch-action: manipulation;
 }
-.af-switch { color: var(--af-ink); font-size: 13px; opacity: .8; }
+.af-links a { flex-direction: column; gap: 4px; min-height: 58px; border-radius: 20px; font-size: 12px; }
+.af-links svg, .af-switch svg {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: var(--af-accent);
+  stroke-width: 1.9;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.af-switch {
+  gap: 8px;
+  min-height: 44px;
+  margin-top: -6px;
+  padding: 0 18px;
+  border-radius: 999px;
+  box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .45);
+  font-size: 13px;
+}
+.af-links a:active, .af-switch:active { background: rgba(255, 255, 255, .16); }
+.af-links a:focus-visible, .af-switch:focus-visible { outline: 3px solid var(--af-dot); outline-offset: -1px; }
 .af-hint { margin: -6px 0 0; font-size: 12px; opacity: .65; text-align: center; }
 
 /* Edit mode: touch and hold an icon, then drag to move it */
@@ -212,7 +204,15 @@ html.app-view body > footer { display: none; }
   right: 16px;
   z-index: 2;
   padding: 7px 16px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--af-pill);
+  color: var(--af-ink);
+  font: inherit;
+  font-size: 13px;
   font-weight: 700;
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
 }
 .af-done[hidden] { display: none; }
 .af.editing .af-stage { touch-action: none; }
@@ -227,6 +227,7 @@ html.app-view body > footer { display: none; }
 @media (max-width: 340px) {
   .af { --af-icon: 56px; }
   .af-stage { gap: 14px; padding-left: 12px; padding-right: 12px; }
+  .af-links a { min-height: 52px; font-size: 11px; }
   .af-panel { padding: 18px 8px 6px; border-radius: 32px; }
   .af-label { font-size: 11px; }
 }
@@ -239,6 +240,9 @@ html.app-view body > footer { display: none; }
   .af-grid { gap: 14px 10px; }
   .af-label { font-size: 14px; }
   .af-soon { font-size: 10px; bottom: 7px; }
+  .af-links { width: 480px; }
+  .af-links a { min-height: 68px; font-size: 14px; }
+  .af-switch { min-height: 48px; font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   .af-icon, .af-app.pressed .af-icon { transition: none; }
