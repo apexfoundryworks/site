@@ -24,6 +24,7 @@
     e.preventDefault();
     var view = link.getAttribute('data-view');
     save(KEY_VIEW, view);
+    if (view === 'site') try { sessionStorage.removeItem('apexFromFolder'); } catch (err) { /* private mode */ }
     root.classList.toggle('app-view', view === 'app');
     if (/[?&]view=/.test(location.search) && history.replaceState) history.replaceState(null, '', location.pathname);
     window.scrollTo(0, 0);
@@ -129,7 +130,7 @@
     if (!a) return;
     if (editing || skipClick) { e.preventDefault(); skipClick = false; return; }
     markSeen(a);
-    // lets Mahjong and BoltForge show the "‹ Apex apps" bar back to this folder (assets/back-to-apps.js)
+    // makes the bar at the top of each app say "‹ Apex apps" and come back to this folder (assets/back-to-apps.js)
     try { sessionStorage.setItem('apexFromFolder', '1'); } catch (err) { /* private mode */ }
   });
   done.addEventListener('click', function () { setEditing(false); });
