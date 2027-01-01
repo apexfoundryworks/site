@@ -6,7 +6,7 @@ import * as job from './job.js'
 import { sourceOf } from './cards.js'
 import { save } from './files.js'
 import { hex } from './draw.js'
-import { isOn } from './sound.js'
+import { isOn, turn } from './sound.js'
 import { Run, savePDF } from './run.js'
 import { Keypunch } from './keypunch.js'
 import { Read, openPhotos } from './read.js'
@@ -36,7 +36,7 @@ const mainMenu = () => {
   return [['New deck', store.newDeck, busy, `${Alt}-N`], ['Paste a program', () => open({ kind: 'paste' }), busy], ['Import decks or programs', () => pick(false), busy], ['Add a file to this deck', () => pick(true), busy], null,
     ['Export deck as text', () => store.attempt(async () => save(`${deck().name}.txt`, sourceOf(await wholeDeck()), 'text/plain')), none], ['Export deck with its data', () => saveDecks([deck()], deck().name)], ['Export card pictures', saveDeckPictures, none], ['Save printout as PDF', savePDF, !job.job.lines.length || busy], null,
     ['Back up all decks', () => saveDecks(state.decks, `Punch Card backup ${today()}`)], ['Restore decks', () => open({ kind: 'backups' }), busy], ['Restore sample decks', store.restoreSamples, busy], null,
-    ['Bigger text', () => resize(1), at === scales.length - 1], ['Smaller text', () => resize(-1), !at], [isOn() ? 'Turn sound off' : 'Turn sound on', () => prefs.set('sound', !isOn())], ['Help', () => set({ helpTopic: 'start', showsDrawer: false })]]
+    ['Bigger text', () => resize(1), at === scales.length - 1], ['Smaller text', () => resize(-1), !at], [isOn() ? 'Turn sound off' : 'Turn sound on', () => turn(!isOn())], ['Help', () => set({ helpTopic: 'start', showsDrawer: false })]]
 }
 
 // MARK: The list of decks

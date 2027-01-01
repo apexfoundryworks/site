@@ -30,6 +30,16 @@ const browser = await playwright[engine].launch();
 async function open(name, options, from = url) {
   const context = await browser.newContext(options), page = await context.newPage();
   page.setDefaultTimeout(15000);
+  // Counts sounds, stands in for the iPhone's own setting, and notes what the page asked for.
+  await page.addInitScript(() => {
+    window.sounds = 0;
+    Object.defineProperty(navigator, 'audioSession', { configurable: true, value: { get type() { return window.silentWay || 'auto'; }, set type(v) { window.silentWay = v; } } });
+    const start = AudioBufferSourceNode.prototype.start;
+    AudioBufferSourceNode.prototype.start = function (...a) { window.sounds++; return start.apply(this, a); };
+    const play = HTMLMediaElement.prototype.play, pause = HTMLMediaElement.prototype.pause;
+    HTMLMediaElement.prototype.play = function () { window.isHeld = true; return play.call(this); };
+    HTMLMediaElement.prototype.pause = function () { window.isHeld = false; return pause.call(this); };
+  });
   page.on('pageerror', (e) => errors.push(`${name}: ${e.message}`));
   page.on('console', (x) => { if (x.type() === 'error') errors.push(`${name}: ${x.text()}`); });
   await page.goto(from);
@@ -96,8 +106,18 @@ for (const [name, device] of [['iphone', 'iPhone 13'], ['iphone-se', 'iPhone SE'
   check(`${name}: the app fits under the bar`, await fits(page));
   check(`${name}: every key is on the screen`, await page.evaluate(() => [...document.querySelectorAll('.cap')].every((k) => { const r = k.getBoundingClientRect(); return r.width > 20 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })));
   await shot(page, name + '-keypunch');
+  // Sound plays in Silent Mode, as in Typewriter and Enigma, and lets go of the phone's sound when it is turned off.
+  for (const key of ['A', 'B', 'C']) { await page.locator('.cap', { hasText: new RegExp(`^${key}$`) }).tap(); await page.waitForTimeout(400); }
+  check(`${name}: the keys make a sound`, await page.waitForFunction(() => window.sounds > 0, null, { timeout: 8000 }).then(() => true, () => false));
+  check(`${name}: asks to play in Silent Mode`, await page.evaluate(() => window.silentWay === 'playback' && window.isHeld));
   const drawer = page.locator('.drawer');
   if (await drawer.isVisible()) { await drawer.click(); await page.waitForTimeout(300); }
+  for (const [words, way] of [['Turn sound off', 'auto'], ['Turn sound on', 'playback']]) {
+    await page.locator('.wordy').click(); await page.locator('.menu button', { hasText: words }).click();
+    check(`${name}: ${words}`, await page.evaluate((way) => window.silentWay === way && window.isHeld === (way === 'playback'), way));
+    // Choosing from the menu closes the list on a phone.
+    if (await drawer.isVisible() && !await page.locator('.sidebar.shown').count()) { await drawer.click(); await page.waitForTimeout(300); }
+  }
   const add = page.locator('#install-spot .a2hs-btn');
   if (engine === 'webkit') {
     check(`${name}: the Add to Home Screen button shows`, await add.isVisible());
