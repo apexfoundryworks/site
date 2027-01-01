@@ -7,6 +7,7 @@
 <meta name="description" content="Narrow down golf courses by city, price, and day, then vote with your group. Works from an Excel file or your own Google Sheet.">
 <link rel="canonical" href="https://apexfoundryworks.com/golf-trip/">
 <meta name="theme-color" content="#17402f">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="referrer" content="no-referrer-when-downgrade">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Golf Trip">
@@ -28,7 +29,7 @@
   var ua = navigator.userAgent, apple = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
   function add(tag, props, data) { var e = document.createElement(tag), k; for (k in props) e[k] = props[k]; for (k in data) e.dataset[k] = data[k]; document.head.appendChild(e); }
   if (!apple) add('link', { rel: 'manifest', href: 'manifest.webmanifest' });
-  if (apple || /Android/.test(ua)) add('script', { src: '/assets/install.js' }, { target: '#home', name: 'Golf Trip', icon: 'icons/icon-192.png' });
+  if (apple || /Android/.test(ua)) add('script', { src: '/assets/install.js' }, { target: '#home, #tools', name: 'Golf Trip', icon: 'icons/icon-192.png' });
 })();
 </script>
 <link rel="stylesheet" href="style.css">
@@ -39,11 +40,12 @@
 <header class="bar">
   <h1>Golf trip planner</h1>
   <nav aria-label="Steps" id="steps"></nav>
-  <div class="tools"><button type="button" class="who" data-act="features" id="features" aria-haspopup="dialog">Features</button><a class="who" id="help" href="how-to.html">Help</a><button type="button" class="who" data-act="who" id="who"></button></div>
+  <button type="button" id="more" data-act="more" aria-expanded="false" aria-controls="tools"><span id="morename">Menu</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+  <div class="tools" id="tools"><button type="button" class="who" data-act="features" id="features" aria-haspopup="dialog">Features</button><a class="who" id="help" href="how-to.html">Help</a><button type="button" class="who" data-act="who" id="who"></button></div>
 </header>
 <div id="new" role="status"></div>
 <div id="due" role="status"></div>
-<div id="home"><p id="homesay"></p></div>
+<div id="home"><p id="homesay"></p><button type="button" data-act="nohome" id="nohome" aria-label="Hide this">×</button></div>
 <div id="paste"></div>
 <div id="view"><p class="loading">Loading courses…</p></div>
 <p id="toast" role="status" aria-live="polite"></p>
