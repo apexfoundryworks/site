@@ -49,8 +49,27 @@ async function open(name, options, from = url) {
 const ready = (page) => page.waitForSelector('#app .bar', { timeout: 90000 });
 const button = (page, name) => page.getByRole('button', { name, exact: true }).first();
 const shot = (page, name) => page.screenshot({ path: path.join(out, `${engine}-${name}.png`) });
-// Nothing is wider than the page, and the app ends at the bottom of the window.
-const fits = (page) => page.evaluate(() => { const app = document.querySelector('#app').getBoundingClientRect(), bar = document.querySelector('.apex-back')?.getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && Math.abs(app.bottom - innerHeight) < 1.5 && (!bar || Math.abs(bar.bottom - app.top) < 1.5); });
+// Nothing is wider than the page, and the app ends at the copyright line, which ends at the bottom of the window.
+const fits = (page) => page.evaluate(() => { const app = document.querySelector('#app').getBoundingClientRect(), bar = document.querySelector('.apex-back')?.getBoundingClientRect(), legal = document.querySelector('.legal').getBoundingClientRect(); return document.documentElement.scrollWidth <= innerWidth && Math.abs(app.bottom - legal.top) < 1.5 && Math.abs(legal.bottom - innerHeight) < 1.5 && (!bar || Math.abs(bar.bottom - app.top) < 1.5); });
+// The copyright line is whole and uncovered on all six screens and in Help, and its links work.
+async function legal(page, name) {
+  const drawer = page.locator('.drawer'), missing = [];
+  for (const screen of ['Read cards', 'Keypunch', 'Run a deck', 'Paper tape', 'Secret message', '3D print', 'Help']) {
+    if (await drawer.isVisible()) { await drawer.click(); await page.waitForTimeout(300); }
+    await (screen === 'Help' ? button(page, 'Help') : page.locator('.tool', { hasText: screen })).click();
+    await page.waitForTimeout(350);
+    if (!await page.evaluate(() => {
+      const line = document.querySelector('.legal'), box = line.getBoundingClientRect();
+      return line.textContent === '© 2026 Apex Foundry Works. All rights reserved. · Terms · Privacy' && line.scrollWidth <= line.clientWidth && box.bottom <= innerHeight + 1
+        && [...line.querySelectorAll('a')].every((a) => { const r = a.getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === a; });
+    })) missing.push(screen);
+    await shot(page, `${name}-legal-${screen.toLowerCase().replace(/ /g, '-')}`);
+  }
+  check(`${name}: the copyright line is on every screen`, !missing.length, missing);
+  await button(page, 'Close').click();
+  const links = await page.evaluate(async () => Promise.all([...document.querySelectorAll('.legal a')].map(async (a) => { const r = await fetch(a.href), text = await r.text(); return r.ok && (!a.hash || text.includes(`id="${a.hash.slice(1)}"`)); })));
+  check(`${name}: Terms and Privacy go somewhere`, links.length === 2 && links.every(Boolean), links);
+}
 const printed = (page) => page.evaluate(() => [...document.querySelectorAll('.printed')].map((p) => p.textContent.trimEnd()).join('\n'));
 
 // Runs the deck whose name is given, and returns the printout.
@@ -87,6 +106,8 @@ async function run(page, name) {
   check('a punched card is kept', (await page.locator('.stack').innerText()).includes('10 PRINT "APEX"'), await page.locator('.stack').innerText());
   await page.keyboard.press('Alt+4'); await page.waitForTimeout(300); await shot(page, 'mac-tape');
   await page.keyboard.press('Alt+6'); await page.waitForTimeout(500); await shot(page, 'mac-3d');
+
+  await legal(page, 'mac');
 
   // With no signal the saved copy opens.
   if (engine === 'chromium') {
@@ -147,6 +168,7 @@ for (const [name, device] of [['iphone', 'iPhone 13'], ['iphone-se', 'iPhone SE'
   if (await cards.count()) { await cards.click(); await page.waitForTimeout(200); }
   check(`${name}: buttons and menus line up beside the cards`, !(await uneven()).length, await uneven());
   await shot(page, name + '-cards');
+  await legal(page, name);
   await page.context().close();
 }
 
