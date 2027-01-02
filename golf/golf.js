@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.32';
+  const VERSION = '1.33';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -198,6 +198,19 @@
     if (m.ahFromLink()) setTimeout(() => { if (!m.ahInstalled()) addHome(); }, 600);
     render();
   }, () => {});
+  // How to allow location again after it was blocked, in the words of this device and browser.
+  function locationHow() {
+    const any = 'To turn it on, allow location for this site in your browser settings.';
+    if (!ah) return any;
+    const p = ah.ahPlatform(), app = ah.ahInstalled(), name = { chrome: 'Chrome', edge: 'Edge', firefox: 'Firefox' }[p.browser];
+    if (p.ios) return `To turn it on: Settings → Privacy & Security → Location Services → ${name || (p.browser === 'safari' || app ? 'Safari Websites' : 'the app you opened this in')}.`;
+    if (p.android) return p.browser === 'chrome' && !app ? 'To turn it on: in Chrome tap ⋮ → Site controls, then allow Location.' : any;
+    const mac = 'System Settings → Privacy & Security → Location Services';
+    if (p.mac && app) return `To turn it on: ${mac}.`;
+    if (p.mac && p.browser === 'safari') return 'To turn it on: in the Safari menu choose Settings → Websites → Location, and allow this site.';
+    if (name) return `To turn it on: click the icon just left of the web address, then allow Location.${p.mac ? ` Still off? Turn on ${name} in ${mac}.` : ''}`;
+    return any;
+  }
 
   function render() {
     if (view === 'play') renderPlay();
@@ -788,7 +801,7 @@
       gpsLast = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy, t: Date.now() };
       if (gpsLast.acc <= GPS_OK) { gpsFixes.push(gpsLast); gpsFixes = gpsFixes.filter(f => Date.now() - f.t < 8000).slice(-4); }
       updateGpsUI();
-    }, e => { gpsErr = e.code === 1 ? 'Location is off for this site. Allow it in Settings → Safari → Location (or your browser settings).' : 'Waiting for GPS…'; updateGpsUI(); },
+    }, e => { gpsErr = e.code === 1 ? 'Location is off for this site. ' + locationHow() : 'Waiting for GPS…'; updateGpsUI(); },
     { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
   }
   function gpsStop() { if (gpsWatch != null && navigator.geolocation) navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; gpsFixes = []; gpsLast = null; }
@@ -1638,7 +1651,7 @@
     if (!navigator.geolocation) { findErr = 'This browser can\'t share your location, so here is every course.'; drawFind(); return; }
     findErr = null; findWait = true; drawFind();
     navigator.geolocation.getCurrentPosition(p => { findWait = false; findPos = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; drawFind(); },
-      e => { findWait = false; findErr = e.code === 1 ? 'Location is off for this site, so here is every course. To turn it on: Settings → Privacy → Location Services → Safari Websites.' : 'Couldn\'t find where you are, so here is every course.'; drawFind(); },
+      e => { findWait = false; findErr = e.code === 1 ? 'Location is off for this site, so here is every course. ' + locationHow() : 'Couldn\'t find where you are, so here is every course.'; drawFind(); },
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
   }
   function findResults() {
@@ -1923,7 +1936,7 @@
     if (!navigator.geolocation) { toast('This browser can\'t share your location.'); return; }
     toast('Finding where you are…');
     navigator.geolocation.getCurrentPosition(p => { if (!admEd) return; admEd.lat = Math.round(p.coords.latitude * 1e5) / 1e5; admEd.lon = Math.round(p.coords.longitude * 1e5) / 1e5; admCommit(); drawAdmEd(); toast(`Location set (within about ${Math.round(p.coords.accuracy * 1.094)} yards).`); },
-      e => toast(e.code === 1 ? 'Location is off for this site. Allow it in your browser settings.' : 'Couldn\'t find where you are. Try again outside.'), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
+      e => toast(e.code === 1 ? 'Location is off for this site. ' + locationHow() : 'Couldn\'t find where you are. Try again outside.'), { enableHighAccuracy: true, timeout: 20000, maximumAge: 0 });
   }
   // A tee name that isn't in the list: kept on this device until the next publish, then in
   // courses.json (customTees), so it's in the tee list on every device after that.

@@ -883,6 +883,27 @@ for (const D of ['iPhone 320', 'Mac']) {
     } finally { await off.close(); current = null; }
   });
 
+  if (D === 'Mac') await test(D, 'location off: the steps are the ones for this device and browser', async () => {
+    const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/', IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ';
+    for (const [ua, want, not] of [
+      [MAC + '537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', /left of the web address.*Turn on Chrome in System Settings/, /Safari Websites/],
+      [MAC + '605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15', /Safari menu choose Settings → Websites → Location/, /Safari Websites/],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0', /left of the web address/, /System Settings|Safari/],
+      [IOS + 'Version/26.1 Mobile/15E148 Safari/604.1', /Location Services → Safari Websites/, /web address/],
+      [IOS + 'CriOS/143.0.0.0 Mobile/15E148 Safari/604.1', /Location Services → Chrome/, /Safari Websites/],
+      ['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', /in Chrome tap ⋮ → Site controls/, /Safari/]]) {
+      const c = await browser.newContext({ ...vp, serviceWorkers: 'block', userAgent: ua });
+      try {
+        await c.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(LIST) }));
+        await c.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1 }); });
+        const p = await openApp(c); await p.waitForFunction(() => window.golf.shared.courses.length === 3); await p.waitForTimeout(200);
+        await p.click('[data-go=courses] >> visible=true'); await p.click('#courses [data-act=findCourse]');
+        const t = await p.locator('#fcList > .findhead').first().textContent();
+        ok(want.test(t) && !not.test(t), ua.slice(12, 45) + ': ' + t);
+      } finally { await c.close(); }
+    }
+  });
+
   // Admin: a stand-in for GitHub's contents API holds the repo's files.
   const files = new Map([['golf/courses.json', { sha: 's1', text: JSON.stringify(LIST) }]]); let shaN = 1, conflictOnce = true;
   const gh = async route => {
