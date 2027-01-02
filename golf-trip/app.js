@@ -2,14 +2,14 @@ import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
-const VERSION = '1.24'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
+const VERSION = '1.25'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } }, del(k) { try { localStorage.removeItem('golftrip.' + k); } catch { /* private mode */ } } };
 const FILTERS = { day: 0, time: 0, max: 200, rate: 0, drive: 0, hard: 0, voter: '', votes: '', fit: '', types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
-const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '', sets: [], limits: [], todo: { list: [], hide: [] }, adding: false, edit: '', away: '', old: false, got: 0 };
+const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '', sets: [], limits: [], orders: [], todo: { list: [], hide: [] }, adding: false, edit: '', away: '', old: false, got: 0 };
 const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, live: false, cal: keep.get('cal', false), q: '', notes: {}, folds: {}, ...GROUP };
 
 // ---- Where the list comes from ----
@@ -24,7 +24,7 @@ async function ask(url, body) {
 }
 function use(list, src) {
   const old = keep.get('trip:' + src.key, {});
-  Object.assign(S, { list, src, at: '', err: '', notes: {}, ...GROUP, me: keep.get('me', ''), plan: src.kind === 'sheet' ? [] : keep.get('plan:' + src.key, []), sets: src.kind === 'sheet' ? [] : keep.get('sets:' + src.key, []).map(([n, o]) => [n, tidy(o)]), todo: src.kind === 'sheet' ? NONE : tidyTodo(keep.get('todo:' + src.key, {})) });
+  Object.assign(S, { list, src, at: '', err: '', notes: {}, ...GROUP, me: keep.get('me', ''), plan: src.kind === 'sheet' ? [] : keep.get('plan:' + src.key, []), sets: src.kind === 'sheet' ? [] : keep.get('sets:' + src.key, []).map(([n, o]) => [n, tidy(o)]), orders: src.kind === 'sheet' ? [] : tidyOrders(keep.get('order:' + src.key, [])), todo: src.kind === 'sheet' ? NONE : tidyTodo(keep.get('todo:' + src.key, {})) });
   const states = [...new Set(list.courses.map(c => c.state))].sort();
   S.state = states.includes(old.state) ? old.state : states[0];
   S.cities = (old.cities || []).filter(c => list.courses.some(x => x.city === c)); if (S.cities.length && old.known && states.includes(old.state)) S.cities.push(...cityList().map(c => c[0]).filter(c => !old.known.includes(c) && !S.cities.includes(c))); // a city added since last time
@@ -84,7 +84,7 @@ function catchUp(d) {
 }
 
 // ---- What changed since the last visit ---- a visit ends when the app hasn't been looked at for half an hour
-const snap = d => ({ votes: d.votes, plan: d.plan, golfers: d.golfers.map(g => g[0]), voteBy: d.voteBy || '', stay: d.drives?.stay?.address || '', limits: d.limits || [], courses: d.tabs ? readList(cells(d.tabs), d.title).courses.map(c => c.name) : [] });
+const snap = d => ({ votes: d.votes, plan: d.plan, golfers: d.golfers.map(g => g[0]), voteBy: d.voteBy || '', stay: d.drives?.stay?.address || '', limits: (d.limits || []).filter(x => !x[1]?.only), orders: tidyOrders((d.limits || []).map(([n, o]) => [n, o?.order])), courses: d.tabs ? readList(cells(d.tabs), d.title).courses.map(c => c.name) : [] });
 // Each one is [what changed, the screen to see it on]. What you did yourself isn't news, and only the owner changes the plan
 function whatsNew() {
   const base = S.src.kind === 'sheet' && !S.away && keep.get('base:' + S.src.id, null); if (!base?.was) return null;
@@ -95,6 +95,7 @@ function whatsNew() {
     if (v.length === 1) add(`${n} said ${v[0][2].toLowerCase()} to ${v[0][1]}`, 'picks'); else if (v.length) add(`${n} voted on ${v.length} courses`, 'picks');
     if (notes.length === 1) add(`${n} left a note on ${notes[0][1]}: “${notes[0][3]}”`, 'picks'); else if (notes.length) add(`${n} left ${notes.length} notes`, 'picks');
     const lim = l => JSON.stringify(l.find(x => same(x[0], n)) ? limitsOf(l.find(x => same(x[0], n))[1]) : 0); if (lim(S.limits) !== '0' && lim(S.limits) !== lim(was.limits)) add(`${n} ${lim(was.limits) === '0' ? 'set' : 'changed'} their limits`, 'list');
+    if (was.orders && JSON.stringify(orderOf(n)) !== JSON.stringify(was.orders.find(x => same(x[0], n))?.[1] || []) && orderOf(n).length) add(`${n} put their yes picks in order`, 'picks');
   }
   if (!S.owner) {
     const on = r => { const d = tripDays().find(x => x.key === r[0]); return d?.on ? nice(day(d.on), { weekday: 'long' }) : r[0]; }, old = [...was.plan], pairs = S.plan.map(r => { let i = old.findIndex(x => x[2] === r[2] && x[0] === r[0]); return [r, i < 0 ? null : old.splice(i, 1)[0]]; }).map(([r, o]) => { const i = o ? -1 : old.findIndex(x => x[2] === r[2] && !S.plan.some(y => y[0] === x[0] && y[2] === x[2])); return [r, o || (i < 0 ? null : old.splice(i, 1)[0])]; });
@@ -175,7 +176,7 @@ const typing = () => document.activeElement?.matches?.('#view input:not([type=ch
 function calm() { if (typing()) S.stale = true; else draw(); } // never redraw under someone who is typing
 async function refresh() {
   const src = S.src; if (src?.kind !== 'sheet' || busy || planTimer || document.hidden || asking) return; asking = true;
-  try { const d = await ask(scriptUrl(src.id) + (S.old ? '?' : '?votes=1&') + 'key=' + src.pass), now = () => JSON.stringify([S.votes, S.golfers, S.plan, S.paidBack, S.checks, S.voteBy, S.script, S.sets, S.limits, S.todo]); if (S.src !== src || busy || planTimer) return; const was = now(), back = S.away || Date.now() - S.got > VISIT; if (S.old) catchUp(d); else take(d); if (back || now() !== was) calm(); } catch (e) { if (S.src !== src) return; if (e.code === 'key') { forget(src.id); toast(e.message, 9000); } else if (!e.told && (++missed > 1 || S.away || navigator.onLine === false)) { S.away = 'off'; showAway(); showNews(); } /* the next try may work */ } finally { asking = false; }
+  try { const d = await ask(scriptUrl(src.id) + (S.old ? '?' : '?votes=1&') + 'key=' + src.pass), now = () => JSON.stringify([S.votes, S.golfers, S.plan, S.paidBack, S.checks, S.voteBy, S.script, S.sets, S.limits, S.orders, S.todo]); if (S.src !== src || busy || planTimer) return; const was = now(), back = S.away || Date.now() - S.got > VISIT; if (S.old) catchUp(d); else take(d); if (back || now() !== was) calm(); } catch (e) { if (S.src !== src) return; if (e.code === 'key') { forget(src.id); toast(e.message, 9000); } else if (!e.told && (++missed > 1 || S.away || navigator.onLine === false)) { S.away = 'off'; showAway(); showNews(); } /* the next try may work */ } finally { asking = false; }
 }
 
 // ---- Numbers and dates ----
@@ -458,7 +459,7 @@ const VOTED = { yes: c => names(c.name, 'Yes').length > 0, ok: c => !names(c.nam
 const VOTED1 = { yes: v => v === 'Yes', like: v => v === 'Yes' || v === 'Maybe', no: v => v === 'No', none: v => !v };
 const chosen = () => S.golfers.find(g => same(g[0], S.f.voter))?.[0] || '';
 const votesFit = c => { const who = chosen(), t = (who ? VOTED1 : VOTED)[S.f.votes]; return !t || S.src.kind !== 'sheet' || t(who ? voteOf(c.name, who) : c); };
-const whoVoted = c => S.src.kind !== 'sheet' ? '' : VOTES.map(v => [v, names(c.name, v)]).filter(x => x[1].length).map(([v, n]) => `<span><b>${v}:</b> ${esc(n.join(', '))}</span>`).join(' ');
+const whoVoted = c => S.src.kind !== 'sheet' ? '' : VOTES.map(v => [v, names(c.name, v)]).filter(x => x[1].length).map(([v, n]) => `<span><b>${v}:</b> ${esc((v === 'Yes' ? n.map(x => withPlace(c.name, x)) : n).join(', '))}</span>`).join(' ');
 const hardness = c => !c.slope ? 0 : c.slope < 120 ? 1 : c.slope < 135 ? 2 : 3;
 // Free to cancel only if the list's own words say so: a set time to cancel by, and nothing about a fee, credit or no refunds.
 // What it says about discounted rates is skipped, unless they can be canceled too
@@ -487,14 +488,34 @@ function useSet(o) {
   const { state, skip, ...f } = tidy(o); if (S.list.courses.some(c => c.state === state)) S.state = state; S.f = { ...FILTERS, ...f, sort: S.f.sort }; if (S.f.day > S.list.days.length) S.f.day = 0;
   const all = cityList().map(c => c[0]); S.cities = all.filter(c => !skip.includes(c)); if (!S.cities.length) S.cities = all; S.q = ''; save(); draw();
 }
-function takeSets(d) { const mine = (d.sets || []).find(([n, o]) => same(n, TODO) && Array.isArray(o?.todo)); S.todo = mine ? tidyTodo(mine[1]) : NONE; S.sets = (d.sets || []).filter(x => x !== mine).map(([n, o]) => [n, tidy(o)]); S.limits = (d.limits || []).map(([n, o]) => [n, limitsOf(o)]).sort((a, b) => same(b[0], S.me) - same(a[0], S.me) || a[0].localeCompare(b[0])); }
+function takeSets(d) { const mine = (d.sets || []).find(([n, o]) => same(n, TODO) && Array.isArray(o?.todo)); S.todo = mine ? tidyTodo(mine[1]) : NONE; S.sets = (d.sets || []).filter(x => x !== mine).map(([n, o]) => [n, tidy(o)]); S.orders = tidyOrders((d.limits || []).map(([n, o]) => [n, o?.order])); S.limits = (d.limits || []).filter(x => !x[1]?.only).map(([n, o]) => [n, limitsOf(o)]).sort((a, b) => same(b[0], S.me) - same(a[0], S.me) || a[0].localeCompare(b[0])); }
 function saveSets(next, body, done) {
   const was = S.sets; S.sets = next; draw(); if (S.src.kind !== 'sheet') { keep.set('sets:' + S.src.key, next); return toast(done); }
   send(body, () => { S.sets = was; }, 'That didn’t reach the sheet. Check your connection and try again.').then(d => d && toast(done));
 }
 function saveLimits(o) {
   const was = S.limits; S.limits = [...was.filter(x => !same(x[0], S.me)), ...(o ? [[S.me, o]] : [])]; draw();
-  send({ limits: o }, () => { S.limits = was; }, 'Your limits didn’t reach the sheet. Check your connection and try again.').then(d => d && toast(o ? 'Your limits are saved. The group can see them.' : 'Your limits are removed.'));
+  send({ limits: shared(o, orderOf()) }, () => { S.limits = was; }, 'Your limits didn’t reach the sheet. Check your connection and try again.').then(d => d && toast(o ? 'Your limits are saved. The group can see them.' : 'Your limits are removed.'));
+}
+// ---- My order ---- each golfer can put their yes picks in order. It only settles ties between courses with as many yes votes.
+// The sheet keeps it with the golfer's limits, because the group sees both, so it needs nothing newer than script 1.8. Without limits, the row says so
+const tidyOrders = l => (Array.isArray(l) ? l : []).filter(x => Array.isArray(x?.[1])).map(([n, o]) => [String(n), [...new Set(o.filter(c => typeof c === 'string'))].slice(0, 40)]).filter(x => x[1].length);
+const orderOf = (who = S.me) => S.orders.find(x => same(x[0], who))?.[1] || [], shared = (lim, l) => l.length ? { ...(lim || { only: true }), order: l } : lim || null;
+const placed = (who = S.me) => orderOf(who).filter(c => voteOf(c, who) === 'Yes'), placeIn = (c, who) => placed(who).indexOf(c) + 1; // a vote changed from yes drops out, and the rest move up
+const nth = n => n + (n % 100 > 10 && n % 100 < 14 ? 'th' : ['th', 'st', 'nd', 'rd'][n % 10] || 'th'), withPlace = (c, n) => { const p = placeIn(c, n); return n + (p ? ` (${nth(p)})` : ''); };
+const meanPlace = c => { const l = names(c, 'Yes').map(n => placeIn(c, n)).filter(Boolean); return l.length ? l.reduce((t, x) => t + x, 0) / l.length : 1e3; };
+const myYes = () => { const l = placed(); return [...l, ...ranked().map(c => c.name).filter(c => voteOf(c) === 'Yes' && !l.includes(c))]; };
+function saveOrder(l, done) {
+  if (!S.me || blocked()) return; const was = S.orders, name = S.me; S.orders = [...was.filter(x => !same(x[0], name)), ...(l.length ? [[name, l.slice(0, 40)]] : [])]; draw();
+  if (S.src.kind !== 'sheet') { keep.set('order:' + S.src.key, S.orders); return done && toast(done); }
+  const mine = S.orders; send({ limits: shared(myLimits(), l.slice(0, 40)) }, () => { if (S.orders === mine) S.orders = was; }, 'Your order didn’t reach the sheet. Check your connection and try again.').then(d => d && done && toast(done));
+}
+function orderPanel() {
+  const l = myYes(), n = placed().length, group = S.src.kind === 'sheet'; if (l.length < 2) return '';
+  if (!sheetSets()) return S.owner ? '<section class="panel"><h2>My order</h2><p>Putting your picks in order needs the sheet’s newest script.</p><div class="acts"><button type="button" class="btn" data-act="go" data-to="update">Update the sheet’s script</button></div></section>' : '';
+  return `<section class="panel myorder"><h2>My order</h2><p class="soft">${n ? 'Your yes picks, favorite first.' : 'Which would you most like to play? Put your favorite first.'}${group ? ' Your group can see this. It only settles ties between courses with as many yes votes.' : ''}</p>
+<ol>${l.map((c, i) => `<li><span class="num${i < n ? ' k-Yes' : ''}">${i < n ? i + 1 : '–'}</span><div><button type="button" class="name" data-act="see" data-c="${esc(c)}">${esc(c)}</button>${i < n ? '' : '<span class="soft">No place yet</span>'}</div><div class="arrows"><button type="button" data-act="shift" data-c="${esc(c)}" data-n="-1" aria-label="Move ${esc(c)} up"${i ? '' : ' disabled'}>↑</button><button type="button" data-act="shift" data-c="${esc(c)}" data-n="1" aria-label="Move ${esc(c)} down"${i < l.length - 1 ? '' : ' disabled'}>↓</button></div></li>`).join('')}</ol>
+<div class="acts">${n < l.length ? '<button type="button" class="btn go" data-act="useorder">Use this order</button>' : ''}${n ? '<button type="button" class="link" data-act="noorder">Clear my order</button>' : ''}</div></section>`;
 }
 const WHEN = ['in the morning', 'from noon to 2', 'after 2'], HARD = ['', 'easier', 'medium', 'harder'], MUST = { 'On sale now': ['on sale now', 'not on sale yet'], 'Full-length only': ['full length', 'not full length'], 'Walking allowed': ['walking allowed', 'no walking'], 'Driving range': ['driving range', 'no driving range'], 'Free cancellation': ['free to cancel', 'not free to cancel'] };
 // A set in words
@@ -561,7 +582,7 @@ function matches() {
 const low = l => { const p = l.filter(x => x != null); return p.length ? Math.min(...p) : null; };
 const KEYS = {
   rank: c => c.rank, drive: c => drive(c)[0], name: c => c.name.toLowerCase(), city: c => c.city.toLowerCase(), rating: c => c.rating, price: c => low(c.prices.map(d => d[S.f.time])), book: c => booking(c).when,
-  vote: c => ({ Yes: 3, Maybe: 2, No: 1 }[voteOf(c.name)] ?? null), votes: c => names(c.name, 'Yes').length * 1e4 + names(c.name, 'Maybe').length * 100 - names(c.name, 'No').length, from: c => from(c)[0]
+  vote: c => ({ Yes: 3, Maybe: 2, No: 1 }[voteOf(c.name)] ?? null), votes: c => names(c.name, 'Yes').length * 1e9 + (1e3 - meanPlace(c.name)) * 1e5 + names(c.name, 'Maybe').length * 100 - names(c.name, 'No').length, from: c => from(c)[0]
 };
 const DOWN = ['rating', 'vote', 'votes']; // these start with the highest
 const keyOf = k => KEYS[k] || (/^day\d+$/.test(k) && S.list.days[+k.slice(3)] ? c => c.prices[+k.slice(3)][S.f.time] : KEYS.rank);
@@ -592,7 +613,7 @@ function scorecard(c) {
 
 // ---- Screens ----
 const buttons = c => `<div class="vote" role="group" aria-label="Your vote for ${esc(c.name)}">${VOTES.map(v => `<button type="button" data-act="vote" data-c="${esc(c.name)}" data-v="${v}" aria-pressed="${voteOf(c.name) === v}">${v}</button>`).join('')}</div>`;
-const tally = c => VOTES.map(v => [v, names(c.name, v)]).filter(x => x[1].length).map(([v, n]) => `<div><b>${v}:</b> ${esc(n.join(', '))}</div>`).join('') + S.votes.filter(v => v[1] === c.name && v[3]).map(v => `<div class="said"><b>${esc(v[0])}:</b> “${esc(v[3])}”</div>`).join('') || '<span class="soft">No votes yet</span>';
+const tally = c => VOTES.map(v => [v, names(c.name, v)]).filter(x => x[1].length).map(([v, n]) => `<div><b>${v}:</b> ${esc((v === 'Yes' ? n.map(x => withPlace(c.name, x)) : n).join(', '))}</div>`).join('') + S.votes.filter(v => v[1] === c.name && v[3]).map(v => `<div class="said"><b>${esc(v[0])}:</b> “${esc(v[3])}”</div>`).join('') || '<span class="soft">No votes yet</span>';
 // ---- Needs you ---- what each golfer has left to do: worked out from the trip, then the items they type.
 // The typed list is private. In the sheet it is kept as one of the golfer's own saved filters, so it needs nothing newer than script 1.8.
 // It is { list: [[what, by when, done]], hide: [the trip items they put away] }
@@ -714,7 +735,7 @@ ${scorecard(c)}
     const l = order(ranked(), S.picksort), mine = l.filter(c => voteOf(c.name) === 'Yes'), sum = mine.reduce((t, c) => t + (from(c)[0] || 0), 0), g = S.src.kind === 'sheet' ? [...new Set(S.votes.filter(v => v[2]).map(v => v[0]))].sort() : golfers(), next = toBook(l.filter(c => names(c.name, 'Yes').length));
     return `<main class="picks"><div class="row"><div><h2 class="title">${S.src.kind === 'sheet' ? 'Group picks' : 'My picks'}</h2><p class="soft">${g.length ? `Votes from ${esc(g.join(', '))}` : 'Courses with a yes or maybe show up here.'}</p></div>
 <div class="acts">${S.src.kind !== 'sheet' || S.owner ? '<button type="button" class="btn" data-act="invite">Invite golfers</button>' : ''}<button type="button" class="btn" data-act="print"${l.length ? '' : ' disabled'}>Print</button><button type="button" class="btn go" data-act="excel"${l.length ? '' : ' disabled'}>Save to Excel</button></div></div>
-${S.src.kind === 'sheet' ? waitingFor(l) : ''}
+${S.src.kind === 'sheet' ? waitingFor(l) : ''}${orderPanel()}
 ${l.length ? `<div>${sortPick(S.picksort, PICKSORTS)}</div><table class="cards"><thead><tr>${sortHead('name', 'Course', S.picksort)}${sortHead('vote', 'Your vote', S.picksort)}${sortHead('votes', 'Everyone', S.picksort)}${sortHead('from', 'From', S.picksort, 'n')}${sortHead('book', 'Booking', S.picksort)}<th scope="col">Cancellation</th><th scope="col">Phone</th></tr></thead><tbody>${l.map(c => { const v = voteOf(c.name), b = booking(c), p = from(c); return `<tr><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="soft" style="font-weight:400">${esc(c.city)}</div></th><td><span class="lab2">Your vote</span>${v ? `<span class="chip v-${v}">${v}</span><button type="button" class="remove" data-act="remove" data-c="${esc(c.name)}" aria-label="Remove your vote for ${esc(c.name)}">Remove</button>` : '–'}</td><td class="mid tally"><span class="lab2">Everyone</span>${tally(c)}${whoFits(c) ? `<div class="voted fitline">${whoFits(c)}</div>` : ''}</td><td class="n"><span class="lab2">From</span><b>${money(p[0], c.live)}</b><div class="soft">${p[1]}</div>${isOld(c) ? `<div class="later age">Checked ${nice(day(checkedOn(c)))}</div>` : ''}</td><td class="mid"><span class="lab2">Booking</span><span class="${b.cls}">${b.text}</span>${daysOut(c)}</td><td class="wide"><span class="lab2">Cancellation</span>${esc(c.cancel) || '–'}</td><td class="wide">${c.phone ? `<a href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" style="white-space:nowrap">${esc(c.phone)}</a>` : '–'}</td></tr>`; }).join('')}</tbody></table>
 <div class="two"><section class="panel"><h2>Cost per golfer</h2>${mine.length ? `<p><span class="big">${mine.every(c => c.live) ? '' : '~'}$${Math.round(sum)}</span> for your ${mine.length} yes ${mine.length === 1 ? 'pick' : 'picks'}, at the lowest price shown</p>` : '<p>Vote yes on a course to see the cost.</p>'}</section>
 ${nextPanel(next, 'Courses with a yes show up here.')}</div>
@@ -849,7 +870,7 @@ function found() {
 <p class="note">${est ? '~ means an estimate, because that course isn’t selling your dates yet. ' : ''}Gray prices are over your limit. A dash means no price was listed.${oldNote(l)}</p>` : hid ? '' : q ? '<div class="empty"><h3>No course has that name or city</h3><p class="soft">Check the spelling, or try part of the name.</p></div>' : nothing()}${S.owner ? '<p class="note">Don’t see a course? <button type="button" class="link" data-act="go" data-to="add">Add a course</button></p>' : ''}`;
 }
 const oldNote = l => { const n = l.filter(isOld).length; return n ? ` <span class="later age">${n === l.length ? 'These prices were' : n === 1 ? '1 price was' : `${n} prices were`} checked over 3 weeks ago, so check again before you book.</span>` : S.list.checked ? ` Prices were checked ${nice(day(S.list.checked))}${l.some(c => checkedOn(c) > S.list.checked) ? ' or later' : ''}.` : ''; };
-const ranked = () => S.list.courses.map(c => [c, names(c.name, 'Yes').length, names(c.name, 'Maybe').length, names(c.name, 'No').length]).filter(x => x[1] + x[2]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || a[0].rank - b[0].rank).map(x => x[0]);
+const ranked = () => S.list.courses.map(c => [c, names(c.name, 'Yes').length, names(c.name, 'Maybe').length, names(c.name, 'No').length]).filter(x => x[1] + x[2]).sort((a, b) => b[1] - a[1] || meanPlace(a[0].name) - meanPlace(b[0].name) || b[2] - a[2] || a[3] - b[3] || a[0].rank - b[0].rank).map(x => x[0]);
 
 // Two courses on one day: how far apart they are
 const between = l => { const p = [...new Set(l)].map(n => S.list.courses.find(c => c.name === n)).filter(c => c && at(c)); return p.length === 2 ? `<p class="note" style="margin:0 0 12px">These two are ${far(apart(at(p[0]), at(p[1])))}${apart(at(p[0]), at(p[1])) < .2 ? '' : ' apart, in a straight line'}.</p>` : ''; };
@@ -1012,6 +1033,8 @@ const acts = {
   more: () => more(!$('#tools.open')), nohome: () => { keep.set('nohome', 1); showHome(); },
   features: d => features(d.to === 'back' && wasAt), newonly: d => { newOnly = !!d.to; features(); }, slide: d => { const l = $('.slides'); l.scrollTo({ left: (slideAt(l) + +d.n) * l.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }, take: d => { $('#menu').close(); go(d.to); }, close: () => $('#menu').close(), closehelp: () => $('#helpbox').close(), clearask: () => { keep.del('request'); S.asked = ''; draw(); $('#r-city').focus(); }, feature: d => showFeature(d.c),
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
+  shift: d => { const l = myYes(), i = l.indexOf(d.c), j = i + +d.n; if (i < 0 || j < 0 || j >= l.length) return; [l[i], l[j]] = [l[j], l[i]]; saveOrder(l); const b = $(`.arrows [data-c="${CSS.escape(d.c)}"][data-n="${d.n}"]`); (b?.disabled ? b.parentNode.querySelector(':not(:disabled)') : b)?.focus({ preventScroll: true }); },
+  useorder: () => saveOrder(myYes(), 'Your order is saved.'), noorder: () => saveOrder([], 'Your order is cleared. Your votes stay.'),
   map: () => { S.map = !S.map; M.at = M.pick = ''; draw(); }, unpin: () => { M.pick = ''; mapCard(); }, fill: () => fillPlan(),
   unplan: d => { savePlan(S.plan.filter((_, i) => i !== +d.i)); draw(); },
   tee: d => { const l = (d.i === '*' ? teeTimes().filter(playing) : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
@@ -1065,7 +1088,7 @@ const acts = {
   },
   excel: () => {
     const g = golfers(), rows = [['Course', 'City', 'State', 'Yes', 'Maybe', 'No', ...g, 'Notes', 'Lowest price', 'Price basis', 'Booking', 'Prepaid?', 'Cancellation', 'Phone', 'Address'],
-      ...order(ranked(), S.picksort).map(c => [c.name, c.city, c.state, ...VOTES.map(v => names(c.name, v).length), ...g.map(x => voteOf(c.name, x)), S.votes.filter(v => v[1] === c.name && v[3]).map(v => `${v[0]}: ${v[3]}`).join('\n'), from(c)[0], c.basis, booking(c).text, c.prepaid, c.cancel, c.phone, c.address])];
+      ...order(ranked(), S.picksort).map(c => [c.name, c.city, c.state, ...VOTES.map(v => names(c.name, v).length), ...g.map(x => voteOf(c.name, x) + (placeIn(c.name, x) ? ` (${nth(placeIn(c.name, x))})` : '')), S.votes.filter(v => v[1] === c.name && v[3]).map(v => `${v[0]}: ${v[3]}`).join('\n'), from(c)[0], c.basis, booking(c).text, c.prepaid, c.cancel, c.phone, c.address])];
     download(writeExcel('Picks', rows, [32, 16, 12, 7, 8, 7, ...g.map(() => 12), 40, 12, 18, 16, 24, 40, 15, 42]), 'Golf trip picks.xlsx');
   }
 };

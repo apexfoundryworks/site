@@ -35,6 +35,7 @@ export const FEATURES = [
     { name: 'Mark a price as checked', what: 'After you confirm it with the course', id: 'checked', owner: true, sheet: true, more: 'Click I checked it today, and the group sees the new date.', help: 'after' }]],
   ['picks', 'Picks', [
     { name: 'Everyone’s votes', what: 'Votes and notes, with the favorites first', id: 'votes', more: 'A course shows up here as soon as anyone says yes or maybe.', help: 'link' },
+    { name: 'My order', what: 'Put your yes picks in order, favorite first', id: 'my-order', since: 1.25, more: 'Your group sees your 1st, 2nd and 3rd beside your name. Courses with the most yes votes still come first, and everyone’s order settles the ties.', help: 'order' },
     { name: 'Who still has to vote', what: 'And how many picks they have left', id: 'waiting', sheet: true, more: 'If you have some left, Vote on them takes you through only those.', help: 'after' },
     { name: 'Vote-by date', what: 'A deadline every golfer sees', id: 'vote-by', owner: true, sheet: true, more: 'The date shows at the top of each golfer’s screen until they’ve voted on every pick.', help: 'after' },
     { name: 'Invite golfers', what: 'Add a golfer and send their private link', id: 'invite', owner: true, sheet: true, to: 'group', more: 'Each golfer gets a link of their own, so nobody can vote under another name.', help: 'group', steps: [
