@@ -24,12 +24,21 @@ const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'applic
 const serverEdit = {};
 // The course list's Google Sheet: off in the tests (they never call the real one), or a stand-in's id.
 let siteSheet = '';
+// Made-up course maps, beside the real ones: Juniper Run with numbered holes, Little Nine without, Elk Bend's is missing.
+const box = (x, y, w, h) => [x, y, x + w, y, x + w, y + h, x, y + h];
+const madeMaps = {
+  'gs-juniper-run': { v: 1, at: [39.76, -104.9], n: 'card', s: Array.from({ length: 18 }, (_, i) => [['f', box(i * 90, 60, 40, 260)], ['g', box(i * 90 + 8, 340, 24, 24)], ['t', box(i * 90 + 14, 0, 12, 12)], ['b', box(i * 90 + 42, 200, 10, 12)]]).flat().concat([['w', box(-80, 100, 50, 90)]]),
+    h: Array.from({ length: 18 }, (_, i) => ({ g: [i * 90 + 20, 352], b: [i * 90 + 20, 6, i * 90 + 24, 200], t: { Blue: [i * 90 + 20, 6, i * 90 + 24, 200], 'Blue/White': [i * 90 + 20, 20] } })) },
+  'gs-little-nine': { v: 1, at: [39.7, -104.9], s: [['f', box(0, 0, 30, 200)], ['g', box(0, 210, 20, 20)]] },
+};
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
   // The site's "‹ Apex apps" bar lives outside golf/.
   if (p === '/assets/back-to-apps.js') { res.writeHead(200, { 'content-type': 'text/javascript' }); return res.end(fs.readFileSync(path.join(root, '..', 'assets', 'back-to-apps.js'))); }
   if (!p.startsWith('/golf/')) { res.writeHead(404); return res.end(); }
   p = p.slice('/golf/'.length) || 'index.html';
+  if (p === 'layouts/index.json') { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify({ 'gs-juniper-run': 1, 'gs-little-nine': 0, 'gs-elk-bend': 1 })); }
+  const made = /^layouts\/(.+)\.json$/.exec(p); if (made && madeMaps[made[1]]) { res.writeHead(200, { 'content-type': 'application/json' }); return res.end(JSON.stringify(madeMaps[made[1]])); }
   const f = path.join(root, p);
   if (!f.startsWith(root)) { res.writeHead(403); return res.end(); }
   fs.readFile(f, (err, body) => {
@@ -1100,6 +1109,35 @@ for (const D of ['iPhone 320', 'Mac']) {
       ok(await S.locator('.cc table.sc').count() === 1, 'a nine is one table');
       await S.locator('[data-act=ccStart]').click(); await page.click('[data-act=confirmYes]');
       ok(await page.locator('.srtee[aria-pressed=true]').getAttribute('data-t') === 'cl-gs-little-nine-red', 'the picked course is kept'); await shut();
+      await page.evaluate(() => { const d = golf.db; d.rounds.length = 0; d.active = null; d.courses = d.courses.filter(c => c.id === 'cl-gs-juniper-run-blue'); });
+      await page.click('[data-go=courses] >> visible=true');
+    });
+    await test(D, 'Course layouts: the map, a hole, tees, no numbers, no map, and the strip on the Play screen', async () => {
+      const phone = vp.viewport.width < 900, S = page.locator('#summary'), M = page.locator('#ccMain');
+      const open = async id => { if (phone && await S.locator('[data-act=ccBack]').isVisible()) await S.locator('[data-act=ccBack]').click(); await S.locator(`#ccList [data-c="${id}"]`).click(); };
+      await page.click('[data-go=summary] >> visible=true'); if (phone && await S.locator('[data-act=ccBack]').isVisible()) await S.locator('[data-act=ccBack]').click(); await page.fill('#ccQ', ''); await open('gs-juniper-run');
+      await S.locator('[data-act=ccMode][data-v=layout]').click(); await M.locator('.laymap').waitFor();
+      ok(await M.locator('.laymap [data-act=layHole]').count() === 18 && /worked out from the scorecard.*OpenStreetMap contributors/.test(await M.locator('.laycredit').textContent()), 'every hole, and the credit');
+      ok(await M.locator('.holemap').count() === (phone ? 0 : 1) && await fits(), 'a wide screen shows a hole beside the map');
+      await page.screenshot({ path: path.join(out, `${D}-layout-course.png`), fullPage: true });
+      await M.locator('.laymap [data-n="4"] text').click();
+      ok(/Hole 4 · Par/.test(await M.locator('.layhole .schead').textContent()) && await M.locator('.holemap').count() === 1 && await fits(), 'the hole');
+      await M.locator('[data-act=ccTee][data-t=Blue]').click();
+      ok(/yards · Blue/.test(await M.locator('.layhole .schead').textContent()) && /195–208/.test(await M.locator('.holemap').textContent()), 'yards and the bunker from the blue tee: ' + await M.locator('.holemap').textContent());
+      await M.locator('[data-act=ccTee][data-t=Combo]').click(); ok(/doesn't show the Combo tee/.test(await M.locator('.layhole').textContent()), 'a tee the map lacks');
+      await page.screenshot({ path: path.join(out, `${D}-layout-hole.png`), fullPage: true });
+      await M.locator('.laynav [data-n="5"]').click(); ok(/Hole 5 ·/.test(await M.locator('.layhole .schead').textContent()), 'next hole');
+      if (phone) { await M.locator('.laynav [data-n="0"]').click(); ok(await M.locator('.laymap').count() === 1, 'back to the whole course'); }
+      await open('gs-little-nine'); await M.locator('.laymap').waitFor();
+      ok(/not which hole is which/.test(await M.locator('.laytip').textContent()) && !await M.locator('[data-act=layHole]').count(), 'shapes only');
+      await S.locator('[data-act=ccMode][data-v=compare]').click(); await S.locator('[data-act=ccMode][data-v=layout]').click();
+      const none = await S.locator('#ccList [data-c^="gs-three-nines"]').first().getAttribute('data-c'); await open(none);
+      ok(!await S.locator('[data-act=ccMode][data-v=layout]').count() && await M.locator('table.sc').count() === 2, 'no map: the card, as before');
+      await open('gs-juniper-run'); await S.locator('[data-act=ccMode][data-v=card]').click(); await S.locator('[data-act=ccTee][data-t=Blue]').click(); await S.locator('[data-act=ccStart]').click(); await page.click('[data-act=startRound]');
+      await page.waitForSelector('.playmap .holemap'); ok(await page.evaluate(() => scrollY) === 0 && await fits(), 'the strip, from the top of the screen');
+      await page.screenshot({ path: path.join(out, `${D}-layout-play.png`) });
+      await page.click('.playmap'); ok(/Hole 1 · Par/.test(await page.locator('#sheet').textContent()) && /OpenStreetMap/.test(await page.locator('#sheet').textContent()), 'the hole up close');
+      await page.click('#sheet [data-act=close]'); await page.click('#play [data-act=hole][data-i="2"]'); ok(await page.locator('.playmap').getAttribute('aria-label') === 'Map of hole 3', 'follows the hole');
       await page.evaluate(() => { const d = golf.db; d.rounds.length = 0; d.active = null; d.courses = d.courses.filter(c => c.id === 'cl-gs-juniper-run-blue'); });
       await page.click('[data-go=courses] >> visible=true');
     });
