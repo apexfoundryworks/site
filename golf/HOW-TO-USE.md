@@ -171,6 +171,16 @@ Tap **Scorecard** (**Card** on iPhone) to see the round:
 - **Share image** makes a picture of the round to text to friends (see section 9).
 - **Print / PDF** prints just the scorecard. On iPhone or iPad pick **Print**, then pinch out on the preview (or tap Share) to save a PDF.
 
+### Course scorecards
+
+Before your first round, **Scorecard** shows **Course scorecards**. After that they sit below your round. You can look up any course without starting a round: the ones in the course list, in your Google Sheet, and the ones you added by hand.
+
+- **See a card:** search or tap a course. **Full card** shows par, hole handicap and every set of tees, with each one's rating and slope.
+- **Start from the card:** tap your tees above the card, then **Start a round**. If the course isn't in **Courses** yet, it's added there.
+- **Compare tees:** total yards, rating and slope for every set of tees in one table. A Mac also shows front and back nine yards. Tap a row to pick those tees.
+- **Print blank card:** a paper backup. Pick which tees to print and 1 to 4 lines for players, then tap **Print / PDF**.
+- On a phone or iPad, **‹ All courses** goes back to the list.
+
 ## 5. Stats over time
 
 Tap **Stats**. Pick **Last 5**, **Last 10**, **Last 20** or **All** rounds, and one course or all of them. Only finished rounds count.

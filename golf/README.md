@@ -138,6 +138,10 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 - **Ids** start with `gs-` and come from the course and card names, so picked courses (`src`) follow the sheet on every device. Renaming a course in the sheet makes it a new course.
 - **Never publish a player's sheet** or copy its courses into `courses.json`.
 
+### Course scorecards (Scorecard tab)
+
+`ccSection()` and the other `cc…` functions in `golf.js`. They show every course in `listed()` plus courses added by hand, alone before the first round and under the round after that. Under 900 px the list and the card take turns. **Start a round** copies the course into `db.courses` like Find a course does, then opens the normal form. Nothing else is saved: the picks live in `cc` until the page reloads. The blank card is its own screen (`cc.mode === 'print'`), so the browser's own Print command prints it too.
+
 ### Two nines as one round
 
 Picking **+ another nine** in Start a round makes a round with `courseId: "<first>+<second>"` and a course copy from `GolfCourses.joinNines()`: rating is the sum and slope the average (null unless both nines have them), hole handicaps are re-ranked to odd and even. Use `courseIdsOf(r)`, `playedOn(r, id)` and `holeCourse(r, h)` instead of `course(r.courseId)`.
