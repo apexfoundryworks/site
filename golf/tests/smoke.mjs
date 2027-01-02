@@ -801,6 +801,7 @@ for (const D of ['iPhone 320', 'Mac']) {
     await page.screenshot({ path: path.join(out, `${D}-find-near-me.png`) });
     await page.fill('#fcQ', 'pine');
     ok((await page.locator('#fcList .item b').allTextContents()).join() === 'Pine Hollow', 'search finds the far course');
+    ok(await page.locator('#fcList .findcount').textContent() === '1 course found', 'search count');
     await page.fill('#fcQ', '');
     await page.click('#fcList [data-c="aspen-meadows"]');
     await page.click('#fcList [data-act=findTee][data-t="White"]');
@@ -858,11 +859,50 @@ for (const D of ['iPhone 320', 'Mac']) {
     ok((await page.locator('#fcList .item b').allTextContents()).join() === 'Aspen Meadows', 'only the closest one now');
     await page.click('[data-act=findNear][data-v="0"]');
     ok(await page.locator('#fcList .item').count() === 3, 'All courses');
+    ok(await page.locator('#fcList .findcount').textContent() === '3 courses', 'All courses count');
+    await page.fill('#fcQ', 'zzz');
+    ok(await page.locator('#fcList .findcount').textContent() === '0 courses found', 'no match count');
+    await page.fill('#fcQ', '');
     const sw = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     ok(sw, 'no sideways scrolling');
     await page.evaluate(() => document.querySelector('#sheet').remove());
   });
   await ctx.close();
+
+  await test(D, 'find a course: with location off, the note and the count of every course', async () => {
+    const off = await browser.newContext({ ...vp, serviceWorkers: 'block' });
+    try {
+      await off.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(LIST) }));
+      await off.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1 }); });
+      const p = await openApp(off); current = p;
+      await p.waitForFunction(() => window.golf.shared.courses.length === 3);
+      await p.click('[data-go=courses] >> visible=true'); await p.click('#courses [data-act=findCourse]');
+      const heads = await p.locator('#fcList > .findhead').allTextContents();
+      ok(heads.length === 2 && /^Location is off/.test(heads[0]) && heads[1] === '3 courses', heads.join('|'));
+      await p.screenshot({ path: path.join(out, `${D}-find-location-off.png`) });
+    } finally { await off.close(); current = null; }
+  });
+
+  if (D === 'Mac') await test(D, 'location off: the steps are the ones for this device and browser', async () => {
+    const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/', IOS = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_7 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) ';
+    for (const [ua, want, not] of [
+      [MAC + '537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36', /left of the web address.*Turn on Chrome in System Settings/, /Safari Websites/],
+      [MAC + '605.1.15 (KHTML, like Gecko) Version/26.1 Safari/605.1.15', /Safari menu choose Settings → Websites → Location/, /Safari Websites/],
+      ['Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Safari/537.36 Edg/143.0.0.0', /left of the web address/, /System Settings|Safari/],
+      [IOS + 'Version/26.1 Mobile/15E148 Safari/604.1', /Location Services → Safari Websites/, /web address/],
+      [IOS + 'CriOS/143.0.0.0 Mobile/15E148 Safari/604.1', /Location Services → Chrome/, /Safari Websites/],
+      ['Mozilla/5.0 (Linux; Android 10; K) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/143.0.0.0 Mobile Safari/537.36', /in Chrome tap ⋮ → Site controls/, /Safari/]]) {
+      const c = await browser.newContext({ ...vp, serviceWorkers: 'block', userAgent: ua });
+      try {
+        await c.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(LIST) }));
+        await c.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1 }); });
+        const p = await openApp(c); await p.waitForFunction(() => window.golf.shared.courses.length === 3); await p.waitForTimeout(200);
+        await p.click('[data-go=courses] >> visible=true'); await p.click('#courses [data-act=findCourse]');
+        const t = await p.locator('#fcList > .findhead').first().textContent();
+        ok(want.test(t) && !not.test(t), ua.slice(12, 45) + ': ' + t);
+      } finally { await c.close(); }
+    }
+  });
 
   // Admin: a stand-in for GitHub's contents API holds the repo's files.
   const files = new Map([['golf/courses.json', { sha: 's1', text: JSON.stringify(LIST) }]]); let shaN = 1, conflictOnce = true;

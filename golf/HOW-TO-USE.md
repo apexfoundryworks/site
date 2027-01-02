@@ -39,7 +39,7 @@ Golf Stats has a shared **course list** with par, handicap, yardage, rating and 
 
 1. Tap **Courses → Find a course** (or **Start a round → Find a course**; the first time you start a round it opens by itself).
 2. **Near me** shows the courses close to you, nearest first, with the distance. The first time, your iPhone or iPad asks to share your location: tap **Allow**. Change how far it looks in **⋯ → Settings → Near me distance** (10 miles to start). Tap **All courses** to see every course.
-3. Or type in the **search** box: part of the name, the city or the state (for example "pine" or "golden co"). Search looks at every course, near or far.
+3. Or type in the **search** box: part of the name, the city or the state (for example "pine" or "golden co"). Search looks at every course, near or far. The line above the list says how many courses it found.
 4. Tap the course, then the **tees** you play. It's added to your courses (marked **From the course list**) and, if you were starting a round, it's picked for you.
 
 The app keeps a copy of the list so it works with no signal. It checks for a newer list a few times a day; **⋯ → Reload course list** checks right away. When a course you added is updated in the list (say, a new slope), your copy updates too. Rounds you already played keep what they were played with. If you edit a course you added from the list, it becomes your own and stops following the list.

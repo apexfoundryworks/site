@@ -1,6 +1,6 @@
 # Mahjong Hand Finder versions
 
-Current version: **2.33** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
+Current version: **2.34** (shown at the bottom of **Settings**, with the build stamp, for example *Mahjong Hand Finder v2.20 · 2026 card · build 20261220-0400*).
 
 The version number changes for each release. The build stamp changes every time the page is published, and phones use it to offer the update.
 
@@ -44,6 +44,7 @@ The version number changes for each release. The build stamp changes every time 
 | 2.31 | Jan 1, 2027 | Icon buttons on phones, like Enigma: one row of icons with short labels in Play, Game and the full game; New game and Deal a practice hand are under More in Play |
 | 2.32 | Jan 1, 2027 | The message under the rack after tapping Expose in Play can be read in the Light theme (it was white on pale blue since 2.20), and Lock is easier to read before it can be used. In the Dark theme, flowers and winds in the hand pictures and the "only 1 left" note are readable too |
 | 2.33 | Jan 1, 2027 | On phones: no empty space above the rack when MJ Finder is opened from the Home Screen, and More opens a second row of icons (New game, Practice hand) |
+| 2.34 | Jan 1, 2027 | "© 2026 Apex Foundry Works. All rights reserved." with Terms and Privacy links at the bottom of every screen, Settings, the locked screen and the video pages |
 
 ## How to release a new version
 

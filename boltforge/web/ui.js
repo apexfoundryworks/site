@@ -431,6 +431,8 @@
       ctl.append(favoritesGroup());
       ctl.append(h('div', { class: 'note ver' }, 'BoltForge v' + BF.VERSION + ' · what\'s new is in VERSIONS.md'));
     }
+    // the last line of both tabs; full addresses, because the Mac app runs this page from inside the app
+    ctl.append(h('div', { class: 'note legal' }, '© 2026 Apex Foundry Works. All rights reserved. · ', h('span', { style: 'white-space:nowrap' }, h('a', { href: 'https://apexfoundryworks.com/terms/', target: '_blank', rel: 'noopener' }, 'Terms'), ' · ', h('a', { href: 'https://apexfoundryworks.com/terms/#privacy', target: '_blank', rel: 'noopener' }, 'Privacy'))));
     ctl.scrollTop = y;
     for (const [id, m] of [['modePart', 'part'], ['modePlate', 'plate']]) { const b = document.getElementById(id); b.classList.toggle('on', S.mode === m); b.setAttribute('aria-pressed', String(S.mode === m)); }
     document.getElementById('addPlate').hidden = S.mode !== 'part';
