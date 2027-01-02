@@ -420,13 +420,20 @@
     return { courses: courses.sort(byName), skipped };
   }
   // Errors with .told are written for the player; anything else is a connection problem.
+  const SHEET_ACCESS = 'In Apps Script, choose Deploy, then Manage deployments, and check that Who has access is Anyone.';
   async function fetchSheet(id, fetchFn) {
     const told = m => Object.assign(new Error(m), { told: true });
     const f = fetchFn || root.fetch.bind(root), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
     let text;
     try { const res = await f(`https://script.google.com/macros/s/${id}/exec`, { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); text = await res.text(); if (!res.ok) throw told('Google couldn\'t open that link. Check that you copied all of it, and that the script is still deployed.'); }
+    catch (e) {
+      if (e.told || (root.navigator && root.navigator.onLine === false)) throw e;
+      if (ctl.signal.aborted) throw told('Google took too long to answer. Try again in a minute.');
+      // Browsers hide why a read failed. Google's sign-in and script error pages can't be read from another site, so they end up here too.
+      throw told(`Couldn't read your Google Sheet. ${SHEET_ACCESS} Also check that the script from step 2 is pasted in and saved. If you changed it after deploying, deploy a new version. If that's all right, check your connection.`);
+    }
     finally { clearTimeout(t); }
-    let d; try { d = JSON.parse(text); } catch (e) { throw told('Google answered, but not with courses. In the sheet, choose Deploy, then Manage deployments, and check that Who has access is Anyone.'); }
+    let d; try { d = JSON.parse(text); } catch (e) { throw told(`Google answered, but not with courses. ${SHEET_ACCESS}`); }
     if (!d || d.app !== 'golf-stats-sheet' || !d.tabs) throw told('That link belongs to a different script. Copy the script from step 2 into your course sheet and use its link.');
     const r = readSheet(d.tabs);
     if (!r.courses.length) throw told(r.skipped.length ? `No course could be used. ${r.skipped[0].name}: ${r.skipped[0].why}.` : 'No scorecards found. The sheet needs a tab named Scorecards with the headings from step 1.');

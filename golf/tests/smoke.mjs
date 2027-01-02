@@ -977,6 +977,9 @@ for (const D of ['iPhone 320', 'Mac']) {
       await page.screenshot({ path: path.join(out, `${D}-sheet-connect.png`) });
       mode = 'signin'; await page.fill('#msLink', LINK); await cc(page, '[data-act=sheetConnect]');
       await page.waitForFunction(() => /Who has access is Anyone/.test(document.querySelector('#msMsg').textContent));
+      mode = 'down'; await page.evaluate(() => { document.querySelector('#msMsg').textContent = ''; }); await cc(page, '[data-act=sheetConnect]');
+      await page.waitForFunction(() => /Couldn't read your Google Sheet.*Who has access is Anyone.*script from step 2/.test(document.querySelector('#msMsg').textContent));
+      ok(await fits(), 'the long message fits'); await page.screenshot({ path: path.join(out, `${D}-sheet-blocked.png`) });
       ok(await page.evaluate(() => golf.mySheet === null), 'nothing saved');
     });
     await test(D, 'Google Sheet: connects, lists what was left out, and copies a request for Claude', async () => {
@@ -1008,8 +1011,8 @@ for (const D of ['iPhone 320', 'Mac']) {
       await page.click('#courses [data-act=mySheet]'); await page.click('[data-act=sheetRead]');
       await page.waitForFunction(() => golf.mySheet.courses.length === 5);
       ok(await page.evaluate(() => golf.db.courses[0].slope) === 131, 'the picked course follows the sheet');
-      mode = 'down'; await page.waitForSelector('[data-act=sheetRead]:not([disabled])'); await page.click('[data-act=sheetRead]');
-      await page.waitForFunction(() => /Couldn't reach your Google Sheet/.test(document.querySelector('#msMsg').textContent));
+      mode = 'down'; await page.waitForSelector('[data-act=sheetRead]:not([disabled])'); await ctx.setOffline(true); await page.click('[data-act=sheetRead]');
+      await page.waitForFunction(() => /Couldn't reach your Google Sheet. Check your connection/.test(document.querySelector('#msMsg').textContent)); await ctx.setOffline(false);
       await page.reload(); await page.waitForFunction(() => window.golf && golf.mySheet);
       ok(await page.evaluate(() => golf.mySheet.courses.length) === 5, 'kept on the device');
       await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=mySheet]'); await cc(page, '[data-act=sheetOff]'); await page.click('[data-act=confirmYes]');
