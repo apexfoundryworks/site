@@ -329,3 +329,14 @@ body::before { z-index: 21; } /* the iPhone clock is white in the Home Screen ap
 @media (min-width: 1241px) and (max-width: 1480px) { #steps.six button { padding: 0 11px; } #steps.six svg { display: none; } } /* six buttons on the days of the trip, with Today */
 @media (min-width: 761px) and (max-width: 860px) { .bar { column-gap: 10px; } #steps.six { gap: 0; } #steps.six button { padding: 0 7px; } #steps.six + .tools, .bar:has(.six) #morename { max-width: 5em; } }
 @media (min-width: 1121px) { #steps { flex: none; } .bar .tools { flex: 0 1 auto; min-width: 0; } .bar .tools > * { flex: none; } .bar .tools > .who { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } } /* a long name is cut short, never the menu */
+
+/* A new trip with a name that's taken */
+.twin { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: #fbe3c8; } .twin p { margin: 0 0 10px; }
+
+/* Setting up Google once: small steps, each beside its picture */
+.setup.wide { max-width: 1080px; } .once ol { list-style: none; margin: 0; padding: 0; } .once li { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 8px 28px; align-items: start; padding: 22px 0; border-top: 1px solid var(--line); } .once li:first-child { border-top: 0; padding-top: 6px; }
+.once img { width: 100%; height: auto; border: 1px solid var(--line); border-radius: 10px; } .setup h3 { font-size: 20px; line-height: 1.25; margin: 0 0 6px; } .once li p { margin: 0 0 10px; } .once li .acts { margin: 0 0 12px; }
+.where2 { display: flex; align-items: center; gap: 10px; margin: 0 0 8px; } .n { display: grid; place-items: center; min-width: 32px; height: 32px; padding: 0 6px; border-radius: 16px; background: var(--hot); color: #fff; font-weight: 700; }
+.tab { display: inline-block; padding: 2px 10px; border-radius: 7px; background: #1a5fb4; color: #fff; font-size: 14px; font-weight: 700; white-space: nowrap; } .tab.app { background: #1d5c40; } .tab.small { background: #7a3fa0; }
+.once .see { margin: 0; padding: 10px 14px; border-radius: 9px; background: #e3f1e8; } .guide .once { padding: 0; margin-top: 18px; }
+@media (max-width: 760px) { .once li { grid-template-columns: minmax(0, 1fr); } }
