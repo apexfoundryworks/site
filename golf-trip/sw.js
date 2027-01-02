@@ -1,8 +1,8 @@
 // Keeps the app on each device, so it opens without a signal. app.js keeps the trip itself.
 // Each version has a cache of its own, filled all at once, so a page never gets a mix of two versions.
 // VERSION must match the one in app.js: a new number here is what makes devices fetch the new files.
-const VERSION = '1.23', CACHE = 'golf-trip-' + VERSION;
-const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'golf-trip-starter.xlsx', 'manifest.webmanifest',
+const VERSION = '1.24', CACHE = 'golf-trip-' + VERSION;
+const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'golf-trip-starter.xlsx', 'manifest.webmanifest',
   'fonts/barlow-latin-400-normal.woff2', 'fonts/barlow-latin-600-normal.woff2', 'fonts/barlow-latin-700-normal.woff2', 'fonts/barlow-condensed-latin-700-normal.woff2', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png'];
 const SHARED = ['/assets/back-to-apps.js', '/assets/install.js']; // every app's, so they change without a new version here
 const HOME = new URL('./', location).pathname;

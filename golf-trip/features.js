@@ -23,7 +23,7 @@ export const FEATURES = [
     { name: 'Saved filters', what: 'Name a set of filters and go back to it in one tap', id: 'saved-filters', since: 1.18, more: 'With a Google Sheet they follow you to your other devices. In the app, only you see them.', help: 'narrow' },
     { name: 'My limits', what: 'Your top price, longest drive and more, so the group sees which courses fit everyone', id: 'limits', sheet: true, since: 1.18, more: 'Each course says how many golfers it fits, and why it doesn’t fit the others. Everyone in the group can see your limits.', help: 'limits' },
     { name: 'Sorting', what: 'By price, rating, drive, booking date or your vote', id: 'sorting', more: 'Choose from Sort by, or click a heading on a computer. Click it again to turn the order around.', help: 'narrow' },
-    { name: 'Map', what: 'See which courses are close together', id: 'map', more: 'Courses need a location, which comes with the drive times. Tap a dot to see the course.', help: 'narrow' },
+    { name: 'Map', what: 'See every course on a real map, in the color of your vote', id: 'map', since: 1.24, more: 'Tap a number for its name, drive time and price. Courses need a location, which comes with the drive times. Without a signal you still see the numbers and the distance rings.', help: 'narrow' },
     { name: 'Booking dates', what: 'When each course opens, and how many days out', id: 'booking', more: 'Green means you can book now. Otherwise you see the day its tee times open for your trip.', help: 'after' },
     { name: 'Price age', what: 'When prices were last checked. Old ones are flagged', id: 'price-age', more: 'Prices change, so check again with the course before you book.', help: 'after' }]],
   ['review', 'Go through', [

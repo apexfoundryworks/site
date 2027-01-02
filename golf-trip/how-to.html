@@ -174,7 +174,7 @@
 <li><b>Weather</b> is the forecast for the hours you’ll be playing. It starts two weeks before each round, and it’s more reliable in the last few days. Without a connection, you see the last one your device got.</li>
 <li><b>Sunset</b> is there from the start. If a round would end after dark, it says so. It counts 4½ hours for 18 holes, and 2¼ for 9.</li>
 <li><b>Without a signal,</b> the app still opens, with your trip as it was the last time you were connected: tee times, confirmation numbers, scorecards and notes. A gray bar says how old it is. Votes and other changes have to wait for a signal. Before you leave, open the app once with a connection, on the phone you’ll take.</li>
-<li>Google Maps, course websites and a newer forecast need a signal.</li>
+<li>Google Maps, the roads on the <b>Narrow down</b> map, course websites and a newer forecast need a signal.</li>
 <li>If a course says it has no location yet, the trip owner can add it by getting drive times on <b>Location</b>.</li></ul>
 <picture><source media="(max-width: 619px)" srcset="pictures/today-phone.webp" width="780" height="1040"><img class="pic" src="pictures/today-mac.webp" width="1695" height="1020" loading="lazy" alt="The Today screen: time left until you leave, the tee time, directions and more"></picture>
 <a class="btn go" href="./" data-go="today">Take me there</a>
@@ -182,7 +182,8 @@
 
 <details class="panel topic" id="narrow" data-words="filter sort map price city rating compare search find slope difficulty drive free cancel golfnow stars votes"><summary><h3>Narrow down the courses</h3></summary>
 <ul><li>On <b>Location</b>, choose the cities.</li>
-<li>On <b>Narrow down</b>, filter by price, day, drive, course type, rating, difficulty and more. Click a heading to sort, or <b>Show map</b> to see what’s close together.</li>
+<li>On <b>Narrow down</b>, filter by price, day, drive, course type, rating, difficulty and more. Click a heading to sort.</li>
+<li><b>Show map</b> puts every course on a real map, with the same number as in the list beside it. Green is a yes from you, orange a maybe, gray a no, and white means you haven’t voted. Tap a number for its name, drive time and price. On a phone, zoom and move the map with two fingers. Where courses are close together, a line joins a number to its exact spot.</li>
 <li>To find one course, type part of its name or city in the search bar. On <b>Go through</b>, choose it from the list to go to it.</li>
 <li><b>Golfer rating</b> is stars out of 5 from golfers who played there, usually on GolfNow. It isn’t the rating on a scorecard, which measures how hard a course is.</li>
 <li><b>Difficulty</b> is the slope rating from the back tees: easier is under 120, medium is 120 to 134, and harder is 135 or more.</li>
@@ -264,6 +265,7 @@
 <p class="sub"><b>When something goes to another company</b></p>
 <ul><li><b>Google Maps</b> gets the address where you’re staying and the courses when the owner gets drive times or adds a course after that, and when you open a map or directions link.</li>
 <li><b>Open-Meteo</b>, a weather service, gets the rough location of each course on your day plan, starting two weeks before you play. It doesn’t get names, votes or where you’re staying. Like any website, it can see your internet address.</li>
+<li><b>OpenStreetMap</b>, a nonprofit map service, sends the map pictures when you tap <b>Show map</b>, so it can tell which area you’re looking at, and can see your internet address. It doesn’t get names, votes, your courses or the address where you’re staying.</li>
 <li><b>Your calendar</b> gets a tee time or reminder only when you add it. Google gets it if you choose Google Calendar.</li>
 <li><b>Claude</b> gets your answers and dates, and where you’re staying if you add it, when you paste the request or attach your starter file to a chat. The app doesn’t send them.</li>
 <li><b>GitHub</b>, which hosts this website, can see your internet address when you open the app, as any web host can. It doesn’t get your courses or votes.</li></ul>
@@ -273,11 +275,13 @@
 
 <details class="panel topic" id="questions" data-words="questions missing link disappeared votes gone version reload real sample"><summary><h3>Fix a problem</h3></summary>
 <dl class="faq"><dt>The app says my link is missing, or asks who I am.</dt><dd>Open your own link again. In a Home Screen icon, paste it into the box on <b>Location</b>. Your votes are still in the sheet.</dd>
+<dt>I opened my link and see sample courses.</dt><dd>A bar under the menu says why. If the sheet didn’t answer, tap <b>Try again</b>. If it says you’re only looking at samples, the part of the link after # is missing. Open the whole link from the message it came in, or ask the trip owner to send it again. Opening it inside a mail app can use a different browser from your usual one, so your trip may not be there unless you use your own link.</dd>
 <dt>My votes disappeared.</dt><dd>With a Google Sheet, open your own link again. Without one, votes stay in one browser on one device, and a private window or clearing your browser’s data removes them.</dd>
 <dt>The Home Screen icon opens the sample courses.</dt><dd>It doesn’t know your link. Paste your own link into the box on <b>Location</b>, or delete the icon and add it again with the app’s button.</dd>
 <dt>It says “No connection”.</dt><dd>You’re looking at the copy saved on your device, as of the time it gives. It catches up by itself when you have a signal, or tap <b>Try again</b>. Until then, votes and changes aren’t saved. If your internet works elsewhere, Google may be slow, so wait a minute.</dd>
 <dt>My vote didn’t reach the sheet.</dt><dd>Check your connection and vote again. The app puts your vote back to what the sheet has, so what you see is what’s saved.</dd>
 <dt>A price shows a dash, or is missing.</dt><dd>Your list has no price for that day and time. Try <b>Noon–2</b> or <b>After 2</b>. If you own the sheet, look for #REF! or #N/A on <b>Prices by day</b>, and check that the headings haven’t changed.</dd>
+<dt>The map has numbers and rings but no roads.</dt><dd>The map pictures need a signal. They come back by themselves.</dd>
 <dt>There are no drive times, or no map.</dt><dd>The trip owner enters where you’re staying on <b>Location</b> and clicks <b>Get drive times</b>. If a course has none, check its address in the sheet.</dd>
 <dt>There’s no forecast.</dt><dd>It starts two weeks before each round, and the course needs a location, which comes with the drive times.</dd>
 <dt>A new feature isn’t there.</dt><dd>Reload the page. The version number is at the bottom of every screen in the app, and the app offers to reload when a newer one is ready.</dd>
