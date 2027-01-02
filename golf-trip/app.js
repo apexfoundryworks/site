@@ -2,7 +2,7 @@ import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
-const VERSION = '1.23'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
+const VERSION = '1.24'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -36,7 +36,7 @@ function use(list, src) {
   if (src.kind !== 'sheet') S.votes = keep.get('votes:' + src.key, null) || (src.kind === 'file' ? keep.get('votes:starter', []).filter(v => list.courses.some(c => c.name === v[1])) : []);
 }
 const save = () => keep.set('trip:' + S.src.key, { state: S.state, cities: S.cities, known: cityList().map(c => c[0]), f: S.f, first: S.first });
-function openSample() { const d = sample(); use(readList(cells(d.tabs), d.title), { kind: 'sample', key: 'sample', name: d.title }); S.first = S.list.first; keep.set('src', { kind: 'sample' }); }
+function openSample() { S.missed = ''; const d = sample(); use(readList(cells(d.tabs), d.title), { kind: 'sample', key: 'sample', name: d.title }); S.first = S.list.first; keep.set('src', { kind: 'sample' }); }
 async function openSheet(id, given) {
   const mine = keep.get('key:' + id, ''), key = given || mine, copy = key === mine ? copyOf(id) : null; if (!key) throw Object.assign(new Error('This link is missing the part that says who you are. Ask the trip owner for your own link.'), { told: true });
   const open = d => use(readList(cells(d.tabs), d.title), { kind: 'sheet', key: 'sheet:' + id, id, pass: key, name: d.title });
@@ -332,17 +332,75 @@ const far = n => n < .2 ? 'same place' : n < 1 ? 'under 1 mile' : `${Math.round(
 const near = c => { const p = at(c); return p ? S.list.courses.filter(x => x !== c && at(x)).map(x => [x, apart(p, at(x))]).filter(x => x[1] <= 8).sort((a, b) => a[1] - b[1]).slice(0, 3) : []; };
 const placeOf = c => [c.name, ...(c.address ? [c.address] : [c.city, c.state].filter(x => x !== 'Other'))].join(', '), mapLink = q => 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(q);
 const route = c => { const s = stay()?.address, to = placeOf(c); return s && S.src.kind !== 'sample' ? `https://www.google.com/maps/dir/?api=1&origin=${encodeURIComponent(s)}&destination=${encodeURIComponent(to)}` : ''; };
+// The map: Leaflet, kept in leaflet/, over OpenStreetMap's tiles. Without a signal the tiles are missing, and the rings and numbers still show.
+// Each course has its own number, the same as in the list. Numbers that would overlap are moved apart, with a line back to the real spot.
+const TILES = 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', M = { at: '', pick: '' };
+const homeAt = () => { const s = stay(); return s?.lat != null && s.lng != null ? [s.lat, s.lng] : null; };
+const voted = c => voteOf(c.name) || 'none', key4 = ['Yes', 'Maybe', 'No', 'none'];
 function mapOf(l) {
-  const spots = l.filter(at), s = stay(), home = s?.lat != null && s.lng != null ? [s.lat, s.lng] : null; if (!spots.length) return `<div class="empty"><h3>No map yet</h3><p class="soft">None of these courses has a location in the list. ${S.src.kind === 'sheet' ? 'The trip owner can add one by getting drive times on Location.' : 'With a Google Sheet, the app can look them up for you.'}</p></div>`;
-  const W = small.matches ? 380 : 860, H = small.matches ? 400 : 520, pad = 34, all = [...spots.map(at), ...(home ? [home] : [])], mid = [0, 1].map(i => (Math.min(...all.map(p => p[i])) + Math.max(...all.map(p => p[i]))) / 2), k = Math.cos(mid[0] * Math.PI / 180);
-  const miles = p => [(p[1] - mid[1]) * 69.1 * k, (mid[0] - p[0]) * 69.1], reach = [0, 1].map(i => Math.max(.5, ...all.map(p => Math.abs(miles(p)[i])))), scale = Math.min((W / 2 - pad) / reach[0], (H / 2 - pad) / reach[1]), xy = p => { const m = miles(p); return [W / 2 + m[0] * scale, H / 2 + m[1] * scale]; };
-  const pins = []; spots.forEach(c => { const p = xy(at(c)), x = pins.find(q => Math.hypot(q.p[0] - p[0], q.p[1] - p[1]) < 25); if (x) x.l.push(c); else pins.push({ p, l: [c] }); });
-  const shade = q => { const v = q.l.map(c => voteOf(c.name)); return ['Yes', 'Maybe'].find(x => v.includes(x)) || (v.every(x => x === 'No') ? 'No' : ''); }, step = [1, 2, 5, 10, 20, 50, 100].find(n => n * scale > 55) || 200, h = home && xy(home);
-  return `<div class="map"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Map of ${spots.length} courses${home ? ' around where you’re staying' : ''}. The list after it has the same courses.">${h ? [1, 2, 3, 4, 5, 6].map(n => `<circle class="ring" cx="${h[0]}" cy="${h[1]}" r="${n * step * scale}"/>${h[1] - n * step * scale > 18 ? `<text class="ringt" x="${h[0]}" y="${h[1] - n * step * scale - 4}">${n * step} mi</text>` : ''}`).join('') : `<path class="ring" d="M16 ${H - 16}h${step * scale}"/><text class="ringt" style="text-anchor:start" x="16" y="${H - 24}">${step} ${step === 1 ? 'mile' : 'miles'}</text>`}<text class="ringt" x="${W - 20}" y="24">N ↑</text>
-${h ? `<g><rect class="home" x="${h[0] - 11}" y="${h[1] - 11}" width="22" height="22" rx="4"/><text class="homet" x="${h[0]}" y="${h[1] + 27}">Stay</text></g>` : ''}${pins.map((q, i) => `<g class="pin p-${shade(q)}"><circle cx="${q.p[0]}" cy="${q.p[1]}" r="13"/><text x="${q.p[0]}" y="${q.p[1] + 5}">${i + 1}</text></g>`).join('')}</svg>
-<ol>${pins.map(q => `<li>${q.l.map(c => `<div class="v-${voteOf(c.name)}"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><span class="soft">${driveText(c) || esc(c.city)}</span></div>`).join('')}</li>`).join('')}</ol></div>
-<p class="note">${h ? 'Rings show straight-line miles from where you’re staying. ' : ''}Green means you voted yes, and orange means maybe.${spots.length < l.length ? ` ${l.length - spots.length} ${l.length - spots.length === 1 ? 'course has' : 'courses have'} no location in the list.` : ''}</p>`;
+  const spots = l.filter(at), h = homeAt(), left = l.length - spots.length; M.l = spots; if (!spots.length) return `<div class="empty"><h3>No map yet</h3><p class="soft">None of these courses has a location in the list. ${S.src.kind === 'sheet' ? 'The trip owner can add one by getting drive times on Location.' : 'With a Google Sheet, the app can look them up for you.'}</p></div>`;
+  return `<div class="map"><div class="mapside"><div id="map"></div><div id="mapcard"></div><p class="keys"><span class="soft">Your vote:</span>${key4.map(v => `<span><i class="k-${v}"></i>${v === 'none' ? 'Not yet' : v}</span>`).join('')}</p></div>
+<ol>${spots.map((c, i) => `<li><span class="num k-${voted(c)}" aria-hidden="true">${i + 1}</span><div><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><span class="soft">${driveText(c) || esc(c.city)}</span></div></li>`).join('')}</ol></div>
+<p class="note">${phone.matches ? 'Tap' : 'Click'} a number to see the course. ${phone.matches ? 'Zoom and move the map with two fingers.' : 'Drag the map to move it.'}${h ? ' Rings show straight-line miles from where you’re staying.' : ''}${left ? ` ${left} ${left === 1 ? 'course has' : 'courses have'} no location in the list, so ${left === 1 ? 'it isn’t' : 'they aren’t'} on the map.` : ''}${S.src.kind === 'sample' ? ' The map is real, but the courses on it are made up.' : ''}</p>`;
 }
+function mapCard() {
+  const x = $('#mapcard'), c = M.l?.find(c => c.name === M.pick); if (!x) return; const [n, when] = c ? from(c) : [], v = c && voteOf(c.name);
+  x.innerHTML = c ? `<div class="pincard"><div><b>${M.l.indexOf(c) + 1}. ${esc(c.name)}</b><span class="soft">${[driveText(c) || esc(c.city), n != null && `from ${money(n, c.live)} in the ${when}`.replace('in the twilight', 'at twilight'), v ? `You voted ${v.toLowerCase()}` : 'You haven’t voted'].filter(Boolean).join(' · ')}</span></div><div class="acts"><button type="button" class="btn go" data-act="see" data-c="${esc(c.name)}">See course</button><button type="button" class="x" data-act="unpin" aria-label="Close">×</button></div></div>` : '';
+  for (const [name, e] of M.pins || []) e.classList.toggle('on', name === M.pick);
+}
+let leaflet = null;
+const getLeaflet = () => leaflet ||= new Promise((ok, no) => {
+  const css = document.createElement('link'), js = document.createElement('script'); css.rel = 'stylesheet'; css.href = 'leaflet/leaflet.css'; js.src = 'leaflet/leaflet.js'; css.onload = () => document.head.append(js); css.onerror = js.onerror = () => { leaflet = null; css.remove(); js.remove(); no(new Error('no map')); }; js.onload = () => ok(window.L); document.head.append(css);
+});
+async function showMap() {
+  const spot = $('#map'); if (!spot) return; let L;
+  try { L = await getLeaflet(); } catch { if (spot.isConnected) spot.innerHTML = '<p class="soft">The map didn’t load. The list has the same courses.</p>'; return; }
+  if (!spot.isConnected) return;
+  if (!M.map) {
+    M.el = document.createElement('div'); M.el.className = 'mapbox'; spot.append(M.el);
+    // One finger scrolls the page past the map. Two fingers, or the buttons, zoom it. A mouse can drag it
+    M.map = L.map(M.el, { dragging: !phone.matches, scrollWheelZoom: false, zoomSnap: .25, zoomDelta: 1, maxZoom: 16, attributionControl: false });
+    L.control.attribution({ prefix: false }).addTo(M.map); 
+    M.tiles = L.tileLayer(TILES, { maxZoom: 19, errorTileUrl: 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', attribution: '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap</a>' }).addTo(M.map);
+    M.things = L.layerGroup().addTo(M.map); M.scale = L.control.scale({ metric: false });
+    M.map.on('zoomend', () => M.ready && placePins()); M.map.on('click', e => { // a tap just beside a number counts as that number
+      const near = (M.pins || []).map(([n, , ll]) => [n, M.map.latLngToLayerPoint(ll).distanceTo(e.layerPoint)]).sort((a, b) => a[1] - b[1])[0]; M.pick = near?.[1] < 26 ? near[0] : ''; mapCard();
+    });
+  } else spot.append(M.el);
+  M.map.invalidateSize({ animate: false }); const h = homeAt(), all = [...M.l.map(at), ...(h ? [h] : [])], now = JSON.stringify([all, M.el.clientWidth]);
+  if (h) M.scale.remove(); else M.scale.addTo(M.map);
+  if (M.at !== now) { M.at = now; M.ready = false; M.map.fitBounds(all, { paddingTopLeft: [26, 26], paddingBottomRight: [26, 42], maxZoom: 13, animate: false }); M.ready = true; clearButtons(all); }
+  if (!M.l.some(c => c.name === M.pick)) M.pick = ''; placePins();
+}
+// The zoom buttons go in the corner with the fewest courses
+function clearButtons(all) {
+  const { x: w, y: h } = M.map.getSize(), p = all.map(q => M.map.latLngToContainerPoint(q)), under = ([a, b]) => p.filter(q => Math.abs(q.x - a) < 50 && Math.abs(q.y - b) < 75).length;
+  M.map.zoomControl.setPosition([['topright', [w - 32, 55]], ['topleft', [32, 55]], ['bottomleft', [32, h - 55]], ['bottomright', [w - 32, h - 75]]].map(([n, at]) => [n, under(at)]).sort((a, b) => a[1] - b[1])[0][0]);
+}
+function placePins() {
+  const L = window.L, m = M.map, h = homeAt(); if (!M.things || !$('#map')) return; M.things.clearLayers(); M.pins = [];
+  const icon = (cls, html, size) => L.divIcon({ className: cls, html, iconSize: [size, size] }), still = { interactive: false, keyboard: false };
+  if (h) {
+    const y = m.latLngToContainerPoint(h), px = y.distanceTo(m.latLngToContainerPoint([h[0] + 1 / 69.1, h[1]])), step = [.25, .5, 1, 2, 5, 10, 20, 50, 100, 200].find(n => n * px > 55) || 500;
+    for (let n = 1; n <= 5; n++) { L.circle(h, { radius: n * step * 1609.34, className: 'ring', fill: false, interactive: false }).addTo(M.things); L.marker([h[0] + n * step / 69.1, h[1]], { icon: icon('ringt', `${n * step} mi`, 60), ...still }).addTo(M.things); }
+    L.marker(h, { icon: icon('stay', '<i></i>Stay', 24), ...still, zIndexOffset: -500 }).addTo(M.things);
+  }
+  const box = m.getSize(), crowd = M.l.length > box.x / 14, R = crowd ? 22.5 : 28, home = h && m.latLngToLayerPoint(h), p = M.l.map((c, i) => { const q = m.latLngToLayerPoint(at(c)); return { c, i, q, x: q.x, y: q.y }; });
+  for (let k = 0; k < 80; k++) {
+    let hit = false; for (const a of p) {
+      for (const b of [...p.slice(p.indexOf(a) + 1), ...(home ? [{ x: home.x, y: home.y, fixed: true }] : [])]) { let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= R) continue; if (d < .5) { dx = Math.cos(a.i * 2.4); dy = Math.sin(a.i * 2.4); d = 1; } hit = true; const s = (R - Math.min(d, R) + .5) / (b.fixed ? 1 : 2); a.x -= dx / d * s; a.y -= dy / d * s; if (!b.fixed) { b.x += dx / d * s; b.y += dy / d * s; } }
+    } if (!hit) break;
+  }
+  M.el.classList.toggle('crowd', crowd); const edge = m.containerPointToLayerPoint([0, 0]), tidyUp = (v, q, lo, size) => q < lo || q > lo + size ? v : Math.min(Math.max(v, lo + R / 2), lo + size - R / 2);
+  for (const a of p) {
+    a.x = tidyUp(a.x, a.q.x, edge.x, box.x); a.y = tidyUp(a.y, a.q.y, edge.y, box.y); const to = m.layerPointToLatLng([a.x, a.y]), v = voted(a.c); if (Math.hypot(a.x - a.q.x, a.y - a.q.y) > 9) { L.polyline([at(a.c), to], { className: 'lead', interactive: false }).addTo(M.things); L.circleMarker(at(a.c), { radius: 2.5, className: 'tip', interactive: false }).addTo(M.things); }
+    const k = L.marker(to, { icon: icon('pin', `<span class="num k-${v}">${a.i + 1}</span>`, R), riseOnHover: true }).on('click', () => { M.pick = a.c.name; mapCard(); }).addTo(M.things), e = k.getElement();
+    e.addEventListener('keydown', x => { if (x.key === 'Enter' || x.key === ' ') { x.preventDefault(); M.pick = a.c.name; mapCard(); } });
+    e.setAttribute('aria-label', `${a.i + 1}, ${a.c.name}. ${v === 'none' ? 'You haven’t voted' : 'You voted ' + v.toLowerCase()}`); M.pins.push([a.c.name, e, to]);
+  }
+  mapCard();
+}
+addEventListener('online', () => M.tiles?.redraw());
 
 // ---- How old the prices are, and when votes are due ----
 const OLD = 21, today = () => iso(new Date()), since = d => Math.round((day(today()) - day(d)) / 864e5);
@@ -823,7 +881,7 @@ function draw() {
   if (stack) $('.stack') && ($('.stack').scrollTop = stack);
   for (const [id, k, v] of typed) { const x = document.getElementById(id); if (x?.dataset.keep === k) x.value = v; }
   if (key) $(key)?.focus({ preventScroll: true });
-  forecast();
+  forecast(); if (S.view === 'list' && S.map) showMap();
 }
 // On a phone the five screens are a row of icons along the bottom, and Features, Help and the name are behind one button
 const TABS = { today: 'M7 21V3l11 4.500L7 12M4 21h9', start: 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', list: 'M4 6h16M7 12h10M10 18h4', review: 'M5 4h14v16H5zM9 12.500l2.200 2.200L15.500 10', picks: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.700L7 19l1.100-5.500L4 9.700 9.600 9z', plan: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4' };
@@ -832,7 +890,7 @@ document.addEventListener('click', e => e.target.closest('#more') || more(false)
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tools.open')) { more(false); $('#more').focus(); } });
 // The Help topic that fits this screen
 const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', today: 'today', add: newer() ? 'add' : 'update', update: 'update', trips: 'trips', newtrip: 'list', request: 'list' }[S.view] || 'group'; };
-const showDue = () => { const x = $('#due'); if (x) x.innerHTML = voteLine(); };
+const showDue = () => { const x = $('#due'); if (x) x.innerHTML = S.src?.kind === 'sample' ? `<p><b>These are sample courses${S.missed ? ', not your trip' : ''}.</b> ${S.missed ? `${esc(S.missed)}${S.retry ? ' <button type="button" class="link" data-act="reload">Try again</button>' : ''}` : ICON ? 'Looking for your trip? Paste your own link into the box on Location.' : 'Looking for your trip? Open your own link, from the message it came in.'}</p>` : voteLine(); };
 let questions = null; // the starter file, for the same reason as the script
 let script = ''; // fetched ahead, because Safari only lets a click copy what is already here
 function go(v, push = true) {
@@ -842,7 +900,8 @@ function go(v, push = true) {
   S.view = views[v] ? v : 'start'; if (v !== 'setup') S.err = ''; draw(); scrollTo(0, 0);
   if (push) endAdding(), history.pushState({ v: S.view }, '', address());
 }
-const address = () => location.pathname + (S.src?.kind === 'sheet' ? '#sheet=' + S.src.id + (!adding && keep.get('key:' + S.src.id, '') ? '' : '&key=' + S.src.pass) : '');
+// A link that couldn't be opened stays in the address, so Try again and a reload still have it
+const address = () => S.missed && S.src?.kind === 'sample' ? location.pathname + location.hash : location.pathname + (S.src?.kind === 'sheet' ? '#sheet=' + S.src.id + (!adding && keep.get('key:' + S.src.id, '') ? '' : '&key=' + S.src.pass) : '');
 let timer; function toast(t, ms = 3500) { clearTimeout(timer); $('#toast').textContent = t; timer = setTimeout(() => $('#toast').textContent = '', ms); }
 
 // ---- Your name ----
@@ -948,11 +1007,12 @@ $('#paste').addEventListener('submit', e => {
 
 // ---- What the buttons do ----
 const acts = {
+  reload: () => location.reload(),
   renewapp: async () => { sendPlan(); await waiting; toast('Getting the new version…', 20000); await newFiles(true); await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); location.reload(); },
   more: () => more(!$('#tools.open')), nohome: () => { keep.set('nohome', 1); showHome(); },
   features: d => features(d.to === 'back' && wasAt), newonly: d => { newOnly = !!d.to; features(); }, slide: d => { const l = $('.slides'); l.scrollTo({ left: (slideAt(l) + +d.n) * l.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }, take: d => { $('#menu').close(); go(d.to); }, close: () => $('#menu').close(), closehelp: () => $('#helpbox').close(), clearask: () => { keep.del('request'); S.asked = ''; draw(); $('#r-city').focus(); }, feature: d => showFeature(d.c),
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
-  map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
+  map: () => { S.map = !S.map; M.at = M.pick = ''; draw(); }, unpin: () => { M.pick = ''; mapCard(); }, fill: () => fillPlan(),
   unplan: d => { savePlan(S.plan.filter((_, i) => i !== +d.i)); draw(); },
   tee: d => { const l = (d.i === '*' ? teeTimes().filter(playing) : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
   retry: () => { toast('Checking…'); refresh().then(() => toast(S.away ? 'Still no connection.' : 'You’re up to date.')); },
@@ -1104,7 +1164,7 @@ let seen = today(); setInterval(() => { if (S.view === 'today' && !document.hidd
 document.addEventListener('visibilitychange', () => { if (document.hidden || seen === today()) return; seen = today(); if (onTrip() && !typing() && !$('dialog[open]')) go('today'); });
 
 // ---- A newer version: a browser can keep an old copy, so the app looks at the site's own and offers to reload ----
-const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'golf-trip-starter.xlsx'];
+const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'golf-trip-starter.xlsx'];
 let looked = 0, newest = '';
 async function lookForNew() {
   if (document.hidden || Date.now() - looked < 6e5) return; looked = Date.now();
@@ -1124,7 +1184,7 @@ addEventListener('online', () => refresh()); addEventListener('offline', () => {
 document.addEventListener('visibilitychange', lookForNew); setInterval(lookForNew, 6e5);
 
 // ---- Start: an invite link, then whatever was used last, then the sample courses ----
-const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || [])[1], (t.match(/[&#]key=(k[0-9a-f]{32})\b/) || [])[1]];
+const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || [])[1], (t.match(/[&#;]key=(k[0-9a-f]{32})\b/) || [])[1]];
 (async () => {
   const last = keep.get('src', {}); let [invited, key] = fromHash(), pasted = ''; try { pasted = sessionStorage.getItem('golftrip.pasted'); sessionStorage.removeItem('golftrip.pasted'); } catch { /* private mode */ }
   // An icon opens its first link every time, so it always opens the trip it was made for. A newer key it has been given since wins
@@ -1132,12 +1192,12 @@ const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || []
   const file = keep.get('file', null), id = invited || (last.kind === 'sheet' && last.id);
   let bad = '';
   try {
-    if (id) try { await openSheet(id, invited && key); } catch (e) { bad = e.told ? e.message : 'The trip’s Google Sheet didn’t answer, so these are sample courses. Reload the page to try again.'; }
+    if (id) try { await openSheet(id, invited && key); } catch (e) { S.retry = !e.told; bad = e.told ? e.message : 'The trip’s Google Sheet didn’t answer, so it can’t be shown yet.'; }
     if (!S.list && last.kind === 'file' && file) openFileList(file.list, file.name);
     if (!S.list) { const was = keep.get('src', {}); openSample(); if (bad) keep.set('src', was); }
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
   const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan', 'today', 'trips', 'newtrip', 'request'].includes(back)) S.view = back; else if (!bad && onTrip()) S.view = 'today'; // back from Help, or reloaded
-  S.err = bad; draw(); lookForNew(); history.replaceState({ v: S.view }, '', bad && invited ? location.href : address());
+  S.missed = bad; draw(); lookForNew(); history.replaceState({ v: S.view }, '', bad && invited ? location.href : address());
   try { const to = sessionStorage.getItem('golftrip.go'); sessionStorage.removeItem('golftrip.go'); if (to && !bad) go(fromHelp(to)); } catch { /* private mode */ }
   if (key && !bad) toast(`Welcome, ${S.me}. Votes from this link go under your name.`, 6000);
 })();
