@@ -1,6 +1,6 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
-const VERSION = '1.12'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.13'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
