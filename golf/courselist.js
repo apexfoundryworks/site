@@ -47,6 +47,33 @@
     return null;
   }
 
+  /* ---------- Golf areas ----------
+     Groups a state's courses into areas you would name on a trip: the town with the most courses takes everything
+     within AREA_MILES, then the next town, and so on. An area has at least AREA_MIN courses; the rest come back as
+     { rest: true }. items: [{ city, lat, lon, ... }]. Some areas have a better known name than their busiest town. */
+  const AREA_MILES = 30, AREA_MIN = 3;
+  const AREA_NAMES = { 'AZ|Scottsdale': 'Phoenix & Scottsdale', 'AZ|Surprise': 'West Phoenix', 'CA|Palm Desert': 'Palm Springs', 'CA|La Quinta': 'Palm Springs', 'CA|Carlsbad': 'San Diego', 'CA|Pebble Beach': 'Monterey', 'CA|Newport Coast': 'Orange County',
+    'CO|Aurora': 'Denver', 'CO|Wolcott': 'Vail', 'FL|Ponte Vedra Beach': 'Jacksonville', 'FL|Palm Beach Gardens': 'Palm Beach', 'FL|Palm Harbor': 'Tampa Bay', 'MI|Acme': 'Traverse City', 'MI|Augusta': 'Kalamazoo', 'MI|Harbor Springs': 'Petoskey',
+    'MN|Prior Lake': 'Minneapolis', 'MT|Kalispell': 'Flathead Valley', 'NC|Chapel Hill': 'Raleigh & Durham', 'NC|Ocean Isle Beach': 'Brunswick Coast', 'NV|Carson City': 'Reno & Tahoe', 'NV|Reno': 'Reno & Tahoe', 'SC|Kiawah Island': 'Charleston',
+    'UT|Midway': 'Park City & Salt Lake', 'UT|Syracuse': 'Ogden', 'WY|Jackson': 'Jackson Hole' };
+  function areas(items, state) {
+    const at = x => x.lat != null && x.lon != null, rest = items.filter(x => !at(x)), out = [];
+    let left = items.filter(at);
+    while (left.length) {
+      const towns = new Map(); left.forEach(x => towns.set(x.city || '', [...(towns.get(x.city || '') || []), x]));
+      const best = [...towns].map(([city, xs]) => {
+        const c = { lat: sum(xs.map(x => x.lat)) / xs.length, lon: sum(xs.map(x => x.lon)) / xs.length };
+        return { city, n: xs.length, ...c, items: left.filter(x => xs.includes(x) || miles(c, x) <= AREA_MILES) };
+      }).sort((a, b) => b.n - a.n || b.items.length - a.items.length || a.city.localeCompare(b.city))[0];
+      left = left.filter(x => !best.items.includes(x));
+      if (best.city && best.items.length >= AREA_MIN) out.push({ name: AREA_NAMES[state + '|' + best.city] || best.city, lat: best.lat, lon: best.lon, items: best.items });
+      else rest.push(...best.items);
+    }
+    out.sort((a, b) => b.items.length - a.items.length || a.name.localeCompare(b.name));
+    if (rest.length) out.push({ name: 'Everywhere else', rest: true, items: rest });
+    return out;
+  }
+
   /* ---------- Scorecard paste, one row per tee ---------- */
   // Reads rows like "Blue 402 365 158 …", "Par 4 4 3 …", "Handicap 7 1 15 …" and
   // "Blue rating 71.2 slope 128" (or "Blue 71.2/128 402 365 …"). Front and back nine
@@ -509,6 +536,6 @@ Check that each tee's yards add up to the card's total and that the handicaps ar
       holes: a.holes.map((h, i) => hole(h, i, ra, 0)).concat(b.holes.map((h, i) => hole(h, i, rb, 9))) };
   }
 
-  root.GolfCourses = { SHEET_HEADS, sheetId, readSheet, readShort, fetchSheet, fetchCards, fetchAllCards, sheetRequest, OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
+  root.GolfCourses = { SHEET_HEADS, sheetId, readSheet, readShort, fetchSheet, fetchCards, fetchAllCards, sheetRequest, OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, areas, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
     toLocal, localKey, validList, applyChanges, diff, same, github, publish, fileText, enc, dec };
 })(typeof window !== 'undefined' ? window : globalThis);
