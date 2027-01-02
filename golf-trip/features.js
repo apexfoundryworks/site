@@ -4,6 +4,7 @@
 // to: a screen of its own. since: the version it came in, for the New tag. steps: [picture, caption] for the harder ones
 export const FEATURES = [
   ['start', 'Location', [
+    { name: 'What’s new since your last visit', what: 'Votes, notes, tee times and more that changed while you were away', id: 'news', sheet: true, since: 1.23, more: 'It shows once, until you click Got it. Your own changes aren’t in it.', help: 'needs' },
     { name: 'Needs you', what: 'What’s left for you to do, and a list of your own to check off', id: 'needs', since: 1.21, more: 'The app adds items from your trip, such as votes left or a round to book, and takes them away once they’re done. In the app, only you see the ones you type.', help: 'needs' },
     { name: 'Course list', what: 'Open an Excel file, or try the sample courses', id: 'course-list', more: 'Choose the Excel file Claude made for your trip, or connect a Google Sheet to share the list with your group.', help: 'list' },
     { name: 'Vote as a group', what: 'Connect a Google Sheet so everyone shares one list', id: 'sheet', owner: true, to: 'setup', more: 'You do this once, on a computer, in about five minutes. Your golfers only open a link.', help: 'group', steps: [
@@ -43,6 +44,7 @@ export const FEATURES = [
   ['plan', 'Day plan', [
     { name: 'Trip calendar', what: 'Each day’s tee times, who’s playing, when to leave and the confirmation number', id: 'calendar', to: 'calendar', since: 1.15, more: 'Golfers always see this view. The trip owner can switch between it and editing.', help: 'plan' },
     { name: 'Today screen', what: 'During the trip: the tee time, when to leave, directions and the confirmation number', id: 'today', to: 'today', since: 1.17, more: 'On the days of the trip, the app opens here. Before that, it shows your next golf day.', help: 'today' },
+    { name: 'Works without a signal', what: 'Opens with your trip as it was last time, tee times and scorecards included', id: 'offline', to: 'calendar', since: 1.23, more: 'Open the app once with a signal before you leave. Without one you can look at everything, but votes and changes wait until you’re connected.', help: 'today' },
     { name: 'Weather and sunset', what: 'The forecast for each tee time, from two weeks ahead, and whether you’ll finish before dark', id: 'weather', to: 'calendar', since: 1.17, more: 'It covers the hours you’ll be playing. Sunset is there from the start.', help: 'today' },
     { name: 'Plan each day', what: 'Courses, tee times, costs and what’s booked', id: 'plan', owner: true, to: 'edit', more: 'Choose a course for each day, and type in the tee time and cost as you book.', help: 'days' },
     { name: 'Fill in from votes', what: 'Puts the favorites on empty days at the lowest price', id: 'fill', owner: true, to: 'edit', more: 'It uses the courses with the most yes votes, and leaves the days you’ve already planned alone.', help: 'days' },
