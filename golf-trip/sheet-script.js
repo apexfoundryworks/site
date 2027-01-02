@@ -1,7 +1,7 @@
 /**
- * Golf Trip Planner: lets the web app read this sheet's courses, and save the group's votes, notes and day plan.
+ * Golf Trip Planner: lets the web app read this sheet's courses, and save the group's votes, notes, filters and day plan.
  * It writes to tabs of its own, which it adds when they are first needed:
- *   Golfers (each golfer's private link), Votes, Day plan, Drive times, Paid back, Price checks, and Trip settings.
+ *   Golfers (each golfer's private link), Votes, Day plan, Drive times, Paid back, Price checks, Trip settings, and Saved filters.
  * When the owner adds a course in the app, it also adds one row at the bottom of each course tab.
  * It never changes the courses that are already there.
  * Keep the Golfers tab private: anyone with a golfer's link can vote as that golfer.
@@ -16,7 +16,8 @@ const MINE = {
   'Drive times': ['Course', 'Minutes', 'Miles', 'Latitude', 'Longitude', 'From'],
   'Paid back': ['From', 'To', 'Amount'],
   'Price checks': ['Course', 'Checked'],
-  'Trip settings': ['Setting', 'Value']
+  'Trip settings': ['Setting', 'Value'],
+  'Saved filters': ['Golfer', 'Name', 'Filters', 'My limits']
 };
 const STAY = 'Where you’re staying';
 
@@ -52,6 +53,8 @@ function doPost(e) {
     let lost = null;
     if (routes) saveRoutes_(book, routes);
     else if ('course' in ask) saveVote_(book, me, ask);
+    else if ('set' in ask) saveFilters_(book, me, clean_(ask.set, 40) || no_('Give the filters a name.'), ask.filters, '');
+    else if ('limits' in ask) saveFilters_(book, me, 'My limits', ask.limits, 'Yes');
     else if ('newCourse' in ask) { lost = addCourse_(book, owner_(me), ask.newCourse); if (ask.on) try { saveCheck_(book, me, ask.newCourse.course, ask.on); } catch (err) { /* the course is in, which is what matters */ } }
     else if ('plan' in ask) savePlan_(book, owner_(me), ask.plan);
     else if ('paidBack' in ask) savePaidBack_(book, owner_(me), ask.paidBack);
@@ -138,6 +141,18 @@ function saveVote_(book, me, ask) {
   if (at < 0 && rows.length >= 5000) no_('The Votes tab is full.');
   put_(tab_(book, 'Votes'), (at < 0 ? rows.length : at) + 2, [[me.name, course, vote, new Date(), note]]);
 }
+
+// ---- Saved filters: each golfer's own, and one set as their limits, which the group sees. Without filters, the row goes ----
+function saveFilters_(book, me, name, filters, limits) {
+  const rows = rows_(book, 'Saved filters'), mine = rows.filter(function (r) { return same_(r[0], me.name); });
+  const at = rows.findIndex(function (r) { return same_(r[0], me.name) && String(r[3]) === limits && (limits || same_(r[1], name)); });
+  if (filters == null) { if (at >= 0) tab_(book, 'Saved filters').deleteRow(at + 2); return; }
+  const text = typeof filters === 'object' && !Array.isArray(filters) ? JSON.stringify(filters) : '';
+  if (!text || text.length > 4000) no_('Those filters were not understood.');
+  if (at < 0 && mine.length >= 25) no_('That’s the most filters one golfer can save. Delete one first.');
+  put_(tab_(book, 'Saved filters'), (at < 0 ? rows.length : at) + 2, [[me.name, name, text, limits]]);
+}
+function filters_(v) { try { return JSON.parse(v) || {}; } catch (err) { return {}; } }
 
 // ---- The day plan: the owner's app sends all of it each time ----
 function savePlan_(book, me, plan) {
@@ -342,11 +357,11 @@ function drives_(book) {
 
 // ---- What the app gets back. Links go only to the owner ----
 function state_(book, me) {
-  const all = golfers_(book), names = {};
+  const all = golfers_(book), names = {}, saved = rows_(book, 'Saved filters');
   all.forEach(function (g) { names[g.name.toLowerCase()] = g.name; });
   return {
     v: 2,
-    script: 1.7, // tells the app what this copy of the script can do
+    script: 1.8, // tells the app what this copy of the script can do
     me: { name: me.name, owner: me.owner },
     golfers: all.map(function (g) { return me.owner ? [g.name, g.owner, g.link] : [g.name, g.owner]; }),
     votes: rows_(book, 'Votes').map(function (r) { return [names[String(r[0]).trim().toLowerCase()], String(r[1]), String(r[2]), String(r[4])]; })
@@ -355,7 +370,9 @@ function state_(book, me) {
       .filter(function (r) { return r[0] && r[2]; }),
     paidBack: rows_(book, 'Paid back').map(function (r) { return [String(r[0]), String(r[1]), Number(r[2])]; }).filter(function (r) { return r[0] && r[1] && r[2] > 0; }),
     checks: rows_(book, 'Price checks').map(function (r) { return [String(r[0]), day_(r[1])]; }).filter(function (r) { return r[0] && r[1]; }),
-    voteBy: rows_(book, 'Trip settings').reduce(function (v, r) { return same_(r[0], 'Vote by') ? day_(r[1]) : v; }, '')
+    voteBy: rows_(book, 'Trip settings').reduce(function (v, r) { return same_(r[0], 'Vote by') ? day_(r[1]) : v; }, ''),
+    sets: saved.filter(function (r) { return same_(r[0], me.name) && String(r[3]) !== 'Yes'; }).map(function (r) { return [String(r[1]), filters_(r[2])]; }),
+    limits: saved.filter(function (r) { return String(r[3]) === 'Yes' && names[String(r[0]).trim().toLowerCase()]; }).map(function (r) { return [names[String(r[0]).trim().toLowerCase()], filters_(r[2])]; })
   };
 }
 
