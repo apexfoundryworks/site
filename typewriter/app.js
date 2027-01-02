@@ -2,7 +2,7 @@
    Follows TypewriterModel.swift in the Mac app. Everything is saved in this browser only. */
 (function () {
 'use strict';
-const VERSION = '1.3';
+const VERSION = '1.4';
 const TW = window.TW, { Page, Passage, TypingTest, Motion, SWING } = TW;
 const $ = (id) => document.getElementById(id);
 const app = $('app');
@@ -641,7 +641,7 @@ document.addEventListener('pointerdown', (e) => {
 // A finger only unlocks sound when it lifts.
 for (const lifted of ['pointerup', 'touchend', 'click']) document.addEventListener(lifted, () => sound.wake(), true);
 // After a click with the mouse, Return and Space belong to the typewriter again, not to that button.
-app.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b && e.detail > 0 && m.view === 'machine') b.blur(); });
+app.addEventListener('click', (e) => { const b = e.target.closest('button, #legal a'); if (b && e.detail > 0 && m.view === 'machine') b.blur(); });
 
 document.querySelectorAll('[data-machine]').forEach((b) => { b.onclick = () => { openSetup(false); choose(b.dataset.machine); }; });
 document.querySelectorAll('[data-minutes]').forEach((b) => { b.onclick = () => setTimer(+b.dataset.minutes); });
