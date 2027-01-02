@@ -1,7 +1,8 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
-const VERSION = '1.18'; // the same as data-version for golf-trip on the home page
+import { FEATURES } from './features.js';
+const VERSION = '1.19'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -716,19 +717,32 @@ async function copy(t, done) { try { await navigator.clipboard.writeText(t); toa
 
 function setSort(v) { if (S.view === 'picks') S.picksort = v; else { S.f.sort = v; save(); } draw(); }
 
-// ---- Everything the app does ---- [where it is, [name, what it does, 'o' for the trip owner only and 'g' for a Google Sheet, a screen of its own]]
-const FEATURES = [
-  ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Add to Home Screen', 'On a phone or tablet, open your trip from an icon'], ['My trips', 'Switch trips, and look back at past ones', '', 'trips'], ['Plan a new trip', 'Answer a few questions or use the starter file, and have Claude find the courses', '', 'newtrip'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
-  ['list', 'Narrow down', [['Search', 'Find a course by name or city. It’s on Go through too'], ['Filters', 'City, drive, price, day, course type, rating, difficulty, votes and more'], ['Saved filters', 'Name a set of filters and go back to it in one tap'], ['My limits', 'Your top price, longest drive and more, so the group sees which courses fit everyone', 'g'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
-  ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Scorecard', 'Yards, par and handicap for each hole, from the tees you choose'], ['Course details', 'Tap a course’s name anywhere to see its website, prices, policies and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
-  ['picks', 'Picks', [['Everyone’s votes', 'Votes and notes, with the favorites first'], ['Who still has to vote', 'And how many picks they have left', 'g'], ['Vote-by date', 'A deadline every golfer sees', 'og'], ['Invite golfers', 'Add a golfer and send their private link', 'og', 'group'], ['Booking reminders', 'In your calendar for the day a course opens'], ['Print or save to Excel', 'Keep a copy of your picks']]],
-  ['plan', 'Day plan', [['Trip calendar', 'Each day’s tee times, who’s playing, when to leave and the confirmation number', '', 'calendar'], ['Today screen', 'During the trip: the tee time, when to leave, directions and the confirmation number', '', 'today'], ['Weather and sunset', 'The forecast for each tee time, from two weeks ahead, and whether you’ll finish before dark', '', 'calendar'], ['Plan each day', 'Courses, tee times, costs and what’s booked', 'o', 'edit'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o', 'edit'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
-];
-function features() {
-  const d = $('#menu'), group = S.src.kind === 'sheet', can = !group || S.owner;
-  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (['trips', 'newtrip', 'calendar', 'today', 'edit'].includes(own) || can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
-  d.showModal(); d.scrollTop = 0;
+// ---- Features ---- a list of everything the app does, and a card with a picture for each. What's in it is in features.js
+const canUse = f => S.src.kind !== 'sheet' ? !f.sheet : S.owner || !f.owner, screenOf = (v, f) => f.to && (!f.owner || canUse(f) || f.to === 'setup' && S.src.kind !== 'sheet') && !(f.to === 'edit' && !canUse(f)) ? f.to : v;
+const ALL = FEATURES.flatMap(([v, t, l]) => l.map(f => ({ ...f, view: v, part: t }))), opened = () => keep.get('seen', []), isNew = f => !!f.since && !opened().includes(f.id);
+const tags = f => `${isNew(f) ? '<span class="tag new">New</span>' : ''}${f.owner ? '<span class="tag">Trip owner</span>' : ''}${f.sheet && S.src.kind !== 'sheet' ? '<span class="tag">Google Sheet</span>' : ''}`;
+let newOnly = false;
+function features(back) {
+  const d = $('#menu'), item = f => `<button type="button" data-act="feature" data-c="${f.id}"><b>${f.name}</b>${tags(f)}<span class="soft">${f.what}</span></button>`, since = [...new Set(ALL.map(f => f.since).filter(Boolean))].sort((a, b) => b - a);
+  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to see a picture of it. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="seg newseg" role="group" aria-label="Which features"><button type="button" data-act="newonly" data-to="" aria-pressed="${!newOnly}">All features</button><button type="button" data-act="newonly" data-to="1" aria-pressed="${newOnly}">What’s new</button></div>
+<div class="feats">${newOnly ? since.map(v => `<section><h3>Version ${v.toFixed(2)}</h3>${ALL.filter(f => f.since === v).map(item).join('')}</section>`).join('') : FEATURES.map(([v, t]) => `<section><h3>${t}</h3>${ALL.filter(f => f.view === v).map(item).join('')}</section>`).join('')}</div>`;
+  if (!d.open) d.showModal(); d.scrollTop = typeof back === 'number' ? back : 0;
 }
+// One feature: its picture, or a few to swipe through, for the kind of device this is. They load only when they're asked for
+const PHONEONLY = id => /^home/.test(id), picture = (id, alt) => { const kind = small.matches || PHONEONLY(id) ? 'phone' : 'mac', [w, h] = kind === 'phone' ? [780, 1040] : [1695, 1020]; return `<img class="pic ${kind}" src="pictures/${id}-${kind}.webp?v=${VERSION}" width="${w}" height="${h}" alt="${esc(alt)}">`; };
+let wasAt = 0;
+function showFeature(id) {
+  const d = $('#menu'), f = ALL.find(x => x.id === id); if (d.querySelector('.feats')) wasAt = d.scrollTop; const t = tags(f); keep.set('seen', [...new Set([...opened(), id])]);
+  const text = s => s.replace(/<[^>]+>/g, ''), stop = canUse(f) ? '' : S.src.kind === 'sheet' ? 'Only the trip owner can use this.' : 'This needs a Google Sheet.';
+  d.innerHTML = `<div class="row"><button type="button" class="btn" data-act="features" data-to="back">All features</button><button type="button" class="btn" data-act="close">Close</button></div><div class="card"><h2 id="menu-title" tabindex="-1">${f.name}</h2><p class="soft where">On ${f.part}${t}</p><p>${f.what}. ${f.more}</p>
+${f.steps ? `<ol class="slides" tabindex="0" aria-label="Steps">${f.steps.map(([p, say], i) => `<li><p><b>${i + 1} of ${f.steps.length}.</b> ${say}</p>${picture(p, text(say))}</li>`).join('')}</ol><div class="slidebar"><button type="button" class="btn" data-act="slide" data-n="-1" disabled>Back</button><span role="status">Step 1 of ${f.steps.length}</span><button type="button" class="btn" data-act="slide" data-n="1">Next step</button></div>` : picture(f.id, `${f.name}: ${f.what}`)}
+<div class="acts">${stop ? `<p class="soft">${stop}</p>` : `<button type="button" class="btn go" data-act="take" data-to="${screenOf(f.view, f)}">Take me there</button>`}<a class="btn" href="how-to.html#${f.help}">Directions in Help</a></div></div>`;
+  d.scrollTop = 0; $('#menu-title').focus({ preventScroll: true });
+  const l = d.querySelector('.slides'); l?.addEventListener('scroll', () => slid(l), { passive: true });
+}
+$('#menu').addEventListener('close', e => { if (!e.target.open) e.target.innerHTML = ''; });
+const slideAt = l => Math.round(l.scrollLeft / l.clientWidth);
+function slid(l) { const i = slideAt(l), n = l.children.length, [a, s, b] = l.nextElementSibling.children; if (s.textContent !== `Step ${i + 1} of ${n}`) s.textContent = `Step ${i + 1} of ${n}`; a.disabled = !i; b.disabled = i === n - 1; }
 
 // ---- Help, in a window ---- It's the directions page's own text, in a shadow root so its ids and the app's don't mix
 let helping;
@@ -790,7 +804,7 @@ $('#paste').addEventListener('submit', e => {
 const acts = {
   renewapp: async () => { sendPlan(); await waiting; await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); location.reload(); },
   more: () => more(!$('#tools.open')), nohome: () => { keep.set('nohome', 1); showHome(); },
-  features: () => features(), close: () => $('#menu').close(), closehelp: () => $('#helpbox').close(), clearask: () => { keep.del('request'); S.asked = ''; draw(); $('#r-city').focus(); }, feature: d => { $('#menu').close(); go(d.to); },
+  features: d => features(d.to === 'back' && wasAt), newonly: d => { newOnly = !!d.to; features(); }, slide: d => { const l = $('.slides'); l.scrollTo({ left: (slideAt(l) + +d.n) * l.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }, take: d => { $('#menu').close(); go(d.to); }, close: () => $('#menu').close(), closehelp: () => $('#helpbox').close(), clearask: () => { keep.del('request'); S.asked = ''; draw(); $('#r-city').focus(); }, feature: d => showFeature(d.c),
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
   map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
   unplan: d => { savePlan(S.plan.filter((_, i) => i !== +d.i)); draw(); },
@@ -929,7 +943,7 @@ let seen = today(); setInterval(() => { if (S.view === 'today' && !document.hidd
 document.addEventListener('visibilitychange', () => { if (document.hidden || seen === today()) return; seen = today(); if (onTrip() && !typing() && !$('dialog[open]')) go('today'); });
 
 // ---- A newer version: a browser can keep an old copy, so the app looks at the site's own and offers to reload ----
-const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'golf-trip-starter.xlsx'];
+const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'golf-trip-starter.xlsx'];
 let looked = 0;
 async function lookForNew() {
   if (document.hidden || Date.now() - looked < 6e5) return; looked = Date.now();
