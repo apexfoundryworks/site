@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.40';
+  const VERSION = '1.41';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -426,7 +426,7 @@
      names or anything typed. No cookies. Off for http/localhost, test browsers, Do Not Track,
      and Settings → "Count which features are used". */
   const STAT_CODE = '';
-  const STAT_ACTS = { newRound: 'round-start', playAgain: 'round-start', finish: 'round-finish', findCourse: 'find-course', listNear: 'near-me', oglSearch: 'online-search', newCourse: 'new-course', share: 'share-card', print: 'print', markBall: 'gps-mark', bag: 'bag', editPlayers: 'playing-partners', settings: 'settings', syncOn: 'sync-on', sample: 'sample-rounds', ask: 'help-chat', howto: 'how-to', goAdmin: 'admin' };
+  const STAT_ACTS = { newRound: 'round-start', playAgain: 'round-start', finish: 'round-finish', findCourse: 'find-course', listNear: 'near-me', oglSearch: 'online-search', newCourse: 'new-course', share: 'share-card', emailRound: 'email-round', print: 'print', markBall: 'gps-mark', bag: 'bag', editPlayers: 'playing-partners', settings: 'settings', syncOn: 'sync-on', sample: 'sample-rounds', ask: 'help-chat', howto: 'how-to', goAdmin: 'admin' };
   const statsOn = () => {
     return !!STAT_CODE && location.protocol === 'https:' && /(^|\.)apexfoundryworks\.com$/.test(location.hostname)
       && !navigator.webdriver && navigator.doNotTrack !== '1' && window.doNotTrack !== '1' && settings.stats !== false;
@@ -941,6 +941,52 @@
     $('#sheet').dataset.url = url; $('#sheet').dataset.name = `golf-${r.date}.png`;
   }
 
+  /* ---------- Email round ----------
+     A one-page PDF (roundpdf.js) handed to the share menu, where the player picks Mail. A web page can't put a file in
+     an email itself, so browsers that can't share files (Firefox) get Save PDF and a mailto: draft without it. */
+  const EM_WHAT = [['both', 'Scorecard and stats'], ['card', 'Scorecard only'], ['stats', 'Stats only']];
+  let em = null; // the open sheet: { r, what, can, file }
+  const emTitle = r => { const st = stats(r.holes); return `${r.course.name}, ${fmtDate(r.date)}: ${st.strokes}${st.n < r.holes.length ? ' thru ' + st.n : ''}`; };
+  function emLines(r, what) {
+    const st = stats(r.holes), b = st.dist.birdie + st.dist.eagle, out = [r.course.tees && r.course.tees + ' tees', `Score: ${st.strokes} (${sgn(st.toPar)})${st.n < r.holes.length ? ', thru ' + st.n : ''}`];
+    if (what !== 'card') out.push(st.fwN && `Fairways: ${st.fwHit} of ${st.fwN}`, `Greens: ${st.gir} of ${st.n}`, `Putts: ${st.putts}`, `Birdies or better: ${b}`, `Penalties: ${st.pen}`);
+    return out.filter(Boolean);
+  }
+  function emData(r, what) {
+    const yds = r.holes.reduce((a, h) => a + (h.yards || 0), 0), ps = (r.players || []).map((p, i) => p && p.name ? i : -1).filter(i => i >= 0);
+    return { course: r.course.name, date: fmtDate(r.date), player: (settings.name || '').trim(), tee: r.course.tees || '', teeColors: String(r.course.tees || '').split('/').slice(0, 2).map(teeColor),
+      sub: [fmtDate(r.date), yds && yds.toLocaleString() + ' yds', r.course.rating && 'Rating ' + r.course.rating, r.course.slope && 'Slope ' + r.course.slope].filter(Boolean).join(' · '),
+      fin: !!r.finished, others: ps.map(i => r.players[i].name), st: stats(r.holes), parts: { card: what !== 'stats', stats: what !== 'card' },
+      holes: r.holes.map(h => ({ n: h.n, par: h.par, yards: h.yards, hcp: h.hcp, done: h.done, strokes: h.strokes, putts: h.putts, fw: h.fw, gir: !!h.done && girOf(h), ps: ps.map(i => scoreOf(h, i + 1)) })) };
+  }
+  const emCanShare = () => { try { return !!(navigator.share && navigator.canShare && navigator.canShare({ files: [new File(['x'], 'x.pdf', { type: 'application/pdf' })] })); } catch (e) { return false; } };
+  // Everything is ready before the tap: iOS only opens the share menu straight from it.
+  function emDraw() {
+    const d = emData(em.r, em.what), name = `golf-${em.r.date}.pdf`;
+    em.file = new File([GolfPdf.pdf(d)], name, { type: 'application/pdf' });
+    const c = $('#emPage'); GolfPdf.draw(c, d); c.setAttribute('aria-label', 'Preview of the PDF: ' + EM_WHAT.find(w => w[0] === em.what)[1].toLowerCase());
+    $('#emText').innerHTML = `<b>${esc(emTitle(em.r))}</b>${emLines(em.r, em.what).map(t => `<span>${esc(t)}</span>`).join('')}<em>📎 ${name}</em>`;
+  }
+  function emailSheet(r) {
+    if (!stats(r.holes).n) { toast('Enter a score first, then email the round.'); return; }
+    const can = emCanShare();
+    sheet(`<h2>Email this round</h2>
+      <div class="label" id="emL" style="margin-top:0">What to send</div>
+      <div class="emwhat" role="radiogroup" aria-labelledby="emL">${EM_WHAT.map(([k, n]) => `<label><input type="radio" name="emWhat" value="${k}"${k === 'both' ? ' checked' : ''}><span>${n}</span></label>`).join('')}</div>
+      <div class="label">What they get</div>
+      <div class="empv"><canvas id="emPage" role="img"></canvas><div id="emText"></div></div>
+      <p class="note">${can ? 'Next, pick <b>Mail</b> and choose who gets it. Nothing goes out until you send it. Using Gmail in your browser? Save the PDF and attach it there.' : 'This browser can\'t attach the PDF for you. Tap <b>Save PDF</b>, then <b>Open email</b>, and attach the file you saved.'}</p>
+      <div class="row end emfoot"><button class="btn" data-act="close">Cancel</button><button class="btn" data-act="emSave">Save PDF</button><button class="btn pri" data-act="emSend">${can ? 'Email…' : 'Open email'}</button></div>`);
+    em = { r, what: 'both', can }; emDraw();
+    $('#sheet').addEventListener('change', e => { if (e.target.name === 'emWhat') { em.what = e.target.value; emDraw(); } });
+  }
+  function emSend() {
+    const title = emTitle(em.r), text = emLines(em.r, em.what).join('\n');
+    if (!em.can) { location.href = `mailto:?subject=${encodeURIComponent(title)}&body=${encodeURIComponent(text.replace(/\n/g, '\r\n'))}`; return; }
+    navigator.share({ files: [em.file], title, text }).catch(e => { if (!e || e.name !== 'AbortError') toast('The share menu didn\'t open. Use Save PDF and attach it to an email.'); });
+  }
+  function emSave() { const a = document.createElement('a'), u = URL.createObjectURL(em.file); a.href = u; a.download = em.file.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 6e4); }
+
   /* ---------- Round summary / scorecard ---------- */
   function summaryCard(r, live) {
     const st = stats(r.holes);
@@ -1402,6 +1448,7 @@
           ${isActive ? `<button class="btn pri" data-go="play">Keep playing</button><button class="btn" data-act="finish">Finish round</button>` : ''}
           ${r.finished ? `<button class="btn" data-act="reopen">Edit holes</button>` : !isActive ? `<button class="btn pri" data-act="reopen">Resume round</button><button class="btn" data-act="finish">Finish round</button>` : ''}
           <button class="btn" data-act="editPlayers">${hasGroup(r) ? 'Players and games' : '+ Players'}</button>
+          <button class="btn${r.finished ? ' pri' : ''}" data-act="emailRound">Email round</button>
           <button class="btn" data-act="share">Share image</button>
           <button class="btn" data-act="print">Print / PDF</button>
           <button class="btn danger" data-act="delRound">Delete</button>
@@ -2698,6 +2745,7 @@
   // ⋯ menu: grouped rows like iPhone Settings (This round, Your app, Backup, sample rounds).
   const MI = {
     share: '<path d="M12 15V4M7 9l5-5 5 5"/><path d="M5 13v7h14v-7"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="2"/><path d="M4 7l8 6 8-6"/>',
     print: '<path d="M7 9V3h10v6"/><rect x="4" y="9" width="16" height="7" rx="2"/><path d="M7 14h10v7H7z"/>',
     people: '<circle cx="9" cy="8" r="3"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><path d="M16 5a3 3 0 0 1 0 6M21 20c0-2.6-1.6-4.8-4-5.6"/>',
     gear: '<circle cx="12" cy="12" r="3.2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
@@ -2720,6 +2768,7 @@
     sheet(`<div class="mmenu"><h2>Golf Stats</h2><p class="msub">Free, no ads, no account · v${VERSION}</p>
       ${stale ? `<div class="mwarn" role="note">⚠︎ ${db.lastBackup ? 'Last backup was over a month ago.' : 'Not backed up yet.'} Export a copy so you don't lose your rounds.</div>` : ''}
       ${r ? `<div class="mgt">This round</div><div class="mgrp">
+        ${mrow('emailRound', 'g', 'mail', 'Email round', 'Scorecard and stats as a PDF')}
         ${mrow('share', 'g', 'share', 'Share image', esc(r.course.name) + ' · ' + fmtDate(r.date))}
         ${mrow('printFromMenu', 'g', 'print', 'Print or save PDF')}
         ${mrow('editPlayers', 'g', 'people', 'Players and games', hasGroup(r) ? 'With ' + others(r).map(p => esc(p.name)).join(', ') : 'Add the people you played with')}</div>` : ''}
@@ -2944,6 +2993,9 @@ case 'listNear': { const p = pick[b.dataset.w]; p.near = b.dataset.v === '1'; p.
       case 'sgBase': settings.sgBase = b.dataset.v; saveSettings(); render(); break;
       case 'closeSettings': closeSheet(); render(); break;
       case 'share': { const rr = round(viewRound); if (rr) shareSheet(rr); break; }
+      case 'emailRound': { const rr = round(viewRound); if (rr) emailSheet(rr); break; }
+      case 'emSend': emSend(); break;
+      case 'emSave': emSave(); break;
       case 'doShare': if (shareFile && navigator.canShare && navigator.canShare({ files: [shareFile] })) navigator.share({ files: [shareFile], title: 'My round' }).catch(() => {}); else toast('Sharing isn\'t available here. Use Save image.'); break;
       case 'saveShare': { const a = document.createElement('a'); a.href = $('#sheet').dataset.url; a.download = $('#sheet').dataset.name; document.body.appendChild(a); a.click(); a.remove(); break; }
       case 'setArt': settings.art = +b.dataset.v; saveSettings(); $$('[data-act="setArt"]').forEach(x => x.setAttribute('aria-checked', x === b)); if (view === 'play') renderPlay(); break;
