@@ -307,3 +307,19 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
 #away p { background: #e3e7e5; border-bottom: 1px solid var(--line); } #news > p { background: var(--head); border-bottom: 1px solid var(--line); }
 #news .panel { width: min(1256px, calc(100% - 64px)); margin: 24px auto -16px; } #news h2 { font-size: 20px; } #news ul { margin: 0 0 12px; padding-left: 20px; } #news li { margin-bottom: 4px; overflow-wrap: anywhere; } #news .acts { align-items: center; gap: 4px 18px; }
 @media (max-width: 1120px) { #news .panel { width: calc(100% - 32px); margin: 16px auto 0; } }
+
+/* The menu: light, with icons, and always in view. Only the Apex homepage strip above it scrolls away */
+:root { --bar: calc(66px + env(safe-area-inset-top, 0px)); }
+.bar, .apex-back ~ .bar { position: sticky; top: 0; z-index: 20; background: rgba(232, 240, 234, .95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--deep); border-bottom: 1px solid var(--line); }
+.bar h1, #needs, #more, .who, .who strong { color: var(--deep); } .tools > .who { color: var(--soft); }
+@media (min-width: 620px) {
+  #steps { gap: 2px; padding: 4px; border-radius: 27px; background: #d9e7dd; } #steps button { display: inline-flex; align-items: center; gap: 7px; padding: 0 15px; border-radius: 22px; color: var(--soft); } #steps svg { display: block; width: 19px; height: 19px; }
+  #steps button:hover { color: var(--deep); } #steps [aria-current] { background: #fff; color: var(--deep); box-shadow: 0 1px 4px rgba(12, 30, 22, .18); }
+}
+@media (min-width: 1121px) {
+  .bar, .apex-back ~ .bar { flex-wrap: nowrap; min-height: var(--bar); padding-block: calc(6px + env(safe-area-inset-top, 0px)) 6px; } .bar h1 { white-space: nowrap; }
+  thead th { top: var(--bar); } .filters, .stack { top: var(--bar); height: calc(100vh - var(--bar)); } .topic { scroll-margin-top: calc(var(--bar) + 14px); }
+}
+.bar .who { white-space: nowrap; }
+@media (max-width: 619px) { .bar, .apex-back ~ .bar { background: #e8f0ea; -webkit-backdrop-filter: none; backdrop-filter: none; } } /* a blur here would trap the row of icons along the bottom */
+@media (min-width: 620px) and (max-width: 1240px) { #steps button { padding: 0 11px; } #steps svg { display: none; } }
