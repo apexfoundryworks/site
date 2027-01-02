@@ -12,7 +12,7 @@ const MORE = ['Scorecards']; // read too, if the sheet has it
 const MINE = {
   'Golfers': ['Golfer', 'Link', 'Owner'],
   'Votes': ['Golfer', 'Course', 'Vote', 'Changed', 'Note'],
-  'Day plan': ['Day', 'Time', 'Course', 'Cost', 'Booked', 'Paid by', 'Split between'],
+  'Day plan': ['Day', 'Time', 'Course', 'Cost', 'Booked', 'Paid by', 'Split between', 'Confirmation', 'Playing', 'Leave by'],
   'Drive times': ['Course', 'Minutes', 'Miles', 'Latitude', 'Longitude', 'From'],
   'Paid back': ['From', 'To', 'Amount'],
   'Price checks': ['Course', 'Checked'],
@@ -143,13 +143,17 @@ function saveVote_(book, me, ask) {
 function savePlan_(book, me, plan) {
   const known = courses_(book).map(function (c) { return c.course; });
   if (!Array.isArray(plan) || plan.length > 40) no_('That plan was not understood.');
+  const was = rows_(book, 'Day plan');
   const rows = plan.map(function (r) {
+    // An older copy of the app doesn't know the last three, so what's there stays
+    if (r.length < 8) r = r.concat(['', '']).slice(0, 7).concat((was.find(function (x) { return String(x[0]) === String(r[0]) && String(x[2]) === String(r[2]); }) || []).slice(7));
     const day = String(r[0]), time = String(r[1] || ''), course = String(r[2]), cost = r[3] === '' || r[3] == null ? '' : Number(r[3]);
     if (!/^[\w][\w -]{0,19}$/.test(day) || !/^(\d\d:\d\d)?$/.test(time) || !(cost === '' || (cost >= 0 && cost < 100000))) no_('That plan was not understood.');
     if (known.indexOf(course) < 0) no_('That course is no longer in the sheet.');
     const payer = String(r[5] || ''), players = String(r[6] || '');
-    if ((payer && !person_(payer)) || (players && !players.split(', ').every(person_))) no_('That plan was not understood.');
-    return [day, time, course, cost, r[4] ? 'Yes' : '', payer, payer ? players : ''];
+    const playing = String(r[8] || ''), leave = String(r[9] || '');
+    if ((payer && !person_(payer)) || (players && !players.split(', ').every(person_)) || (playing && !playing.split(', ').every(person_)) || !/^(\d\d:\d\d)?$/.test(leave)) no_('That plan was not understood.');
+    return [day, time, course, cost, r[4] ? 'Yes' : '', payer, payer ? players : '', clean_(r[7], 40), playing, leave];
   });
   const tab = tab_(book, 'Day plan');
   if (tab.getLastRow() > 1) tab.getRange(2, 1, tab.getLastRow() - 1, MINE['Day plan'].length).clearContent();
@@ -342,12 +346,12 @@ function state_(book, me) {
   all.forEach(function (g) { names[g.name.toLowerCase()] = g.name; });
   return {
     v: 2,
-    script: 1.6, // tells the app what this copy of the script can do
+    script: 1.7, // tells the app what this copy of the script can do
     me: { name: me.name, owner: me.owner },
     golfers: all.map(function (g) { return me.owner ? [g.name, g.owner, g.link] : [g.name, g.owner]; }),
     votes: rows_(book, 'Votes').map(function (r) { return [names[String(r[0]).trim().toLowerCase()], String(r[1]), String(r[2]), String(r[4])]; })
       .filter(function (r) { return r[0] && r[1] && (r[2] || r[3]); }),
-    plan: rows_(book, 'Day plan').map(function (r) { return [String(r[0]), String(r[1]), String(r[2]), r[3] === '' ? '' : Number(r[3]), r[4] === 'Yes', String(r[5]), String(r[6])]; })
+    plan: rows_(book, 'Day plan').map(function (r) { return [String(r[0]), String(r[1]), String(r[2]), r[3] === '' ? '' : Number(r[3]), r[4] === 'Yes', String(r[5]), String(r[6]), String(r[7]), String(r[8]), String(r[9])]; })
       .filter(function (r) { return r[0] && r[2]; }),
     paidBack: rows_(book, 'Paid back').map(function (r) { return [String(r[0]), String(r[1]), Number(r[2])]; }).filter(function (r) { return r[0] && r[1] && r[2] > 0; }),
     checks: rows_(book, 'Price checks').map(function (r) { return [String(r[0]), day_(r[1])]; }).filter(function (r) { return r[0] && r[1]; }),
