@@ -849,7 +849,7 @@ ${have ? '<section class="panel"><p><b>It’s set up on this device.</b> You can
 <section class="panel"><h2>1. Make the script</h2><ol>
 <li>Sign in to the Google account that will hold your trips. One that has no other private sheets is best, because Google lets this script open any sheet in the account.</li>
 <li>Copy the script.<div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="copyscript">Copy the script</button><a class="btn" href="trips-script.js" target="_blank" rel="noopener">Read the new part</a></div></li>
-<li>Open a new Apps Script project. Check that the picture at the top right is the account you want.<div class="acts" style="margin-top:8px"><a class="btn" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Open a new project</a></div></li>
+<li>Open a new Apps Script project. It opens in a new tab. If you see Google’s welcome page instead, click <b>Sign in</b>, then <b>Start scripting</b>, then <b>New project</b>. Close any pop-up about the Developer Program. Check that the picture at the top right is the account you want.<div class="acts" style="margin-top:8px"><a class="btn" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Open a new project</a></div></li>
 <li>In that tab, replace what’s there. Click anywhere in the code, select it all with <b>⌘A</b>, press <b>Delete</b>, then paste with <b>⌘V</b>. On Windows, use Ctrl+A and Ctrl+V.</li>
 <li>Click <b>Untitled project</b> at the top, and name it <b>Golf trips</b>. Click the save icon.</li></ol></section>
 <section class="panel"><h2>2. Turn it on, in the same tab</h2><ol>
