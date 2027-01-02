@@ -312,7 +312,7 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
 :root { --bar: calc(66px + env(safe-area-inset-top, 0px)); }
 .bar, .apex-back ~ .bar { position: sticky; top: 0; z-index: 20; background: rgba(232, 240, 234, .95); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: var(--deep); border-bottom: 1px solid var(--line); }
 .bar h1, #needs, #more, .who, .who strong { color: var(--deep); } .tools > .who { color: var(--soft); }
-@media (min-width: 620px) {
+@media (min-width: 761px) {
   #steps { gap: 2px; padding: 4px; border-radius: 27px; background: #d9e7dd; } #steps button { display: inline-flex; align-items: center; gap: 7px; padding: 0 15px; border-radius: 22px; color: var(--soft); } #steps svg { display: block; width: 19px; height: 19px; }
   #steps button:hover { color: var(--deep); } #steps [aria-current] { background: #fff; color: var(--deep); box-shadow: 0 1px 4px rgba(12, 30, 22, .18); }
 }
@@ -321,5 +321,11 @@ body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-a
   thead th { top: var(--bar); } .filters, .stack { top: var(--bar); height: calc(100vh - var(--bar)); } .topic { scroll-margin-top: calc(var(--bar) + 14px); }
 }
 .bar .who { white-space: nowrap; }
-@media (max-width: 619px) { .bar, .apex-back ~ .bar { background: #e8f0ea; -webkit-backdrop-filter: none; backdrop-filter: none; } } /* a blur here would trap the row of icons along the bottom */
-@media (min-width: 620px) and (max-width: 1240px) { #steps button { padding: 0 11px; } #steps svg { display: none; } }
+@media (max-width: 760px) { .bar, .apex-back ~ .bar { background: #e8f0ea; -webkit-backdrop-filter: none; backdrop-filter: none; } } /* a blur here would trap the row of icons along the bottom */
+@media (min-width: 761px) and (max-width: 1240px) { #steps button { padding: 0 11px; } #steps svg { display: none; } }
+body::before { z-index: 21; } /* the iPhone clock is white in the Home Screen app, so the strip behind it stays dark */
+@media print { thead th { position: static; } .filters, .stack { height: auto; } }
+@media (min-width: 761px) and (max-width: 1120px) { .bar, .apex-back ~ .bar { padding-block: calc(4px + env(safe-area-inset-top, 0px)) 4px; } #steps { padding: 2px; } }
+@media (min-width: 1241px) and (max-width: 1480px) { #steps.six button { padding: 0 11px; } #steps.six svg { display: none; } } /* six buttons on the days of the trip, with Today */
+@media (min-width: 761px) and (max-width: 860px) { .bar { column-gap: 10px; } #steps.six { gap: 0; } #steps.six button { padding: 0 7px; } #steps.six + .tools, .bar:has(.six) #morename { max-width: 5em; } }
+@media (min-width: 1121px) { #steps { flex: none; } .bar .tools { flex: 0 1 auto; min-width: 0; } .bar .tools > * { flex: none; } .bar .tools > .who { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; } } /* a long name is cut short, never the menu */
