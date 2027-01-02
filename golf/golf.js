@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.36';
+  const VERSION = '1.37';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1174,7 +1174,7 @@
     const L = layOf(c.id); if (!L) return `<p class="sub">${L === null ? 'Loading the map…' : 'The map didn\'t load. Check your connection, then open it again.'}</p>`;
     const wide = innerWidth >= 900, t = layTee(c), n = c.par.length, sel = L.h ? Math.min(n, cc.hole || (wide ? 1 : 0)) : 0;
     const map = `<div class="card laycard"><div class="schead"><div><small>Course layout</small><b>${esc(c.name)}</b><span>${esc([placeOf(c), n + ' holes', 'Par ' + sumOf(c.par)].filter(Boolean).join(' · '))}</span></div></div>
-      ${GL.course(L, { w: wide ? 430 : 358, h: wide ? 560 : 452, tee: t && t.name, color: layColor(t && t.name), sel, name: c.name, act: 'layHole' })}<p class="laytip">${L.h ? 'Tap a hole to see it up close.' : 'This map shows the tees, fairways and greens, but not which hole is which.'}${L.m ? ' The club\'s other holes are on it too.' : ''}</p></div>`;
+      ${GL.course(L, { w: wide ? 430 : 358, h: wide ? 560 : 452, tee: t && t.name, color: layColor(t && t.name), sel, name: c.name, act: 'layHole' })}<p class="laytip">${L.h ? 'Tap a hole to see it up close.' : 'This map shows the tees, fairways and greens, but not which hole is which.'}${L.m ? ' The club\'s other holes are on it too.' : ''}${L.p ? ' Some holes aren\'t complete on it yet.' : ''}</p></div>`;
     const to = (k, label) => `<button class="btn" data-act="layHole" data-n="${k}" aria-label="${k ? 'Hole ' + k : 'Whole course'}">${label}</button>`, prev = sel > 1 ? sel - 1 : n, next = sel < n ? sel + 1 : 1;
     const one = sel ? `<div class="card layhole">${layHole(L, { name: c.name, n: sel, par: c.par[sel - 1], hcp: c.hcp[sel - 1], yards: t && (t.yards || [])[sel - 1], tee: t && t.name, tees: c.tees, w: wide ? 330 : 358, h: wide ? 470 : 452 })}<div class="laynav">${to(prev, '‹ ' + prev)}${wide ? '' : to(0, 'Whole course')}${to(next, next + ' ›')}</div></div>` : '';
     const tees = L.h && c.tees.length > 1 ? `<div class="chips cctees" role="group" aria-label="Your tees">${c.tees.map(x => `<button data-act="ccTee" data-t="${esc(x.name)}" aria-pressed="${x === t}">${teeDot(x)}${esc(teeName(x))}</button>`).join('')}</div>` : '';

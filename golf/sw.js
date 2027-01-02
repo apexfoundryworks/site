@@ -6,7 +6,7 @@
    the guide that 💬 Ask a question reads, are updated quietly: a change there is
    not a new app version, and announcing it showed the popup on the current
    version. */
-const CACHE = 'golf-stats-v39';
+const CACHE = 'golf-stats-v40';
 // Course maps (layouts/) are kept apart, so the ones already on the device stay when the app updates.
 const MAPS = 'golf-stats-maps';
 const APP_FILES = ['./', 'index.html', 'golf.js', 'courselist.js', 'layouts.js', 'installguide.js'];
