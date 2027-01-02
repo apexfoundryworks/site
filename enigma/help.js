@@ -17,7 +17,7 @@ export default [
     { steps: [
       'Choose the machine, rotors, ring settings, positions and reflector with the Rotors button.',
       'Connect a few pairs of letters on the plugboard.',
-      'Press Share settings, on a small screen under More, and send the link. It sets up their Enigma when they open it. The paper lists the settings too, if you would rather tell them.',
+      'Press More, then Share settings, and send the link. It sets up their Enigma when they open it. The paper lists the settings too, if you would rather tell them.',
       'Type your message, press Copy and send them the output, apart from the link.',
       'They press Enter text, paste your output and read your message.'] },
     'If the result is nonsense, one setting is different. Check the start position first, because the rotors move with every letter.',

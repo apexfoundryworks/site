@@ -36,6 +36,7 @@
     <button type="button" id="open-text"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="2"/><path d="M7.5 9.5h9M7.5 14h5"/></svg><span>Enter text</span></button>
     <button type="button" id="copy"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="8.5" y="8.5" width="11" height="12" rx="2"/><path d="M15.5 5.5v-1a1 1 0 0 0-1-1h-9a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h1"/></svg><span>Copy</span></button>
     <button type="button" id="reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7.5 7.5 0 1 0 2.4-5.5L5 8.7M5 4v4.7h4.7"/></svg><span class="long">Back to start</span><span class="short">Start over</span></button>
+    <div id="switches"></div>
     <button type="button" id="more" aria-expanded="false" aria-controls="extra"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="5.5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="18.5" cy="12" r="1.3"/></svg><span>More</span></button>
     <div id="extra">
       <button type="button" id="undo">Undo</button>
@@ -43,11 +44,23 @@
       <button type="button" id="open-share">Share settings</button>
       <button type="button" id="open-words">Read as words</button>
       <button type="button" id="sound" aria-pressed="true">Sound</button>
-      <button type="button" id="open-help">Help</button>
+      <button type="button" id="open-help" aria-label="Help"><span class="word">Help</span><span class="mark" aria-hidden="true">?</span></button>
       <a class="button" href="../bombe/">Break a code</a>
     </div>
   </nav>
 </header>
+<script>
+// On a wide window Undo, the two switches and Help stand in the bar. On smaller ones they are under More.
+(() => {
+  const $ = id => document.getElementById(id), wide = matchMedia('(min-width: 1280px)'), extra = $('extra');
+  const place = () => {
+    if (wide.matches) { $('reset').before($('undo')); $('switches').append($('signal'), $('sound')); extra.after($('open-help')); }
+    else { extra.prepend($('undo'), $('signal')); $('open-words').after($('sound'), $('open-help')); }
+  };
+  place();
+  wide.addEventListener('change', place);
+})();
+</script>
 <main id="stage">
   <div id="machine">
     <canvas id="scene" role="img" aria-label="Enigma machine. Type letters on your keyboard to use it."></canvas>
