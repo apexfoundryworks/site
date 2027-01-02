@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="app-build" content="20270101-1900">
+<meta name="app-build" content="20270101-2030">
 <meta name="theme-color" content="#0f5a3c">
 <script>/* theme: light unless this device chose dark or auto (auto follows the device). Set before anything is drawn, so it never flashes */
 function setTheme(){let t='light';try{t=localStorage.getItem('mj.theme')||t}catch(e){}if(t==='auto')document.documentElement.removeAttribute('data-theme');else document.documentElement.dataset.theme=t==='dark'?'dark':'light';return t}setTheme()</script>
@@ -33,6 +33,8 @@ button:focus-visible,.btn:focus-within,textarea:focus-visible,.t:focus-visible{o
 .t{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;width:38px;aspect-ratio:3/4;border-radius:12%/9%;background:var(--ivory);border:1px solid #d6cdb3;box-shadow:0 3px 0 #cfc3a2;color:#222;line-height:1;padding:0;font-family:Figtree,sans-serif;flex:none;position:relative;-webkit-user-select:none;user-select:none;overflow:visible}
 .t b{font-size:21px;font-weight:800}.t i{font-style:normal;font-size:10px;font-weight:600;margin-top:3px;white-space:nowrap;letter-spacing:-.02em}
 .t.B{color:var(--bam)}.t.C{color:var(--crak)}.t.D{color:var(--dot)}.t.J{color:var(--jok)}.t.R b,.t.G b{font-family:'Noto Serif SC',serif}.t.R{color:var(--crak)}.t.G{color:var(--bam)}.t.Z{color:var(--dot)}
+/* copyright, Terms and Privacy: the last line of every screen, and of Settings and the locked screen */
+.legal{text-align:center;font-size:13px;line-height:1.4;color:var(--mut);padding-block:10px 16px}.legal a{color:inherit;display:inline-block;padding:8px 4px}#lockcover>.legal{color:#cfe8da;font-size:13px;font-weight:400;margin:18px 0 0;padding-bottom:0}@media print{.legal{display:none}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -545,6 +547,7 @@ body:not(.admin) .admin-only{display:none!important}
   </div>
   </div>
 </section>
+<footer class="wrap legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="/terms/" target="_blank" rel="noopener">Terms</a> · <a href="/terms/#privacy" target="_blank" rel="noopener">Privacy</a></footer>
 
 <style>
 .view{min-height:36px;padding:0 12px;font-size:14px}
@@ -691,6 +694,7 @@ body.f-no-dead.f-no-jx .mode{display:none!important}
   </div>
   <p id="sharemsg" class="bmsg" aria-live="polite"></p>
   <p class="setnote setver" id="setver"></p>
+  <p class="legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="/terms/" target="_blank" rel="noopener">Terms</a> · <a href="/terms/#privacy" target="_blank" rel="noopener">Privacy</a></p>
   <div class="setadmin" id="setadmin"><p class="setgrp">Admin</p>
     <div class="cbar" id="admsignrow"><button type="button" id="admsign">Admin</button></div></div>
   <div class="admin-only"><p class="setnote">You're signed in as admin. These are only shown to the admin.</p>
@@ -712,6 +716,7 @@ body.f-no-dead.f-no-jx .mode{display:none!important}
     <a href="installapp.html"><span class="lh-ic">▶</span><span><b>How to install MJ Finder</b><small>Add the app to your Home Screen</small></span></a>
     <a href="howtouseapp.html"><span class="lh-ic">▶</span><span><b>How to use MJ Finder</b><small>Tap in tiles and find your best hands</small></span></a>
   </div>
+  <p class="legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="/terms/" target="_blank" rel="noopener">Terms</a> · <a href="/terms/#privacy" target="_blank" rel="noopener">Privacy</a></p>
 </div>
 <div id="lock" class="modal" hidden role="dialog" aria-modal="true" aria-labelledby="ltitle">
   <div class="mbox">
@@ -2539,7 +2544,7 @@ frLink();
 </script>
 <div id="updbar" class="updbar" role="status" hidden><span>A new version is ready.</span><button type="button" id="updbtn">Update</button></div>
 <script>{/* App version: bump with each release and add a line to VERSIONS.md. */
-const APP_VERSION='2.33';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
+const APP_VERSION='2.34';const bs=(document.querySelector('meta[name=app-build]')||{}).content||'';
 window.setVer=()=>{const v=document.getElementById('setver');if(!v)return;const y=window.mjCardYear||'';v.textContent='Mahjong Hand Finder v'+APP_VERSION+(y?' · '+y+' card':'')+(bs?' · build '+bs:'')};setVer();window.APP_VERSION=APP_VERSION}</script>
 <script>{/* Update check: Home Screen apps keep the old page; this fetches the page fresh and reloads when the build stamp changes. */
 const cur=(document.querySelector('meta[name=app-build]')||{}).content||'';let busy=false,nb='';
