@@ -20,15 +20,17 @@ const MINE = {
   'Saved filters': ['Golfer', 'Name', 'Filters', 'My limits']
 };
 const STAY = 'Where you’re staying';
+const SCRIPT = 1.8; // tells the app what this copy of the script can do
 
 function doGet(e) {
   try {
     const p = (e && e.parameter) || {};
-    const book = SpreadsheetApp.getActiveSpreadsheet();
+    const book = book_(e);
     const answer = state_(book, member_(book, p.key));
     return reply_(p.votes ? answer : list_(book, answer));
   } catch (err) { return fail_(err); }
 }
+function book_(e) { return SpreadsheetApp.getActiveSpreadsheet(); }
 function list_(book, answer) {
   answer.title = book.getName();
   answer.tabs = {};
@@ -44,7 +46,8 @@ function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     const ask = JSON.parse(e.postData.contents);
-    const book = SpreadsheetApp.getActiveSpreadsheet();
+    if ('planner' in ask && typeof trips_ === 'function') return reply_(trips_(ask)); // only in the script that looks after many trips
+    const book = book_(e);
     // Directions take a while, so they are looked up before the lock
     const routes = 'stay' in ask ? routes_(book, owner_(member_(book, ask.key)), ask.stay) : null;
     lock.waitLock(20000);
@@ -96,7 +99,7 @@ function name_(v) {
   return name;
 }
 function link_(ask) {
-  if (!/^https?:\/\/[\w.:\/-]{1,150}$/.test(String(ask.page)) || !/^[\w-]{20,200}$/.test(String(ask.id))) no_('That link was not understood.');
+  if (!/^https?:\/\/[\w.:\/-]{1,150}$/.test(String(ask.page)) || !/^[\w-]{20,200}(\.t[0-9a-f]{12})?$/.test(String(ask.id))) no_('That link was not understood.');
   return ask.page + '#sheet=' + ask.id + '&key=k' + Utilities.getUuid().replace(/-/g, '').toLowerCase();
 }
 // The first person to connect a new sheet is its owner
@@ -361,7 +364,8 @@ function state_(book, me) {
   all.forEach(function (g) { names[g.name.toLowerCase()] = g.name; });
   return {
     v: 2,
-    script: 1.8, // tells the app what this copy of the script can do
+    script: SCRIPT,
+    many: typeof trips_ === 'function', // one script for many trips, or one inside its own sheet
     me: { name: me.name, owner: me.owner },
     golfers: all.map(function (g) { return me.owner ? [g.name, g.owner, g.link] : [g.name, g.owner]; }),
     votes: rows_(book, 'Votes').map(function (r) { return [names[String(r[0]).trim().toLowerCase()], String(r[1]), String(r[2]), String(r[4])]; })

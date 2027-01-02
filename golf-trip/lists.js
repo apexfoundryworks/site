@@ -120,7 +120,8 @@ export async function readExcel(buf) {
     for (const c of els(doc, 'c')) {
       const ref = c.getAttribute('r'), r = +ref.match(/\d+/)[0] - 1, type = c.getAttribute('t'), val = els(c, 'v')[0]?.textContent;
       const v = type === 'inlineStr' ? say(c) : val === undefined ? '' : type === 's' ? shared[+val] : type === 'str' ? val : type === 'e' ? '' : type === 'b' ? val === '1' : +val;
-      (rows[r] ||= [])[col(ref)] = { v };
+      const fx = els(c, 'f')[0], f = fx && fx.getAttribute('t') !== 'array' ? fx.textContent.replace(/_xlfn\.|_xlws\./g, '').trim() : '';
+      (rows[r] ||= [])[col(ref)] = f ? { v, f } : { v };
     }
     for (const h of els(doc, 'hyperlink')) { const ref = h.getAttribute('ref').split(':')[0], c = rows[+ref.match(/\d+/)[0] - 1]?.[col(ref)], u = links.get(rid(h)); if (c && u) c.url = u; }
     tabs[s.getAttribute('name')] = Array.from(rows, r => Array.from(r || [], c => c || {}));
