@@ -313,13 +313,14 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
     await page.fill('[data-h="0"][data-f=yards]', '402');
     await page.screenshot({ path: path.join(out, `${D}-2-course.png`) });
     await tap(page, '[data-act=saveCourse]');
-    await page.waitForSelector('#nrCourse');
-    const [d1, h1] = [await page.locator('#nrDate').boundingBox(), await page.locator('#nrHoles').boundingBox()];
-    ok(d1.x + d1.width <= h1.x + 1, `Date (right edge ${Math.round(d1.x + d1.width)}) overlaps Holes (left ${Math.round(h1.x)})`);
-    await page.locator('#sheet details.more summary').click();
+    await page.waitForSelector('.srtee[aria-pressed=true]');         // the course just added, with its tees picked
+    ok(await page.locator('#srPick h2').textContent() === 'Maple Ridge' && await page.locator('#srFoot .btn').textContent() === 'Tee off from Blue →', 'course and tees are picked');
+    ok(await page.locator('.srl').isVisible() === page.viewportSize().width >= 900, 'courses and tees side by side only on a wide screen');
+    await page.locator('#srMore summary').click();
     await page.fill('[data-pname="0"]', 'Pat');
     await page.locator('[data-game=skins]').check();
     await page.fill('[data-amt=skinAmt]', '2');
+    ok(/^Today · With Pat/.test(await page.locator('#srSum').textContent()), 'summary line');
     await page.screenshot({ path: path.join(out, `${D}-2b-start-round.png`) });
     await tap(page, '[data-act=startRound]');
     await page.waitForSelector('.holecard');
@@ -563,10 +564,12 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
     // A new round: Alex's handicap comes back with the name.
     await page.locator('[data-go=rounds]:visible').first().click();
     await page.locator('[data-act=newRound]:visible').first().click();
-    await page.locator('#sheet details.more summary').click();
+    await page.locator('#srList .clpick').first().click();
+    await page.locator('#srMore summary').click();
     await page.locator('[data-game=strokes]').check();
     await page.fill('[data-pname="0"]', 'alex'); await page.locator('[data-pname="1"]').click();
     ok(await page.inputValue('[data-phcp="1"]') === '12', 'handicap remembered');
+    if (await visible(page, '.srback')) await tap(page, '.srback');
     await page.locator('#sheet [data-act=close]').first().click();
   });
 
@@ -792,7 +795,7 @@ for (const D of ['iPhone 320', 'Mac']) {
   const page = await openApp(ctx); current = page;
   await page.waitForFunction(() => window.golf.shared.courses.length === 3);
   await test(D, 'find a course: near me, search, pick tees, then tee off there', async () => {
-    await page.click('[data-act=newRound]');
+    await page.click('[data-act=newRound]'); await page.click('[data-act=findFromRound]');
     await page.waitForSelector('#sheet #fcList .clpick');
     await page.waitForFunction(() => /Closest first/.test(document.querySelector('#fcList').textContent));
     const names = await page.locator('#fcList .clpick b').allTextContents();
@@ -805,8 +808,8 @@ for (const D of ['iPhone 320', 'Mac']) {
     await page.fill('#fcQ', '');
     await page.click('#fcList .clpick[data-c="aspen-meadows"]');
     await page.click('#fcList [data-act=findTee][data-t="White"]');
-    await page.waitForSelector('#sheet #nrCourse');
-    ok(await page.$eval('#nrCourse', s => s.options[s.selectedIndex].text) === 'Aspen Meadows · White', 'new round has the course picked');
+    await page.waitForSelector('#sheet .srtee');
+    ok(await page.locator('#srPick h2').textContent() === 'Aspen Meadows' && /^White/.test(await page.locator('.srtee[aria-pressed=true] b').first().textContent()), 'new round has the course and tees picked');
     const c = await page.evaluate(() => window.golf.db.courses[0]);
     ok(c.id === 'cl-aspen-meadows-white' && c.rating === 69.1 && c.holes.length === 18 && c.holes[0].yards === 280 && c.src.tee === 'White', JSON.stringify(c).slice(0, 200));
     await page.click('[data-act=startRound]');
@@ -1086,7 +1089,7 @@ for (const D of ['iPhone 320', 'Mac']) {
       await page.emulateMedia({ media: null });
       await S.locator('[data-act=ccMode][data-v=card]').click();
       await S.locator('[data-act=ccTee][data-t=Blue]').click(); ok(await S.locator('.cc tr.tee').count() === 2, 'one set of tees');
-      await S.locator('[data-act=ccStart]').click(); ok(await page.locator('#nrCourse').inputValue() === 'cl-gs-juniper-run-blue', 'the round form has the course and tees');
+      await S.locator('[data-act=ccStart]').click(); ok(await page.locator('.srtee[aria-pressed=true]').getAttribute('data-t') === 'cl-gs-juniper-run-blue', 'the round form has the course and tees');
       await page.click('[data-act=startRound]');
       // With a round in progress, starting from another card keeps the course that was picked.
       await page.click('[data-go=summary] >> visible=true');
@@ -1096,7 +1099,46 @@ for (const D of ['iPhone 320', 'Mac']) {
       await page.fill('#ccQ', ''); await S.locator('#ccList [data-c=gs-little-nine]').click();
       ok(await S.locator('.cc table.sc').count() === 1, 'a nine is one table');
       await S.locator('[data-act=ccStart]').click(); await page.click('[data-act=confirmYes]');
-      ok(await page.locator('#nrCourse').inputValue() === 'cl-gs-little-nine-red', 'the picked course is kept'); await shut();
+      ok(await page.locator('.srtee[aria-pressed=true]').getAttribute('data-t') === 'cl-gs-little-nine-red', 'the picked course is kept'); await shut();
+      await page.evaluate(() => { const d = golf.db; d.rounds.length = 0; d.active = null; d.courses = d.courses.filter(c => c.id === 'cl-gs-juniper-run-blue'); });
+      await page.click('[data-go=courses] >> visible=true');
+    });
+    await test(D, 'Start a round: course, tees, 27 holes, last tees, suggested tees and Play again', async () => {
+      const phone = vp.viewport.width < 900, pressed = () => page.locator('.srtee[aria-pressed=true]'), shot = n => page.screenshot({ path: path.join(out, `${D}-start-${n}.png`) });
+      const start = async () => { await page.click('[data-go=play] >> visible=true'); await page.click('#play [data-act=newRound]'); await page.waitForSelector('#srList .clpick'); };
+      const find = async q => { await page.fill('#srQ', q); await page.click('#srList .clpick'); };
+      const off = async () => { await page.click('[data-act=startRound]'); await page.evaluate(() => { const r = golf.db.rounds.at(-1); r.finished = true; golf.db.active = null; }); await page.click('[data-go=rounds] >> visible=true'); };
+      await page.evaluate(() => { golf.db.courses.length = 0; });
+      await start(); await page.waitForSelector('.srbig:not(.wait)');
+      ok(/You're at\s*Juniper Run/.test(await page.locator('.srbig.first').textContent()), 'the course you are at: ' + await page.locator('#srBig').textContent());
+      await shot('course');
+      await find('juniper');
+      ok(!await pressed().count() && await page.locator('#srFoot .btn').isDisabled() && /Rating 71\.4 · Slope 129\s*6,993 yds/.test(await page.locator('.srtee').first().textContent()), 'nothing to go on yet, so you pick the tees: ' + await page.locator('.srtee').first().textContent());
+      ok(await page.evaluate(() => golf.db.courses.length) === 0, 'nothing is added by looking');
+      await page.locator('.srtee').first().click(); await page.click('[data-act=srHoles][data-v=back]'); ok(await fits(), 'fits'); await shot('tees'); await off();
+      ok(await page.evaluate(() => { const r = golf.db.rounds[0]; return golf.db.courses.length === 1 && golf.db.courses[0].id === 'cl-gs-juniper-run-blue' && r.holes.length === 9 && r.holes[0].n === 10; }), 'the course is added at Tee off, and the back nine starts on 10');
+      // Play again repeats it, the same nine too.
+      await page.click('[data-go=play] >> visible=true');
+      ok(/Juniper Run.*Blue tees · [\d,]+ yds · Back 9/s.test(await page.locator('.again').textContent()), await page.locator('.again').textContent());
+      ok(await fits(), 'fits'); await shot('again');
+      await page.click('[data-act=playAgain]');
+      ok(await page.evaluate(() => { const r = golf.db.rounds[1]; return golf.db.active === r.id && r.courseId === 'cl-gs-juniper-run-blue' && r.holes[0].n === 10 && r.holes.every(h => !h.done); }), 'play again');
+      await page.evaluate(() => { golf.db.rounds.at(-1).finished = true; golf.db.active = null; }); await page.click('[data-go=rounds] >> visible=true');
+      // Your tees from last time, two taps in all.
+      await start(); await page.waitForSelector('.srbig:not(.wait)'); await page.click('.srbig.first');
+      ok(/Last time/.test(await pressed().textContent()) && await pressed().getAttribute('data-t') === 'cl-gs-juniper-run-blue' && await page.locator('[data-act=srHoles][data-v=all]').getAttribute('aria-pressed') === 'true', 'last tees, 18 holes');
+      // Back on a phone goes to the courses, then closes.
+      if (phone) { await page.goBack(); await page.waitForSelector('#srQ', { state: 'visible' }); await page.waitForTimeout(150); await page.goBack(); await page.waitForSelector('#sheet', { state: 'detached' }); await start(); }
+      // A 27-hole club: one row, the nines on the tee screen.
+      await find('three nines');
+      ok(await page.locator('[data-act=srNines]').count() === 2 && await pressed().count() === 1, 'nines, and its only tees are picked');
+      await page.click('[data-act=srNines] >> nth=1'); ok(await pressed().count() === 1 && await fits(), 'tees stay picked with other nines'); await shot('27');
+      await off(); ok(await page.evaluate(() => golf.db.rounds.at(-1).course.name) === 'Three Nines: South + West', 'the nines picked');
+      // A course you haven't played: the tees closest to your usual length.
+      await page.evaluate(() => { golf.db.rounds = golf.db.rounds.slice(-1); golf.db.rounds[0].holes.forEach(h => { h.yards = 320; }); }); await start(); await find('juniper');
+      const want = await page.evaluate(() => golf.mySheet.courses[0].tees.map(t => [Math.abs(t.yards.reduce((a, b) => a + b, 0) - 5800), t.name]).sort((a, b) => a[0] - b[0])[0][1]);
+      ok((await pressed().locator('b').first().textContent()).startsWith(want + ' Suggested') && /You usually play about 5,800 yards/.test(await page.locator('.srhint').textContent()), 'suggested tees: ' + await pressed().textContent()); await shot('suggested');
+      await page.evaluate(() => document.querySelector('#sheet').remove());
       await page.evaluate(() => { const d = golf.db; d.rounds.length = 0; d.active = null; d.courses = d.courses.filter(c => c.id === 'cl-gs-juniper-run-blue'); });
       await page.click('[data-go=courses] >> visible=true');
     });
@@ -1198,7 +1240,7 @@ for (const D of ['iPhone 320', 'Mac']) {
       await page.evaluate(() => document.querySelector('#sheet').remove());
       const ids = await page.evaluate(() => golf.db.courses.map(c => c.id));
       await page.click('[data-go=play] >> visible=true'); await page.click('[data-act=newRound]');
-      await page.selectOption('#nrCourse', ids[0]);
+      await page.fill('#srQ', 'creek'); await page.click('#srList .clpick');
       ok((await page.locator('#nrHoles option').allTextContents()).join('|') === '9 holes|+ Mesa · Blue|+ this nine again', 'choices ' + (await page.locator('#nrHoles option').allTextContents()).join('|'));
       await page.selectOption('#nrHoles', 'with:' + ids[1]);
       await page.screenshot({ path: path.join(out, `${D}-two-nines.png`) });
