@@ -1,7 +1,8 @@
 /* Course layouts: draws a course or one hole from its map file (layouts/<course id>.json). No page access, like
    courselist.js; golf.js loads the files and puts the drawings on screen. window.GolfLayouts.
-   File: { v, at: [lat, lon], s: [[kind, [x, y, x, y…]]…], m, n, h }. x and y are yards east and north of `at`.
+   File: { v, at: [lat, lon], s: [[kind, [x, y, x, y…]]…], m, p, n, h }. x and y are yards east and north of `at`.
    kind: w water, f fairway, g green, t tee, b bunker. m: 1 when another course of the club is on the map too.
+   p: 1 when some greens or many fairways are missing.
    h is there when the holes are numbered: { g: [x, y] green, b: line from the back tee (no green end), t: the same for
    each set of tees }. n: 'map' (the map has the numbers) or 'card' (worked out from the scorecard's yards). */
 (() => {
