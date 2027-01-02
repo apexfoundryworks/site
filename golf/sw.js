@@ -6,7 +6,7 @@
    the guide that 💬 Ask a question reads, are updated quietly: a change there is
    not a new app version, and announcing it showed the popup on the current
    version. */
-const CACHE = 'golf-stats-v32';
+const CACHE = 'golf-stats-v34';
 const APP_FILES = ['./', 'index.html', 'golf.js', 'courselist.js', 'installguide.js'];
 const FILES = ['./', 'index.html', 'how-to.html', 'golf.js', 'courselist.js', 'gistsync.js', 'helpchat.js', 'installguide.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png'];
 
