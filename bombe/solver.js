@@ -267,7 +267,12 @@ function fit(stop, s, crib, turnover, margin, tries) {
   const free = stop.plugs.map(p => p < 0), known = Uint8Array.from(stop.plugs, (p, i) => p < 0 ? i : p);
   const a = crib.place - from, b = crib.end - from, cipher = Uint8Array.from(crib.cipher.slice(from, to));
   const seen = new Set(), walks = [];
-  for (let ringR = 0; ringR < 26; ringR++) for (let ringM = 0; ringM < 26; ringM++) {
+  // The middle ring only matters if the middle rotor comes to its notch in these letters. It moves
+  // at most this many times either way, so all rings that keep it further off give the same walk.
+  const reach = Math.ceil((to - from) / 26) + 3, rest = NOTCHES[s.rotors[1]][0] - stop.drums[1] + 52;
+  for (let ringR = 0; ringR < 26; ringR++) for (let ringM = 0, far = false; ringM < 26; ringM++) {
+    const gap = (rest - ringM) % 26;
+    if (gap > reach && gap < 26 - reach) { if (far) continue; far = true; }
     // Many ring settings move the rotors at the same moments; look at each case once.
     const w = walk(stop, s, ringM, ringR, crib, turnover, from, to);
     if (!w || seen.has(w.mark)) continue;

@@ -40,6 +40,7 @@
     <div id="extra">
       <button type="button" id="undo">Undo</button>
       <button type="button" id="signal" aria-pressed="false">Signal path</button>
+      <button type="button" id="open-share">Share settings</button>
       <button type="button" id="open-words">Read as words</button>
       <button type="button" id="sound" aria-pressed="true">Sound</button>
       <button type="button" id="open-help">Help</button>
@@ -74,11 +75,20 @@
   </div>
   <div id="settings"></div>
   <p class="dim"><small>Changing a setting starts a new message slip. Undo brings the old one back.</small></p>
+  <p><button type="button" id="rotors-share">Share these settings</button></p>
+</dialog>
+
+<dialog id="share" aria-labelledby="share-title">
+  <header><h2 id="share-title">Share your settings</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
+  <p>Someone who opens this link gets an Enigma set up exactly like yours, ready to read your message.</p>
+  <pre id="share-box"></pre>
+  <p class="row"><button type="button" id="share-link" class="main">Share a link</button> <button type="button" id="share-copy">Copy as text</button></p>
+  <p class="dim"><small>These settings are the key to your message. Send them apart from the message, and only to people who may read it. In the Mac app, paste them with Command-V.</small></p>
 </dialog>
 
 <dialog id="enter" aria-labelledby="enter-title">
   <header><h2 id="enter-title">Enter text</h2><button type="button" class="x" data-close aria-label="Close">×</button></header>
-  <p>Type or paste a message to encrypt or decrypt. Settings copied from the Bombe page work here too.</p>
+  <p>Type or paste a message to encrypt or decrypt. Shared settings and settings copied from the Bombe page work here too.</p>
   <form id="enter-form">
     <label class="sr" for="enter-box">Message</label>
     <textarea id="enter-box" autocapitalize="characters" autocomplete="off" spellcheck="false"></textarea>

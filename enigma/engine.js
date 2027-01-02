@@ -138,6 +138,20 @@ export function writeSheet(m, message) {
     'Message: ' + groups(message).join(' '),
   ].join('\n');
 }
+/** The settings as the end of a link: rotors, rings, start, reflector, cables. The part of a link
+ *  after # stays in the browser, so the key never reaches the web server. */
+export function writeLink(m) {
+  const nums = v => v.map(n => n + 1).join('.');
+  return '#key=' + [[...(m.fourth ? [m.fourth.kind] : []), ...m.rotors].join('.'), nums(m.allRings), nums(m.windows), m.reflector, m.pairs.map(text).join('.') || 'None'].join(',');
+}
+/** Turns text that has such a link in it into the settings as plain text. Other text stays as it is. */
+export function unlink(s) {
+  const found = s.match(/#key=([\w.,%]*)/i);
+  if (!found) return s;
+  // Some apps write the commas as %2C.
+  const [rotors = '', rings = '', start = '', reflector = '', cables = ''] = found[1].replace(/%2C/gi, ',').split(',').map(x => x.replaceAll('.', ' ').trim());
+  return `Rotors: ${rotors}\nRings: ${rings}\nStart: ${start}\nReflector: ${reflector}\nCables: ${cables}`;
+}
 /** Splits "Name: words" lines. A line without a label carries on the one before. */
 function fields(s) {
   const names = ['ROTORS', 'RINGS', 'START', 'REFLECTOR', 'CABLES', 'MESSAGE'], out = {};

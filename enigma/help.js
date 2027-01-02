@@ -13,13 +13,13 @@ export default [
     'To read a long message, scroll the paper. Enigma has no space bar or numbers. Operators typed X between words and spelled numbers out.',
   ]],
   ['Send a secret to someone', [
-    'The other person opens this page too and sets up Enigma exactly like yours. The settings are the key, so agree on them in private.',
+    'The other person needs an Enigma set up exactly like yours. The settings are the key, so send them in private.',
     { steps: [
       'Choose the machine, rotors, ring settings, positions and reflector with the Rotors button.',
       'Connect a few pairs of letters on the plugboard.',
-      'Tell the other person all of these settings. The paper lists the rotors, start position and plugs, but not the ring settings.',
-      'Type your message, press Copy and send them the output.',
-      'They set up the same machine, enter your output and read your message.'] },
+      'Press Share settings, on a small screen under More, and send the link. It sets up their Enigma when they open it. The paper lists the settings too, if you would rather tell them.',
+      'Type your message, press Copy and send them the output, apart from the link.',
+      'They press Enter text, paste your output and read your message.'] },
     'If the result is nonsense, one setting is different. Check the start position first, because the rotors move with every letter.',
   ]],
   ['See it from the front', [
@@ -76,7 +76,7 @@ export default [
       ['A to Z', 'Press a key on the machine'],
       ['Backspace', 'Take back the last letter'],
       ['Ctrl-C or Command-C', 'Copy the output'],
-      ['Ctrl-V or Command-V', 'Run the text on the clipboard through the machine. Umlauts are spelled out, and anything else that is not a letter is skipped. Settings copied from the Bombe page set up the machine and decode their message'],
+      ['Ctrl-V or Command-V', 'Run the text on the clipboard through the machine. Umlauts are spelled out, and anything else that is not a letter is skipped. Settings that someone shared set up the machine, and settings from the Bombe page decode their message too'],
       ['Ctrl-Z or Command-Z', 'Undo a change of settings, a paste or Back to start'],
       ['Page Up and Page Down', 'Scroll the paper. Home and End go to the start and the end'],
       ['Down and Up Arrow', 'Tilt toward the front or the top'],
