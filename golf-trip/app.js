@@ -1,15 +1,15 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
-const VERSION = '1.14'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.15'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } }, del(k) { try { localStorage.removeItem('golftrip.' + k); } catch { /* private mode */ } } };
-const FILTERS = { day: 0, time: 0, max: 200, rate: 0, types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
-const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '' }, LEFT = 'Left for me to vote on';
-const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, live: false, notes: {}, ...GROUP };
+const FILTERS = { day: 0, time: 0, max: 200, rate: 0, drive: 0, hard: 0, votes: '', types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
+const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '' };
+const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, live: false, cal: keep.get('cal', false), q: '', notes: {}, ...GROUP };
 
 // ---- Where the list comes from ----
 const scriptUrl = id => `https://script.google.com/macros/s/${id}/exec`;
@@ -125,7 +125,7 @@ function booking(c) {
 // How many days ahead the course sells tee times
 const daysOut = c => c.out == null ? '' : `<div class="soft drv">${c.out} ${c.out === 1 ? 'day' : 'days'} out</div>`;
 
-// ---- The trip's days, and the plan ---- a planned round is [day, time, course, cost, booked, who paid, who shares it]
+// ---- The trip's days, and the plan ---- a planned round is [day, time, course, cost, booked, who paid, who shares it, confirmation number, who's playing (blank is everyone), when to leave if the owner typed it]
 const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 function tripDays() {
   const l = S.list, from = S.first;
@@ -152,11 +152,20 @@ function savePlan(next) {
 }
 function sendPlan() {
   if (!planTimer) return; clearTimeout(planTimer); planTimer = 0; const was = planWas, now = S.plan; planWas = null;
-  send({ plan: now }, () => { if (S.plan === now) S.plan = was; }, 'The day plan didn’t reach the sheet. Check your connection and try again.');
+  send({ plan: now.map(r => Array.from({ length: 10 }, (_, i) => r[i] ?? '')) }, () => { if (S.plan === now) S.plan = was; }, 'The day plan didn’t reach the sheet. Check your connection and try again.');
 }
 // ---- Who owes what ---- rounds one golfer paid for, minus what has been paid back
-const NEW = 1.5, newer = () => S.script >= NEW, NEWEST = 1.6, current = () => S.script >= NEWEST, // NEW is enough for everything but scorecards
+const NEW = 1.5, newer = () => S.script >= NEW, NEWEST = 1.7, current = () => S.script >= NEWEST, // NEW is enough for everything but scorecards (1.6) and the details of a booked round (1.7)
    sharers = r => (r[6] || '').split(', ').filter(Boolean), dollars = n => '$' + n.toLocaleString('en-US', { minimumFractionDigits: n % 1 ? 2 : 0, maximumFractionDigits: 2 });
+// Who's playing a round, and when to leave for it: half an hour there before the tee time, unless the owner typed a time
+const players = r => r[8] ? r[8].split(', ') : S.golfers.map(g => g[0]), playing = r => !r[8] || players(r).some(n => same(n, S.me)), EARLY = 30;
+function leaveAt(r) {
+  if (!r[1]) return ''; const c = S.list.courses.find(x => x.name === r[2]), m = c && drive(c)[0]; if (m == null) return '';
+  const [h, n] = r[1].split(':').map(Number), t = Math.floor((h * 60 + n - m - EARLY) / 5) * 5; return t < 0 ? '' : [Math.floor(t / 60), t % 60].map(x => String(x).padStart(2, '0')).join(':');
+}
+// Blank means everyone, so a golfer added later is in too. Someone has to be playing
+function whoPlays(r, n, on) { const all = S.golfers.map(g => g[0]), l = [...new Set([...all, ...players(r)])].filter(x => x === n ? on : players(r).includes(x)); if (!l.length) { toast('Someone has to be playing. To take the round off, click Remove.', 5000); return r[8] || ''; } return all.every(x => l.includes(x)) ? '' : l.join(', '); }
+const leaveBy = r => r[1] && r[9] || leaveAt(r), details = () => S.src.kind !== 'sheet' || S.script >= 1.7;
 let paying = 0;
 function debts() {
   const owe = new Map(), add = (from, to, n) => { const [k, x] = from < to ? [from + '>' + to, n] : [to + '>' + from, -n]; owe.set(k, (owe.get(k) || 0) + x); };
@@ -172,6 +181,16 @@ function owesPanel() {
   if (S.src.kind !== 'sheet' || !newer() || S.golfers.length < 2) return '';
   const l = debts(), you = n => same(n, S.me) ? 'You' : n, paid = S.plan.filter(r => r[5]), blank = paid.filter(r => r[3] === '' || r[3] == null).length;
   return `<section class="panel"><h2>Who owes what</h2>${l.length ? `<ul class="people">${l.map(([a, b, n]) => `<li><div><b>${esc(you(a))}</b> ${same(a, S.me) ? 'owe' : 'owes'} <b>${esc(same(b, S.me) ? 'you' : b)}</b> ${dollars(n)}</div>${S.owner ? `<div class="acts"><button type="button" class="btn" data-act="payback" data-c="${esc(a)}" data-to="${esc(b)}" data-n="${n}">Mark as paid</button></div>` : ''}</li>`).join('')}</ul>` : `<p>${paid.length > blank ? 'Everyone is paid up.' : S.owner ? 'When one golfer pays for the group, choose them under Paid by.' : 'Nothing to pay back yet.'}</p>`}${blank ? `<p class="note">${blank} paid ${blank === 1 ? 'round has' : 'rounds have'} no cost typed in, so ${blank === 1 ? 'it isn’t' : 'they aren’t'} counted.</p>` : ''}${S.paidBack.length ? `<h3 class="sub">Paid back</h3><ul class="people">${S.paidBack.map(([a, b, n], i) => `<li><div>${esc(you(a))} paid ${esc(same(b, S.me) ? 'you' : b)} ${dollars(n)}</div>${S.owner ? `<div class="acts"><button type="button" class="link" data-act="unpay" data-i="${i}">Undo</button></div>` : ''}</li>`).join('')}</ul>` : ''}<p class="note">The app only keeps track. It doesn’t move any money.</p></section>`;
+}
+// The trip calendar: a card for each day, with the tee times in order
+function dayCard(d) {
+  const l = S.plan.filter(r => r[0] === d.key).sort((a, b) => days2(a) < days2(b) ? -1 : 1), tees = teeTimes(), row = (t, x) => x ? `<div><dt>${t}</dt><dd>${x}</dd></div>` : '';
+  return `<section class="panel day"><h2>${esc(dayName(d))}${d.on === today() ? ' <span class="tag">Today</span>' : ''}</h2>${l.map(r => {
+    const c = S.list.courses.find(x => x.name === r[2]), [p, sure] = costOf(r), leave = leaveBy(r), b = c && !r[4] && booking(c);
+    return `<div class="round tee"><p class="when${r[1] ? '' : ' none'}">${r[1] ? clock(r[1]) : 'No tee time yet'}<span class="${r[4] ? 'sale' : 'later'}">${r[4] ? 'Booked' : 'Not booked'}</span></p>${c ? `<button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button>` : `<b>${esc(r[2])}</b><p class="soft">This course is no longer in the list.</p>`}
+<dl>${row('Leave by', leave && clock(leave))}${row('Drive', c && [esc(driveText(c)), (c.address || route(c)) && S.src.kind !== 'sample' && `<a href="${esc(route(c) || mapLink(placeOf(c)))}" target="_blank" rel="noopener">${route(c) ? 'Directions' : 'Map'}</a>`].filter(Boolean).join('<br>'))}${row('Playing', S.golfers.length > 1 && (r[8] ? esc(r[8].split(', ').join(', ')) : `All ${S.golfers.length} golfers`))}${row('Confirmation', r[7] && `<b class="code">${esc(r[7])}</b>`)}${row('Cost', p == null ? '' : money(p, sure) + ' each')}${row('Paid by', r[5] && `${esc(r[5])} for ${esc(sharers(r).join(', ') || 'nobody yet')}`)}${row('Booking', b && esc(b.text))}</dl>
+${tees.includes(r) ? `<div class="acts"><button type="button" class="btn" data-act="tee" data-i="${S.plan.indexOf(r)}">Add to my calendar</button><a class="link" href="${esc(googleEvent(teeEvent(r)))}" target="_blank" rel="noopener">Google Calendar</a></div>` : ''}</div>`;
+  }).join('') || '<p class="soft">Nothing planned</p>'}${between(l.map(r => r[2]))}</section>`;
 }
 // Puts the top courses by votes on the empty days, in the order that costs least
 function fillPlan() {
@@ -230,12 +249,12 @@ const teeTimes = () => S.plan.filter(r => r[1] && r[4] && tripDays().some(d => d
 const days2 = r => (tripDays().find(d => d.key === r[0])?.on || '') + (r[1] || '99');
 function teeEvent(r) {
   const c = S.list.courses.find(x => x.name === r[2]), on = tripDays().find(d => d.key === r[0]).on, [h, m] = r[1].split(':').map(Number), a = day(on), b = new Date(a.getFullYear(), a.getMonth(), a.getDate(), h, m + (c.holes === 9 ? 135 : 270)), t = d => stamp(d) + 'T' + [d.getHours(), d.getMinutes(), 0].map(x => String(x).padStart(2, '0')).join('');
-  return { id: `tee-${stamp(a)}-${r[1].replace(':', '')}`, name: c.name, from: stamp(a) + 'T' + r[1].replace(':', '') + '00', to: t(b), zone: zoneOf(c), where: placeOf(c), title: 'Golf: ' + c.name, text: [`Tee time ${clock(r[1])}, course time.`, driveText(c) && `${driveText(c)} from where you’re staying.`, c.phone && 'Phone: ' + c.phone].filter(Boolean).join('\n'), alarms: [['-P1D', 'Tomorrow: '], ['-PT2H', '']] };
+  return { id: `tee-${stamp(a)}-${r[1].replace(':', '')}`, name: c.name, from: stamp(a) + 'T' + r[1].replace(':', '') + '00', to: t(b), zone: zoneOf(c), where: placeOf(c), title: 'Golf: ' + c.name, text: [`Tee time ${clock(r[1])}, course time.`, leaveBy(r) && `Leave by ${clock(leaveBy(r))}.`, r[7] && `Confirmation: ${r[7]}`, r[8] && `Playing: ${r[8]}`, driveText(c) && `${driveText(c)} from where you’re staying.`, c.phone && 'Phone: ' + c.phone].filter(Boolean).join('\n'), alarms: [['-P1D', 'Tomorrow: '], ['-PT2H', '']] };
 }
 // The plan as a message for a group chat
 function planText() {
   const days = tripDays().map(d => [d, S.plan.filter(r => r[0] === d.key).sort((a, b) => days2(a) < days2(b) ? -1 : 1)]).filter(x => x[1].length);
-  return ['Golf trip plan', ...days.map(([d, l]) => [dayName(d), ...l.map(r => { const c = S.list.courses.find(x => x.name === r[2]), [p, sure] = costOf(r); return [r[2], r[1] ? clock(r[1]) : 'no tee time yet', p != null && `${money(p, sure)} each`, r[4] ? 'booked' : 'not booked yet'].filter(Boolean).join(', ') + (c?.address ? '\n' + c.address : ''); })].join('\n'))].join('\n\n') + (S.plan.some(r => !costOf(r)[1]) ? '\n\n~ means an estimate.' : '');
+  return ['Golf trip plan', ...days.map(([d, l]) => [dayName(d), ...l.map(r => { const c = S.list.courses.find(x => x.name === r[2]), [p, sure] = costOf(r); return [r[2], r[1] ? clock(r[1]) : 'no tee time yet', p != null && `${money(p, sure)} each`, r[4] ? 'booked' : 'not booked yet', r[8] && `playing: ${r[8]}`].filter(Boolean).join(', ') + (c?.address ? '\n' + c.address : ''); })].join('\n'))].join('\n\n') + (S.plan.some(r => !costOf(r)[1]) ? '\n\n~ means an estimate.' : '');
 }
 
 // ---- Booking reminders, as calendar events on the day a course opens ----
@@ -254,13 +273,29 @@ const planned = () => [...new Set(S.plan.map(r => r[2]))].map(n => S.list.course
 const nextPanel = (l, none) => { const soon = l.filter(x => x[1].on); return `<section class="panel"><h2>Next to book</h2>${l.length ? `<ul class="next">${l.map(([c, b]) => `<li><div><b>${esc(c.name)}</b><span class="${b.cls}">${b.text}</span></div>${b.on ? `<div class="acts"><button type="button" class="link" data-act="ics" data-c="${esc(c.name)}">Calendar file</button><a class="link" href="${esc(googleEvent(remind(c, b)))}" target="_blank" rel="noopener">Google Calendar</a></div>` : ''}</li>`).join('')}</ul>${soon.length > 1 ? `<button type="button" class="btn" data-act="ics" data-c="*" data-l="${esc(JSON.stringify(soon.map(x => x[0].name)))}">Add ${soon.length > 2 ? 'all ' + soon.length : 'both'} reminders</button>` : ''}${soon.length ? '<p class="note">A reminder goes off at 7 am the day a course opens, and the day before. The file works with Apple Calendar and Outlook.</p>' : ''}` : `<p>${none}</p>`}</section>`; };
 const inState = () => S.list.courses.filter(c => c.state === S.state);
 const cityList = () => { const m = new Map(); S.list.courses.filter(c => c.state === S.state).forEach(c => m.set(c.city, (m.get(c.city) || 0) + 1)); return [...m].sort((a, b) => a[0].localeCompare(b[0])); };
-const FLAGS = { [LEFT]: c => !voteOf(c.name) && names(c.name, 'Yes').length + names(c.name, 'Maybe').length > 0, 'On sale now': c => c.live, 'Full-length only': c => !c.short, 'Walking allowed': c => c.walk, 'Driving range': c => c.range };
+// Group votes, and how hard a course is: 1 easier, 2 medium, 3 harder, by the slope from the back tees
+const VOTED = { yes: c => names(c.name, 'Yes').length > 0, ok: c => !names(c.name, 'No').length, both: c => VOTED.yes(c) && VOTED.ok(c), left: c => !voteOf(c.name) && names(c.name, 'Yes').length + names(c.name, 'Maybe').length > 0 };
+const hardness = c => !c.slope ? 0 : c.slope < 120 ? 1 : c.slope < 135 ? 2 : 3;
+// Free to cancel only if the list's own words say so: a set time to cancel by, and nothing about a fee, credit or no refunds.
+// What it says about discounted rates is skipped, unless they can be canceled too
+function freeCancel(c) {
+  let ok = false;
+  for (const x of c.cancel.toLowerCase().split(/[;.]\s*/)) {
+    const by = /\d+\s*\+?\s*-?(hours?|hrs?|days?)\b/.test(x), no = /\bno (cancel|refund)|non-?refundable|not refundable|can.?t be cancel/.test(x), late = /\b(within|inside|less than|under|after)\b/.test(x);
+    if (/discount|hot deal|special|promo/.test(x)) { if (by && no && late) ok = true; continue; }
+    if (no && !(by && late)) return false;
+    if (/credit|less (a|the|any)\b|minus|rain ?check/.test(x) || (/\bfee\b|\$\d|\d%/.test(x) && !late && !/\bor\b|otherwise/.test(x))) return false;
+    if (by || /\bfree\b|any ?time/.test(x)) ok = true;
+  }
+  return ok;
+}
+const FLAGS = { 'On sale now': c => c.live, 'Full-length only': c => !c.short, 'Walking allowed': c => c.walk, 'Driving range': c => c.range, 'Free cancellation': freeCancel }, SHORT = { 'Full-length only': 'Full length', 'Walking allowed': 'Walking', 'Free cancellation': 'Free to cancel' };
 function matches() {
   const f = S.f;
   return order(inState().filter(c => {
     const p = c.prices.map(d => d[f.time]);
     return S.cities.includes(c.city) && f.types.includes(c.type) && (f.day ? fits(p[f.day - 1]) : f.max >= TOP || p.some(fits))
-      && (c.rating || 0) >= f.rate && f.flags.every(k => !FLAGS[k] || FLAGS[k](c));
+      && (c.rating || 0) >= f.rate && (!f.drive || (drive(c)[0] ?? 1e9) <= f.drive) && (!f.hard || hardness(c) === f.hard) && (!f.votes || S.src.kind !== 'sheet' || VOTED[f.votes](c)) && f.flags.every(k => !FLAGS[k] || FLAGS[k](c));
   }), f.sort);
 }
 
@@ -316,23 +351,24 @@ ${S.err ? `<p class="err" role="alert" style="margin-top:12px">${esc(S.err)}</p>
 <div class="row"><p><span class="big">${n}</span> ${n === 1 ? 'course' : 'courses'} to go through</p><button type="button" class="btn go" data-act="go" data-to="list"${n ? '' : ' disabled'}>Show courses</button></div></section></main>`;
   },
   list() {
-    const f = S.f, days = S.list.days, tick = (k, v) => `<label><input type="checkbox" data-tick="${k}" value="${esc(v)}"${(k === 'cities' ? S.cities : f[k]).includes(v) ? ' checked' : ''}>${esc(v)}</label>`;
+    const f = S.f, days = S.list.days, tick = (k, v, t = v) => `<label><input type="checkbox" data-tick="${k}" value="${esc(v)}"${(k === 'cities' ? S.cities : f[k]).includes(v) ? ' checked' : ''}>${esc(t)}</label>`;
     const seg = (k, l, name) => `<div class="seg" role="group" aria-label="${name}">${l.map((t, i) => `<button type="button" data-act="seg" data-k="${k}" data-i="${i}" aria-pressed="${f[k] === i}">${esc(t)}</button>`).join('')}</div>`;
-    return `<main class="narrow"><details class="filters" id="filters"${wide.matches || S.open ? ' open' : ''}><summary>Filters</summary>
-<fieldset><legend class="lab">Cities in ${esc(S.state)}</legend><div class="ticks">${cityList().map(c => tick('cities', c[0])).join('')}</div></fieldset>
-<fieldset><legend class="lab">Course type</legend><div class="ticks">${['Public', 'Resort', 'Semi-private', 'Private'].map(t => tick('types', t)).join('')}</div></fieldset>
+    const pick = (k, label, l) => `<div class="pick"><label for="${k}">${label}</label><select id="${k}" data-pick="${k}">${l.map(([v, t]) => `<option value="${v}"${String(f[k]) === String(v) ? ' selected' : ''}>${t}</option>`).join('')}</select></div>`, some = g => S.list.courses.some(c => g(c) != null);
+    return `<main class="narrow"><details class="filters" id="filters"${wide.matches || S.open ? ' open' : ''}><summary>Filters</summary><div class="row fhead"><h2>Filters</h2><button type="button" class="link" data-act="reset">Clear filters</button></div>
+<fieldset><legend class="lab">Where in ${esc(S.state)}</legend><div class="ticks">${cityList().map(c => tick('cities', c[0])).join('')}</div>${some(c => drive(c)[0]) ? pick('drive', 'Drive', [[0, 'Any distance'], ...[15, 20, 30, 45].map(n => [n, `Up to ${n} min`])]) : ''}</fieldset>
 <fieldset><legend class="lab" id="cap">${cap()}</legend><input type="range" id="max" min="50" max="${TOP}" step="10" value="${f.max}" aria-labelledby="cap">${days.length > 1 ? seg('day', ['Any day', ...days.map(d => d.short)], 'Day') : ''}${seg('time', TIMES, 'Time of day')}</fieldset>
-<fieldset><label class="lab" for="rate" style="display:block">Golfer rating</label><select id="rate">${[[0, 'Any rating'], [4, '4.0 and up'], [4.3, '4.3 and up'], [4.5, '4.5 and up']].map(([v, t]) => `<option value="${v}"${v === f.rate ? ' selected' : ''}>${t}</option>`).join('')}</select></fieldset>
-<fieldset><legend class="lab">Must have</legend><div class="ticks one">${Object.keys(FLAGS).filter(t => t !== LEFT || S.src.kind === 'sheet').map(t => tick('flags', t)).join('')}</div></fieldset>
-<button type="button" class="btn" data-act="reset">Clear filters</button></details><section class="found" id="found">${found()}</section></main>`;
+<fieldset><legend class="lab">The course</legend><div class="ticks">${['Public', 'Resort', 'Semi-private', 'Private'].map(t => tick('types', t)).join('')}</div>${pick('rate', 'Golfer rating', [[0, 'Any'], [4, '4.0 and up'], [4.3, '4.3 and up'], [4.5, '4.5 and up']])}${some(c => c.slope) ? pick('hard', 'Difficulty', [[0, 'Any'], [1, 'Easier'], [2, 'Medium'], [3, 'Harder']]) : ''}
+<details class="what"><summary>What these mean</summary><p><b>Golfer rating</b> is stars out of 5 from golfers who played there, usually on GolfNow. A dash means none was found.</p><p><b>Difficulty</b> is the slope rating from the back tees: easier is under 120, and harder is 135 or more. Middle tees play easier.</p><p><b>Free to cancel</b> means your list says you can cancel by a set time at no charge. Discounted rates often can’t be canceled, so check before you book.</p></details></fieldset>
+<fieldset><legend class="lab">Must have</legend><div class="ticks">${Object.keys(FLAGS).map(t => tick('flags', t, SHORT[t])).join('')}</div></fieldset>
+${S.src.kind === 'sheet' ? `<fieldset><legend class="lab">Group votes</legend>${pick('votes', 'Show', [['', 'All courses'], ['yes', 'Someone said yes'], ['ok', 'Nobody said no'], ['both', 'A yes and no no’s'], ['left', 'Left for me to vote on']])}</fieldset>` : ''}</details><section class="found">${searchBox('find', 'Search by course or city', S.q)}<div id="found">${found()}</div></section></main>`;
   },
   review() {
-    const l = matches(); if (!l.length) return `<main class="picks">${nothing()}</main>`;
+    const l = matches(); if (!l.length) return `<main class="picks">${searchBox('jump', 'Search by course or city')}${nothing()}</main>`;
     if (!l.some(c => c.name === S.at)) S.at = l[0].name;
     const i = l.findIndex(c => c.name === S.at), c = l[i], b = booking(c), days = S.list.days, link = (u, t) => `<a href="${esc(u)}" target="_blank" rel="noopener">${t}</a>`;
     const fact = (k, v) => v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : '', done = l.filter(x => voteOf(x.name)).length;
     return `<main class="review"><aside class="stack" aria-label="Courses"><h2>${done} of ${l.length} decided</h2>${sortPick(S.f.sort, sorts())}${l.map(x => { const v = voteOf(x.name); return `<button type="button" data-act="open" data-c="${esc(x.name)}" class="v-${v}"${x === c ? ' aria-current="true"' : ''}><span>${esc(x.name)}</span><span>${v}</span></button>`; }).join('')}</aside>
-<section class="course"><div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p>${c.site || c.book ? `<p class="sites">${[c.site && link(c.site, 'Website'), c.book && link(c.book, 'See tee times')].filter(Boolean).join('')}</p>` : ''}</div><div><p class="${b.cls}">${b.text}</p>${daysOut(c)}</div></div>
+<section class="course">${searchBox('jump', 'Search by course or city')}<div class="row"><div><p class="soft">${i + 1} of ${l.length}</p><h2 class="title" tabindex="-1" id="course">${esc(c.name)}</h2><p class="soft">${esc(c.city)}, ${esc(c.state)}. ${esc(c.type)}.${c.rating ? ` Rated ${c.rating.toFixed(1)}${c.reviews ? ` by ${c.reviews.toLocaleString('en-US')} golfers` : ''}.` : ''}</p>${c.site || c.book ? `<p class="sites">${[c.site && link(c.site, 'Website'), c.book && link(c.book, 'See tee times')].filter(Boolean).join('')}</p>` : ''}</div><div><p class="${b.cls}">${b.text}</p>${daysOut(c)}</div></div>
 <div class="grid"><table><thead><tr><th scope="col">${c.live ? 'Price' : 'Estimate'}</th>${days.map(d => `<th scope="col">${esc(d.label)}</th>`).join('')}</tr></thead><tbody>${TIMES.map((t, k) => `<tr><th scope="row">${t}</th>${c.prices.map(p => `<td class="${fits(p[k]) ? '' : 'over'}">${money(p[k], c.live)}</td>`).join('')}</tr>`).join('')}</tbody></table>${checkedOn(c) || (S.owner && newer()) ? `<div class="row checkrow">${checkedText(c)}${S.owner && newer() && checkedOn(c) !== today() ? `<button type="button" class="link" data-act="checked" data-c="${esc(c.name)}">I checked it today</button>` : ''}</div>` : ''}</div>
 ${c.why ? `<p>${esc(c.why)}</p>` : ''}
 ${scorecard(c)}
@@ -357,12 +393,15 @@ ${nextPanel(next, 'Courses with a yes show up here.')}</div>
     const tees = teeTimes(), cal = r => tees.includes(r) ? `<div class="acts"><button type="button" class="link" data-act="tee" data-i="${S.plan.indexOf(r)}">Calendar file</button><a class="link" href="${esc(googleEvent(teeEvent(r)))}" target="_blank" rel="noopener">Google Calendar</a></div>` : '';
     const split = S.src.kind === 'sheet' && newer() && S.golfers.length > 1, all = r => [...new Set([...S.golfers.map(g => g[0]), ...sharers(r)])];
     const payer = (r, i) => split ? `<label class="payer">Paid by<select data-plan="${i}" data-f="5"><option value="">Everyone pays their own</option>${[...new Set([...S.golfers.map(g => g[0]), r[5]].filter(Boolean))].map(n => `<option${n === r[5] ? ' selected' : ''}>${esc(n)}</option>`).join('')}</select></label>${r[5] ? `<fieldset class="split"><legend>Who it was for</legend>${all(r).map(n => `<label class="done"><input type="checkbox" data-plan="${i}" data-f="6" value="${esc(n)}"${sharers(r).includes(n) ? ' checked' : ''}>${esc(n)}</label>`).join('')}</fieldset>` : ''}` : '';
-    return `<main class="picks plan"><div class="row"><div><h2 class="title">Day plan</h2><p class="soft">${can ? S.src.kind === 'sheet' ? 'Your golfers see this, and only you can change it.' : 'Put your courses on each day, with tee times.' : 'The trip owner sets the plan. Changes show up here.'}</p></div><div class="acts">${S.plan.length ? `<button type="button" class="btn" data-act="share">${phone.matches && navigator.share ? 'Share plan' : 'Copy plan'}</button>` : ''}${can ? '<button type="button" class="btn go" data-act="fill">Fill in from votes</button>' : ''}<button type="button" class="btn" data-act="print"${S.plan.length ? '' : ' disabled'}>Print</button></div></div>
-<div class="days">${days.map(d => { const l = S.plan.map((r, i) => [r, i]).filter(x => x[0][0] === d.key).sort((a, b) => (a[0][1] || '99') < (b[0][1] || '99') ? -1 : 1); return `<section class="panel day"><h2>${esc(dayName(d))}</h2>${l.map(([r, i]) => {
+    const more = (r, i) => !details() ? '' : `<div class="bits"><label>Confirmation number<input type="text" data-plan="${i}" data-f="7" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" value="${esc(r[7] || '')}"></label><label>Leave by<input type="time" data-plan="${i}" data-f="9" value="${esc(leaveBy(r))}"></label></div>${S.golfers.length > 1 ? `<fieldset class="split"><legend>Who’s playing</legend>${[...new Set([...S.golfers.map(g => g[0]), ...players(r)])].map(n => `<label class="done"><input type="checkbox" data-plan="${i}" data-f="8" value="${esc(n)}"${players(r).includes(n) ? ' checked' : ''}>${esc(n)}</label>`).join('')}</fieldset>` : ''}`;
+    const show = !can || S.cal, mine = tees.filter(playing);
+    return `<main class="picks plan"><div class="row"><div><h2 class="title">Day plan</h2><p class="soft">${can ? S.src.kind === 'sheet' ? 'Your golfers see this, and only you can change it.' : 'Put your courses on each day, with tee times.' : 'The trip owner sets the plan. Changes show up here.'}</p></div><div class="acts">${S.plan.length ? `<button type="button" class="btn" data-act="share">${phone.matches && navigator.share ? 'Share plan' : 'Copy plan'}</button>` : ''}${show ? '' : '<button type="button" class="btn go" data-act="fill">Fill in from votes</button>'}<button type="button" class="btn" data-act="print"${S.plan.length ? '' : ' disabled'}>Print</button></div></div>
+${can ? `<div class="seg planseg" role="group" aria-label="Show the plan as"><button type="button" data-act="planview" data-to="" aria-pressed="${!show}">Edit the plan</button><button type="button" data-act="planview" data-to="1" aria-pressed="${show}">Calendar</button></div>` : ''}
+${!show && !details() && S.plan.some(r => r[4]) ? '<p class="note" style="margin:0">Saving a confirmation number and who’s playing needs the newest script. <button type="button" class="link" data-act="go" data-to="update">Update the sheet’s script</button></p>' : ''}
+<div class="days">${show ? days.map(dayCard).join('') : days.map(d => { const l = S.plan.map((r, i) => [r, i]).filter(x => x[0][0] === d.key).sort((a, b) => (a[0][1] || '99') < (b[0][1] || '99') ? -1 : 1); return `<section class="panel day"><h2>${esc(dayName(d))}</h2>${l.map(([r, i]) => {
       const c = S.list.courses.find(x => x.name === r[2]), b = c && booking(c), [p, sure] = costOf(r), note = c ? [driveText(c) && driveText(c) + ' from where you’re staying', r[4] ? '' : b.text].filter(Boolean).join('. ') : 'This course is no longer in the list.';
-      return can ? `<div class="round"><select data-plan="${i}" data-f="2" aria-label="Course">${c ? '' : `<option selected>${esc(r[2])}</option>`}${choose(r[2])}</select><div class="bits"><label>Tee time<input type="time" data-plan="${i}" data-f="1" value="${esc(r[1])}"></label><label>Cost each<input type="number" min="0" max="9999" step="any" inputmode="decimal" data-plan="${i}" data-f="3" value="${esc(r[3])}" placeholder="${p == null ? '' : money(p, sure)}"></label></div><div class="row"><label class="done"><input type="checkbox" data-plan="${i}" data-f="4" value="on"${r[4] ? ' checked' : ''}>Booked</label><button type="button" class="remove" data-act="unplan" data-i="${i}" aria-label="Remove ${esc(r[2])} from ${esc(dayName(d))}">Remove</button></div>${payer(r, i)}<p class="soft">${esc(note)}</p>${cal(r)}</div>`
-        : `<div class="round"><b>${esc(r[2])}</b><p>${r[1] ? clock(r[1]) : 'No time yet'}, ${p == null ? 'no price yet' : money(p, sure) + ' each'}${r[4] ? '. <span class="sale">Booked</span>' : ''}</p>${r[5] ? `<p>Paid by ${esc(r[5])} for ${esc(sharers(r).join(', ') || 'nobody yet')}</p>` : ''}<p class="soft">${esc(note)}</p>${cal(r)}</div>`; }).join('') || (can ? '' : '<p class="soft">Nothing planned yet.</p>')}${between(l.map(x => x[0][2]))}${can ? `<select data-add="${esc(d.key)}" aria-label="Add a course on ${esc(dayName(d))}"><option value="">${l.length ? 'Add another course' : 'Add a course'}</option>${choose('')}</select>` : ''}</section>`; }).join('')}</div>
-${tees.length ? `<div class="acts">${tees.length > 1 ? `<button type="button" class="btn" data-act="tee" data-i="*">Add ${tees.length > 2 ? 'all ' + tees.length : 'both'} tee times to your calendar</button>` : ''}</div>` : S.plan.length ? `<p class="note" style="margin:0">${can ? 'Once a round has a tee time and is marked Booked, each golfer can add it to their calendar.' : 'Once a round is booked, you can add it to your calendar.'}</p>` : ''}
+      return `<div class="round"><select data-plan="${i}" data-f="2" aria-label="Course">${c ? '' : `<option selected>${esc(r[2])}</option>`}${choose(r[2])}</select><div class="bits"><label>Tee time<input type="time" data-plan="${i}" data-f="1" value="${esc(r[1])}"></label><label>Cost each<input type="number" min="0" max="9999" step="any" inputmode="decimal" data-plan="${i}" data-f="3" value="${esc(r[3])}" placeholder="${p == null ? '' : money(p, sure)}"></label></div><div class="row"><label class="done"><input type="checkbox" data-plan="${i}" data-f="4" value="on"${r[4] ? ' checked' : ''}>Booked</label><button type="button" class="remove" data-act="unplan" data-i="${i}" aria-label="Remove ${esc(r[2])} from ${esc(dayName(d))}">Remove</button></div>${r[4] ? more(r, i) : ''}${payer(r, i)}<p class="soft">${esc(note)}</p>${cal(r)}</div>`; }).join('')}${between(l.map(x => x[0][2]))}<select data-add="${esc(d.key)}" aria-label="Add a course on ${esc(dayName(d))}"><option value="">${l.length ? 'Add another course' : 'Add a course'}</option>${choose('')}</select></section>`; }).join('')}</div>
+${tees.length ? `<div class="acts">${mine.length > 1 ? `<button type="button" class="btn" data-act="tee" data-i="*">Add ${mine.length > 2 ? 'all ' + mine.length : 'both'} tee times to your calendar</button>` : ''}</div>` : S.plan.length ? `<p class="note" style="margin:0">${can ? 'Once a round has a tee time and is marked Booked, each golfer can add it to their calendar.' : 'Once a round is booked, you can add it to your calendar.'}</p>` : ''}
 <div class="two" id="plansum">${planSum()}</div></main>`;
   },
   group() {
@@ -376,7 +415,7 @@ ${tees.length ? `<div class="acts">${tees.length > 1 ? `<button type="button" cl
   update() {
     if (S.src.kind !== 'sheet' || !S.owner) return '<main class="setup"><p>Only the trip owner can update the script.</p></main>';
     if (current()) return '<main class="setup"><div><h2 class="title">Your sheet is up to date</h2><p class="soft">It has the newest script.</p></div><div class="acts"><button type="button" class="btn" data-act="go" data-to="start">Back</button></div></main>';
-    return `<main class="setup"><div><h2 class="title">Update your sheet’s script</h2><p class="soft">${newer() ? 'Showing scorecards needs' : 'Scorecards, adding courses, a vote-by date, price checks and who owes what need'} the newest script in your Google Sheet. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p></div>
+    return `<main class="setup"><div><h2 class="title">Update your sheet’s script</h2><p class="soft">${S.script >= 1.6 ? 'Saving confirmation numbers and who’s playing needs' : newer() ? 'Scorecards, confirmation numbers and who’s playing need' : 'Scorecards, confirmation numbers, adding courses, a vote-by date, price checks and who owes what need'} the newest script in your Google Sheet. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p></div>
 <section class="panel"><ol><li>Copy the new script.<div class="acts" style="margin-top:8px"><button type="button" class="btn go" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li>
 <li>Open your sheet in Google Sheets. Choose <b>Extensions</b>, then <b>Apps Script</b>. Google’s script editor opens in a new tab. That’s where you paste it, not in this app.</li>
 <li>In that tab, replace the old script. Click anywhere in the code, select it all with <b>⌘A</b>, press <b>Delete</b>, then paste with <b>⌘V</b>. On Windows, use Ctrl+A and Ctrl+V. Click the save icon.</li>
@@ -445,11 +484,20 @@ ${S.asked ? `<section class="panel" id="asked"><h2>It’s copied. Now give it to
   }
 };
 const cap = () => S.f.max >= TOP ? 'Any price' : `Price under $${S.f.max}`;
+// ---- Finding a course by its name or city ---- Every word has to be there, in any order; accents, dashes and capitals don't matter
+const plain = s => s.normalize('NFD').replace(/[\u0300-\u036f’']/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+const findIn = (l, q) => { const w = plain(q).split(' ').filter(Boolean); return !w.length ? l : l.filter(c => { const t = plain(`${c.name} ${c.city}`); return w.every(x => t.includes(x)); }); };
+const searchBox = (id, label, value = '') => `<div class="search" role="search"><input type="search" id="${id}" aria-label="${label}" placeholder="${label}" value="${esc(value)}" maxlength="60" autocomplete="off" autocapitalize="off" spellcheck="false" enterkeyhint="search">${id === 'jump' ? '<div id="jumps"></div>' : ''}</div>`;
+// On Go through, the courses found are listed under the box, and choosing one goes to it
+function jumps(q) {
+  if (!plain(q)) return ''; const all = order(findIn(S.list.courses, q), S.f.sort), l = all.slice(0, 8);
+  return `<p class="soft" role="status">${all.length ? `${all.length} ${all.length === 1 ? 'course' : 'courses'} found${all.length > 8 ? '. Keep typing to see fewer.' : ''}` : 'No course has that name or city.'}</p>${l.length ? `<ul>${l.map(c => `<li><button type="button" data-act="see" data-c="${esc(c.name)}"><b>${esc(c.name)}</b><span class="soft">${esc(c.city)}</span></button></li>`).join('')}</ul>` : ''}`;
+}
 const nothing = () => '<div class="empty"><h3>No courses match</h3><p class="soft">Try a higher price, another day, or more cities.</p><div class="acts"><button type="button" class="btn" data-act="reset">Clear filters</button></div></div>';
 function found() {
-  const l = matches(), days = S.list.days, t = S.f.time, est = l.some(c => !c.live);
-  return `<div class="row"><h2 class="title" aria-live="polite">${l.length} of ${inState().length} courses match</h2>${l.length ? `<div class="acts">${sortPick(S.f.sort, sorts())}<button type="button" class="btn" data-act="map" aria-pressed="${S.map}">${S.map ? 'Show list' : 'Show map'}</button><button type="button" class="btn go bigonly" data-act="go" data-to="review">Go through them</button></div>` : ''}</div>${l.length && S.map ? mapOf(l) : l.length ? `<table class="cards"><thead><tr>${sortHead('name', 'Course', S.f.sort)}${sortHead('city', 'City', S.f.sort)}${sortHead('rating', 'Rating', S.f.sort, 'n')}${days.map((d, i) => sortHead('day' + i, esc(d.label), S.f.sort, 'n')).join('')}${sortHead('book', 'Booking', S.f.sort)}${sortHead('vote', 'Want to play', S.f.sort)}</tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}" style="--n:${days.length > 4 ? 3 : days.length || 1}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="meta">${[esc(c.city), drive(c)[0] != null && drive(c)[0] + ' min drive', c.rating && `Rated ${c.rating.toFixed(1)}`].filter(Boolean).join('<i>·</i>')}</div></th><td class="desk">${esc(c.city)}${drive(c)[0] != null ? `<div class="soft drv">${drive(c)[0]} min drive</div>` : ''}</td><td class="n desk">${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td class="wide opens"><span class="${b.cls}">${b.text}</span>${daysOut(c)}</td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
-<p class="note">${est ? '~ means an estimate, because that course isn’t selling your dates yet. ' : ''}Gray prices are over your limit. A dash means no price was listed.${oldNote(l)}</p>` : nothing()}${S.owner ? '<p class="note">Don’t see a course? <button type="button" class="link" data-act="go" data-to="add">Add a course</button></p>' : ''}`;
+  const some = matches(), l = findIn(some, S.q), q = !!plain(S.q), hid = q ? findIn(S.list.courses, S.q).length - l.length : 0, days = S.list.days, t = S.f.time, est = l.some(c => !c.live);
+  return `<div class="row"><h2 class="title" aria-live="polite">${q ? `${l.length} ${l.length === 1 ? 'course' : 'courses'} found` : `${l.length} of ${inState().length} courses match`}</h2>${l.length ? `<div class="acts">${sortPick(S.f.sort, sorts())}<button type="button" class="btn" data-act="map" aria-pressed="${S.map}">${S.map ? 'Show list' : 'Show map'}</button>${q ? '' : '<button type="button" class="btn go bigonly" data-act="go" data-to="review">Go through them</button>'}</div>` : ''}</div>${hid ? `<p class="hid">${hid} ${l.length ? 'more ' : ''}${hid === 1 ? 'course matches, but it’s' : 'courses match, but they’re'} hidden by your filters. <button type="button" class="link" data-act="unhide">Show ${hid === 1 ? 'it' : 'them'}</button></p>` : ''}${l.length && S.map ? mapOf(l) : l.length ? `<table class="cards"><thead><tr>${sortHead('name', 'Course', S.f.sort)}${sortHead('city', 'City', S.f.sort)}${sortHead('rating', 'Rating', S.f.sort, 'n')}${days.map((d, i) => sortHead('day' + i, esc(d.label), S.f.sort, 'n')).join('')}${sortHead('book', 'Booking', S.f.sort)}${sortHead('vote', 'Want to play', S.f.sort)}</tr></thead><tbody>${l.map(c => { const b = booking(c); return `<tr class="${voteOf(c.name)}" style="--n:${days.length > 4 ? 3 : days.length || 1}"><th scope="row" class="wide"><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><div class="meta">${[esc(c.city), drive(c)[0] != null && drive(c)[0] + ' min drive', c.rating && `Rated ${c.rating.toFixed(1)}`].filter(Boolean).join('<i>·</i>')}</div></th><td class="desk">${esc(c.city)}${drive(c)[0] != null ? `<div class="soft drv">${drive(c)[0]} min drive</div>` : ''}</td><td class="n desk">${c.rating ? c.rating.toFixed(1) : '–'}</td>${c.prices.map((p, i) => `<td class="n ${fits(p[t]) ? 'fits' : 'over'}"><span class="lab2">${esc(days[i].label)}</span>${money(p[t], c.live)}</td>`).join('')}<td class="wide opens"><span class="${b.cls}">${b.text}</span>${daysOut(c)}</td><td class="wide">${buttons(c)}</td></tr>`; }).join('')}</tbody></table>
+<p class="note">${est ? '~ means an estimate, because that course isn’t selling your dates yet. ' : ''}Gray prices are over your limit. A dash means no price was listed.${oldNote(l)}</p>` : hid ? '' : q ? '<div class="empty"><h3>No course has that name or city</h3><p class="soft">Check the spelling, or try part of the name.</p></div>' : nothing()}${S.owner ? '<p class="note">Don’t see a course? <button type="button" class="link" data-act="go" data-to="add">Add a course</button></p>' : ''}`;
 }
 const oldNote = l => { const n = l.filter(isOld).length; return n ? ` <span class="later age">${n === l.length ? 'These prices were' : n === 1 ? '1 price was' : `${n} prices were`} checked over 3 weeks ago, so check again before you book.</span>` : S.list.checked ? ` Prices were checked ${nice(day(S.list.checked))}${l.some(c => checkedOn(c) > S.list.checked) ? ' or later' : ''}.` : ''; };
 const ranked = () => S.list.courses.map(c => [c, names(c.name, 'Yes').length, names(c.name, 'Maybe').length, names(c.name, 'No').length]).filter(x => x[1] + x[2]).sort((a, b) => b[1] - a[1] || b[2] - a[2] || a[3] - b[3] || a[0].rank - b[0].rank).map(x => x[0]);
@@ -457,8 +505,8 @@ const ranked = () => S.list.courses.map(c => [c, names(c.name, 'Yes').length, na
 // Two courses on one day: how far apart they are
 const between = l => { const p = [...new Set(l)].map(n => S.list.courses.find(c => c.name === n)).filter(c => c && at(c)); return p.length === 2 ? `<p class="note" style="margin:0 0 12px">These two are ${far(apart(at(p[0]), at(p[1])))}${apart(at(p[0]), at(p[1])) < .2 ? '' : ' apart, in a straight line'}.</p>` : ''; };
 function planSum() {
-  const l = S.plan.filter(r => tripDays().some(d => d.key === r[0])), c = l.map(costOf), sum = c.reduce((t, x) => t + (x[0] || 0), 0), n = S.golfers.length, gaps = c.filter(x => x[0] == null).length, about = c.every(x => x[1]) ? '' : '~';
-  return `<section class="panel"><h2>Cost per golfer</h2>${l.length ? `<p><span class="big">${about}$${Math.round(sum)}</span> for ${l.length} ${l.length === 1 ? 'round' : 'rounds'}${n > 1 ? `, or ${about}$${Math.round(sum * n).toLocaleString('en-US')} for all ${n} golfers` : ''}</p>${gaps ? `<p class="note">${gaps} ${gaps === 1 ? 'round has' : 'rounds have'} no price yet.</p>` : ''}<p class="note">${about ? '~ means an estimate. ' : ''}Type in the real cost once you book.</p>` : '<p>Add a course to see the cost.</p>'}</section>${nextPanel(toBook(planned()), S.plan.length ? 'Everything in the plan is booked.' : 'Courses in the plan show up here.')}${owesPanel()}`;
+  const all = S.plan.filter(r => tripDays().some(d => d.key === r[0])), some = all.some(r => r[8]), l = all.filter(playing), c = l.map(costOf), sum = c.reduce((t, x) => t + (x[0] || 0), 0), n = S.golfers.length, group = all.reduce((t, r) => t + (costOf(r)[0] || 0) * players(r).length, 0), gaps = c.filter(x => x[0] == null).length, about = c.every(x => x[1]) ? '' : '~';
+  return `<section class="panel"><h2>${some ? 'Your cost' : 'Cost per golfer'}</h2>${l.length ? `<p><span class="big">${about}$${Math.round(sum)}</span> for ${l.length} ${l.length === 1 ? 'round' : 'rounds'}${n > 1 ? `, or ${about}$${Math.round(group).toLocaleString('en-US')} for ${some ? 'the whole group' : `all ${n} golfers`}` : ''}</p>${gaps ? `<p class="note">${gaps} ${gaps === 1 ? 'round has' : 'rounds have'} no price yet.</p>` : ''}<p class="note">${about ? '~ means an estimate. ' : ''}Type in the real cost once you book.</p>` : `<p>${all.length ? 'You aren’t playing any of these rounds.' : 'Add a course to see the cost.'}</p>`}</section>${nextPanel(toBook(planned()), S.plan.length ? 'Everything in the plan is booked.' : 'Courses in the plan show up here.')}${owesPanel()}`;
 }
 function waitingFor(l) {
   const left = n => l.filter(c => !voteOf(c.name, n)).length, has = n => S.votes.some(v => v[0] === n && v[2]);
@@ -497,6 +545,7 @@ let script = ''; // fetched ahead, because Safari only lets a click copy what is
 function go(v, push = true) {
   if (['setup', 'add', 'update'].includes(v) && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
   if (v === 'trips') checkTrips();
+  if (v === 'calendar' || v === 'edit') { S.cal = v === 'calendar'; keep.set('cal', S.cal); v = 'plan'; }
   S.view = views[v] ? v : 'start'; if (v !== 'setup') S.err = ''; draw(); scrollTo(0, 0);
   if (push) endAdding(), history.pushState({ v: S.view }, '', address());
 }
@@ -522,14 +571,14 @@ function setSort(v) { if (S.view === 'picks') S.picksort = v; else { S.f.sort = 
 // ---- Everything the app does ---- [where it is, [name, what it does, 'o' for the trip owner only and 'g' for a Google Sheet, a screen of its own]]
 const FEATURES = [
   ['start', 'Location', [['Course list', 'Open an Excel file, or try the sample courses'], ['Vote as a group', 'Connect a Google Sheet so everyone shares one list', 'o', 'setup'], ['Add to Home Screen', 'On a phone or tablet, open your trip from an icon'], ['My trips', 'Switch trips, and look back at past ones', '', 'trips'], ['Plan a new trip', 'Answer a few questions or use the starter file, and have Claude find the courses', '', 'newtrip'], ['Add a course', 'Put one that isn’t listed in your sheet', 'og', 'add'], ['State, cities and first day', 'Choose where and when you’re playing'], ['Where you’re staying', 'See it in Google Maps, and get the drive to each course', 'og']]],
-  ['list', 'Narrow down', [['Filters', 'City, price, day, time, course type, rating and more'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
+  ['list', 'Narrow down', [['Search', 'Find a course by name or city. It’s on Go through too'], ['Filters', 'City, drive, price, day, course type, rating, difficulty, votes and more'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
   ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Scorecard', 'Yards, par and handicap for each hole, from the tees you choose'], ['Course details', 'Tap a course’s name anywhere to see its website, prices, policies and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
   ['picks', 'Picks', [['Everyone’s votes', 'Votes and notes, with the favorites first'], ['Who still has to vote', 'And how many picks they have left', 'g'], ['Vote-by date', 'A deadline every golfer sees', 'og'], ['Invite golfers', 'Add a golfer and send their private link', 'og', 'group'], ['Booking reminders', 'In your calendar for the day a course opens'], ['Print or save to Excel', 'Keep a copy of your picks']]],
-  ['plan', 'Day plan', [['Plan each day', 'Courses, tee times, costs and what’s booked', 'o'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
+  ['plan', 'Day plan', [['Trip calendar', 'Each day’s tee times, who’s playing, when to leave and the confirmation number', '', 'calendar'], ['Plan each day', 'Courses, tee times, costs and what’s booked', 'o', 'edit'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o', 'edit'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
 ];
 function features() {
   const d = $('#menu'), group = S.src.kind === 'sheet', can = !group || S.owner;
-  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
+  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (['trips', 'newtrip', 'calendar', 'edit'].includes(own) || can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
   d.showModal(); d.scrollTop = 0;
 }
 
@@ -597,13 +646,14 @@ const acts = {
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
   map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
   unplan: d => { savePlan(S.plan.filter((_, i) => i !== +d.i)); draw(); },
-  tee: d => { const l = (d.i === '*' ? teeTimes() : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
+  tee: d => { const l = (d.i === '*' ? teeTimes().filter(playing) : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
   share: async () => { const text = planText(); if (navigator.share && phone.matches) { try { await navigator.share({ text }); } catch { /* closed */ } } else copy(text, 'Plan copied. Paste it into your group chat.'); },
   payback: d => savePaidBack([...S.paidBack, [d.c, d.to, +d.n]]), unpay: d => savePaidBack(S.paidBack.filter((_, i) => i !== +d.i)),
+  planview: d => { S.cal = !!d.to; keep.set('cal', S.cal); draw(); },
   tees: d => { S.tee = d.c; draw(); }, card: d => { S.card = d.c; draw(); },
   checked: d => { const was = S.checks; S.checks = [...was.filter(x => x[0] !== d.c), [d.c, today()]]; draw(); send({ checked: d.c, on: today() }, () => { S.checks = was; }, 'That didn’t reach the sheet. Check your connection and try again.'); },
   ics: d => { const l = d.c === '*' ? JSON.parse(d.l) : [d.c], e = l.map(n => S.list.courses.find(c => c.name === n)).map(c => [c, booking(c)]).filter(x => x[1].on).map(x => remind(...x)); download(new Blob([calendar(e)], { type: 'text/calendar' }), e.length === 1 ? `Book ${e[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf booking reminders.ics'); toast('Open the file to add it to your calendar.', 5000); },
-  todo: () => { const c = ranked().find(x => !voteOf(x.name)); if (!c) return; S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: ['Public', 'Resort', 'Semi-private', 'Private'], flags: [LEFT] }; S.cities = cityList().map(x => x[0]); S.at = ''; save(); go('review'); toast('Showing only the picks you haven’t voted on. Clear filters to see the rest.', 6000); },
+  todo: () => { const c = ranked().find(x => !voteOf(x.name)); if (!c) return; S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: ['Public', 'Resort', 'Semi-private', 'Private'], votes: 'left' }; S.cities = cityList().map(x => x[0]); S.at = ''; save(); go('review'); toast('Showing only the picks you haven’t voted on. Clear filters to see the rest.', 6000); },
   link: async d => { const url = S.golfers.find(g => g[0] === d.c)?.[2]; if (!url) return; if (navigator.share && phone.matches) { try { await navigator.share({ title: 'Golf trip: vote on courses', text: `${d.c}, this is your own link to vote. Keep it, and don’t share it.`, url }); } catch { /* closed */ } } else copy(url, `${d.c}’s link copied. Send it only to ${d.c}.`); },
   renew: d => { if (confirm(`Make a new link for ${d.c}? The old link stops working.`)) send({ renew: d.c, ...here() }, null, 'That didn’t reach the sheet. Check your connection and try again.').then(x => x && toast(`${d.c} has a new link. Send it to them.`)); },
   drop: d => { if (confirm(`Remove ${d.c}? Their link stops working and their votes are hidden.`)) send({ remove: d.c }, null, 'That didn’t reach the sheet. Check your connection and try again.').then(x => x && toast(`${d.c} is removed.`)); }, print: () => window.print(),
@@ -611,7 +661,7 @@ const acts = {
   allcities: () => { const l = cityList().map(c => c[0]); S.cities = S.cities.length === l.length ? [] : l; save(); draw(); },
   seg: d => { S.f[d.k] = +d.i; save(); draw(); },
   sort: d => { const now = S.view === 'picks' ? S.picksort : S.f.sort, [k, x] = now.split(':'), to = d.k + ':' + (k === d.k ? -x : DOWN.includes(d.k) ? -1 : 1); setSort(to); },
-  reset: () => { S.f = { ...FILTERS, max: TOP, sort: S.f.sort }; S.cities = cityList().map(c => c[0]); save(); draw(); },
+  reset: () => { S.q = ''; S.f = { ...FILTERS, max: TOP, sort: S.f.sort }; S.cities = cityList().map(c => c[0]); save(); draw(); },
   vote: async d => {
     const l = matches(), i = l.findIndex(c => c.name === d.c), on = S.view === 'review';
     if (!await vote(d.c, d.v, !on) || !on) return;
@@ -619,6 +669,7 @@ const acts = {
   },
   remove: async d => { const ok = vote(d.c, '', false); toast(`Your vote for ${d.c} is removed.`); await ok; },
   open: d => { S.at = d.c; draw(); scrollTo(0, 0); },
+  unhide: () => { const l = findIn(S.list.courses, S.q); if (!l.some(c => c.state === S.state)) S.state = l[0].state; else if (l.every(c => c.state !== S.state || matches().includes(c))) S.state = l.find(c => c.state !== S.state).state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: ['Public', 'Resort', 'Semi-private', 'Private'] }; S.cities = cityList().map(c => c[0]); save(); draw(); },
   see: d => { const c = S.list.courses.find(x => x.name === d.c); if (!matches().includes(c)) { S.state = c.state; S.f = { ...FILTERS, max: TOP, sort: S.f.sort, types: [...new Set([...FILTERS.types, c.type])] }; S.cities = cityList().map(x => x[0]); save(); toast('Filters cleared to show this course.'); } S.at = d.c; go('review'); },
   step: d => { const l = matches(), i = l.findIndex(c => c.name === S.at); S.at = l[(i + +d.n + l.length) % l.length].name; draw(); scrollTo(0, 0); },
   trip: d => d.id ? openTrip(d.id, '', d.to) : S.src.kind === 'file' ? go(d.to) : (async () => { const f = keep.get('file', null); if (!f) return; sendPlan(); await waiting; openFileList(f.list, f.name); go(d.to); })(),
@@ -641,20 +692,25 @@ const acts = {
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) acts[b.dataset.act](b.dataset); });
 document.addEventListener('keydown', e => { if (e.target.id === 'pick' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#file').click(); } });
+document.addEventListener('input', e => { if (e.target.id === 'find') { S.q = e.target.value; $('#found').innerHTML = found(); } else if (e.target.id === 'jump') $('#jumps').innerHTML = jumps(e.target.value); });
+document.addEventListener('keydown', e => {
+  if (!['find', 'jump'].includes(e.target.id)) return; if (e.key === 'Enter') { if (e.target.id === 'jump') $('#jumps button')?.click(); else e.target.blur(); }
+  if (e.key === 'Escape' && e.target.value) { e.preventDefault(); e.target.value = ''; e.target.dispatchEvent(new Event('input', { bubbles: true })); }
+});
 document.addEventListener('input', e => { if (e.target.id === 'max') { S.f.max = +e.target.value; $('#cap').textContent = cap(); $('#found').innerHTML = found(); save(); } });
 document.addEventListener('toggle', e => { if (e.target.id === 'filters') S.open = e.target.open; if (e.target.id === 'askmore') S.askmore = e.target.open; }, true);
 document.addEventListener('change', async e => {
   const t = e.target, k = t.dataset.tick;
   if (t.dataset.plan) {
-    const f = +t.dataset.f, v = f === 4 ? t.checked : f === 3 ? (t.value === '' || !t.validity.valid ? '' : +t.value) : t.value; savePlan(S.plan.map((r, i) => i !== +t.dataset.plan ? r : Object.assign([...r.slice(0, 5), r[5] || '', r[6] || ''], f === 5 ? { 5: v, 6: v ? r[6] || S.golfers.map(g => g[0]).join(', ') : '' } : f === 6 ? { 6: [...sharers(r).filter(n => n !== v), ...(t.checked ? [v] : [])].join(', ') } : { [f]: v })));
-    if ([2, 4, 5].includes(f)) draw(); else $('#plansum').innerHTML = planSum(); return; // leave the boxes alone while someone types
+    const f = +t.dataset.f, v = f === 4 ? t.checked : f === 3 ? (t.value === '' || !t.validity.valid ? '' : +t.value) : t.value; savePlan(S.plan.map((r, i) => i !== +t.dataset.plan ? r : Object.assign([...r.slice(0, 5), ...[5, 6, 7, 8, 9].map(n => r[n] || '')], f === 1 ? { 1: v, 9: '' } : f === 7 ? { 7: v.replace(/\s+/g, ' ').trim() } : f === 8 ? { 8: whoPlays(r, v, t.checked) } : f === 9 ? { 9: v === leaveAt(r) ? '' : v } : f === 5 ? { 5: v, 6: v ? r[6] || players(r).join(', ') : '' } : f === 6 ? { 6: [...sharers(r).filter(n => n !== v), ...(t.checked ? [v] : [])].join(', ') } : { [f]: v })));
+    if ([2, 4, 5, 8].includes(f)) return draw(); if (f === 1) { const x = $(`[data-plan="${t.dataset.plan}"][data-f="9"]`); if (x) x.value = leaveBy(S.plan[+t.dataset.plan]); } $('#plansum').innerHTML = planSum(); return; // leave the boxes alone while someone types
   }
   if (t.dataset.add) { if (t.value) { savePlan([...S.plan, [t.dataset.add, '', t.value, '', false]]); draw(); } return; }
   if (t.id === 'voteby') { const was = S.voteBy, to = t.value; if (to === was || (to && !/^20\d\d/.test(to))) return; S.voteBy = to; showDue(); send({ voteBy: to }, () => { S.voteBy = was; }, 'The date didn’t reach the sheet. Check your connection and try again.'); return; }
   if (t.id === 'c-live') { S.live = !!t.value; return draw(); }
   if (k) { const l = k === 'cities' ? S.cities : S.f[k], n = t.checked ? [...l, t.value] : l.filter(x => x !== t.value); if (k === 'cities') S.cities = n; else S.f[k] = n; }
   else if (t.id === 'sort') return setSort(t.value);
-  else if (t.id === 'rate') S.f.rate = +t.value;
+  else if (t.dataset.pick) S.f[t.dataset.pick] = t.dataset.pick === 'votes' ? t.value : +t.value;
   else if (t.id === 'first') S.first = t.value;
   else if (t.id === 'state') { S.state = t.value; S.cities = cityList().map(c => c[0]); }
   else if (t.id === 'file' && t.files[0]) {
