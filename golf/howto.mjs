@@ -93,7 +93,8 @@ th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-alig
 th{background:#f1f5f9}
 video.tut{display:block;width:100%;max-width:760px;margin:10px auto 16px;border-radius:12px;background:#0b1f3a}
 @media (max-width:699px){video.tut{width:auto;max-width:100%;max-height:78vh}}
-@media print{header{display:none}main{max-width:none}}
+.legal{padding:14px 16px 28px;text-align:center;font-size:13px;color:#64748b}.legal a{color:inherit;display:inline-block;padding:8px 4px}
+@media print{header,.legal{display:none}main{max-width:none}}
 </style>
 </head>
 <body>
@@ -101,6 +102,7 @@ video.tut{display:block;width:100%;max-width:760px;margin:10px auto 16px;border-
 <main>
 ${mdToHtml(md)}
 </main>
+<footer class="legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="../terms/" target="_blank" rel="noopener">Terms</a> · <a href="../terms/#privacy" target="_blank" rel="noopener">Privacy</a></footer>
 </body>
 </html>
 `;

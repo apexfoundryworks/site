@@ -27,7 +27,8 @@ th,td{border:1px solid var(--line);padding:7px 9px;text-align:left;vertical-alig
 th{background:#f1f5f9}
 video.tut{display:block;width:100%;max-width:760px;margin:10px auto 16px;border-radius:12px;background:#0b1f3a}
 @media (max-width:699px){video.tut{width:auto;max-width:100%;max-height:78vh}}
-@media print{header{display:none}main{max-width:none}}
+.legal{padding:14px 16px 28px;text-align:center;font-size:13px;color:#64748b}.legal a{color:inherit;display:inline-block;padding:8px 4px}
+@media print{header,.legal{display:none}main{max-width:none}}
 </style>
 </head>
 <body>
@@ -141,5 +142,6 @@ video.tut{display:block;width:100%;max-width:760px;margin:10px auto 16px;border-
 <ol><li>The dark bar at the top counts the changes you haven't published. Tap <b>Review &amp; publish</b>.</li><li>Check the list of changes (for example "Blue tees, hole 7: 178 → 182 yds"), add a note if you like, and tap <b>Publish to GitHub</b>.</li><li>The old file is saved to <code>golf/backups/</code> first (the newest 20 are kept), then the new list is saved. It's live for everyone in about a minute; players get it the next time their app checks, or right away with <b>Reload course list</b>.</li></ol>
 <p>If someone else published in between, your changes are put on top of theirs, so nothing is lost. <b>Discard all</b> (in the review) throws away your unpublished changes.</p>
 </main>
+<footer class="legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="../terms/" target="_blank" rel="noopener">Terms</a> · <a href="../terms/#privacy" target="_blank" rel="noopener">Privacy</a></footer>
 </body>
 </html>

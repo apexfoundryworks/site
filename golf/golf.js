@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.30';
+  const VERSION = '1.31';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2224,7 +2224,7 @@
         ${mrow('import', 'a', 'down', 'Import backup', 'Merges with what is here')}</div>
       <div class="mgrp">${db.rounds.some(x => x.sample) ? mrow('unsample', 'm', 'flag', 'Remove sample rounds') : mrow('sample', 'm', 'flag', 'Load sample rounds', 'To try out the stats')}</div>
       <p class="msub" style="text-align:center;margin:10px 0 0">The handicap is an estimate, not an official Handicap Index. Not affiliated with the USGA or any golf course.</p>
-      <p class="msub" style="text-align:center;margin:6px 0 0">© 2026 Apex Foundry Works. All rights reserved. · <a href="../terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a></p>
+      <p class="msub" style="text-align:center;margin:6px 0 0">© 2026 Apex Foundry Works. All rights reserved. · <a href="../terms/" target="_blank" rel="noopener" style="color:inherit">Terms</a> · <a href="../terms/#privacy" target="_blank" rel="noopener" style="color:inherit">Privacy</a></p>
       <div class="mfoot"><span>${syncOn() ? 'Rounds sync between your devices through your own GitHub account.' : 'Rounds are saved on this device only. Export to back up, or turn on Sync.'}</span><button class="btn pri" data-act="close">Done</button></div></div>`);
   }
 

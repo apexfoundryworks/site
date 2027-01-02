@@ -55,6 +55,12 @@ const wordsFit = (page) => page.evaluate(() => [...document.querySelectorAll('#b
   const w = words.getBoundingClientRect(), r = b.getBoundingClientRect();
   return r.width && (w.left < r.left + 3 || w.right > r.right - 3);
 }).map((b) => b.textContent));
+// The copyright line, on one line inside the window, with both links.
+const legal = (page) => page.evaluate(() => {
+  const f = document.getElementById('legal'), r = f.getBoundingClientRect(), a = f.querySelector('a').getBoundingClientRect();
+  return f.textContent === '© 2026 Apex Foundry Works. All rights reserved. · Terms · Privacy' && [...f.querySelectorAll('a')].map((b) => b.getAttribute('href')).join() === '../terms/,../terms/#privacy'
+    && f.scrollWidth <= innerWidth && Math.abs(r.bottom - innerHeight) < 1 && f.contains(document.elementFromPoint(a.x + a.width / 2, a.y + a.height / 2));
+});
 const fits = (page) => page.evaluate((innerWidth) => document.documentElement.scrollWidth <= innerWidth && [...document.querySelectorAll('#bar button, .key')].every((b) => { const r = b.getBoundingClientRect(); return !r.width || (r.left >= -1 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1); }), page.viewportSize().width);
 const button = (page, name) => page.getByRole('button', { name, exact: true });
 
@@ -109,6 +115,7 @@ if (part('mac')) {
   check('mac: two pages in the drawer', await page.locator('.filed').count() === 2);
   await page.locator('.filed').nth(0).click(); await page.locator('.filed').nth(1).click();
   await page.waitForTimeout(200); await page.screenshot({ path: path.join(out, 'mac-drawer.png') });
+  check('mac: copyright line under the drawer', await legal(page));
   await page.locator('#drawerBar').getByText('Print').click();
   await page.waitForFunction(() => window.printed);
   check('mac: prints both', await page.evaluate(() => window.printed) === 2);
@@ -175,6 +182,7 @@ for (const name of devices) {
   if (name.startsWith('iPhone')) check(name + ': asks to play in Silent Mode', await page.evaluate(() => window.silentWay === 'playback' && navigator.audioSession.type === 'playback'));
   for (const k of ['O', 'K']) await page.getByRole('button', { name: k, exact: true }).tap();
   check(name + ': fits', await fits(page));
+  check(name + ': copyright line', await legal(page));
   check(name + ': words fit their buttons', !(await wordsFit(page)).length, await wordsFit(page));
   await page.waitForTimeout(300); await page.screenshot({ path: path.join(out, file + '.png') });
   if (name.startsWith('iPhone')) {
@@ -184,9 +192,11 @@ for (const name of devices) {
   }
   await button(page, 'Time me').tap(); await idle(page); await page.waitForTimeout(300);
   check(name + ': timer fits', await fits(page));
+  check(name + ': copyright line with the timer', await legal(page));
   await page.screenshot({ path: path.join(out, file + '-timer.png') });
   await button(page, 'Cancel').tap(); await idle(page);
   await button(page, 'Pull out page').tap(); await page.waitForTimeout(200);
+  check(name + ': copyright line under the page', await legal(page));
   check(name + ': page and its buttons fit', await page.evaluate(() => [...document.querySelectorAll('#sheet button, #sheetPicture')].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight; })));
   await page.screenshot({ path: path.join(out, file + '-page.png') });
   await page.context().close();
