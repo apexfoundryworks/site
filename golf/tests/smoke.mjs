@@ -22,6 +22,8 @@ fs.mkdirSync(out, { recursive: true });
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.json': 'application/json', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 // Set by a test to act as if a file changed on the server: { 'how-to.html': body => newBody }
 const serverEdit = {};
+// The course list's Google Sheet: off in the tests (they never call the real one), or a stand-in's id.
+let siteSheet = '';
 const server = http.createServer((req, res) => {
   let p = decodeURIComponent(req.url.split('?')[0].split('#')[0]);
   // The site's "‹ Apex apps" bar lives outside golf/.
@@ -33,6 +35,7 @@ const server = http.createServer((req, res) => {
   fs.readFile(f, (err, body) => {
     if (err) { res.writeHead(404); return res.end(); }
     res.writeHead(200, { 'content-type': TYPES[path.extname(f)] || 'application/octet-stream' });
+    if (p === 'golf.js') body = body.toString().replace(/const SITE_SHEET = '[^']*'/, `const SITE_SHEET = '${siteSheet}'`);
     const ed = serverEdit[p];
     res.end(ed ? ed(body.toString()) : body);
   });
@@ -1127,6 +1130,53 @@ for (const D of ['iPhone 320', 'Mac']) {
     });
     await ctx.close();
   }
+}
+
+// The course list's Google Sheet: everyone gets its courses, with nothing to connect.
+for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }], ['Mac', { viewport: { width: 1440, height: 900 } }]]) {
+  if (ONLY && !D.startsWith(ONLY)) continue;
+  const SITE = 'AKfycbSite_Sheet-0123456789abcd', OWN = 'AKfycbOwn_Sheet-0123456789abcd', url = id => `https://script.google.com/macros/s/${id}/exec`;
+  const H = ['Course', 'Card', 'Row', ...Array.from({ length: 18 }, (_, i) => String(i + 1)), 'Rating', 'Slope', 'Source'], line = (n, r, v, a = '', b = '') => [n, '', r, ...Array(9).fill(v), ...Array(9).fill(''), a, b, ''];
+  const body = (names, slope = 120) => JSON.stringify({ app: 'golf-stats-sheet', v: 1, title: 'Golf courses', tabs: { Scorecards: [H, ...names.flatMap(n => [line(n, 'Par', 4), line(n, 'Blue', 350, 35, slope)])], Courses: [['Course', 'City', 'State', 'Latitude', 'Longitude'], ...names.map(n => [n, 'Lakeview', 'CO', 39.76, -105.0])] } });
+  siteSheet = SITE;
+  try {
+    const ctx = await browser.newContext({ ...vp, serviceWorkers: 'block', geolocation: { latitude: 39.75, longitude: -105.01 }, permissions: ['geolocation'] });
+    let mode = 'down', names = ['Juniper Run', 'Elk Bend'], slope = 120, own = names, reads = 0, release = null;
+    await ctx.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(LIST) }));
+    await ctx.route('https://script.google.com/**', async r => { const mine = r.request().url().includes(OWN); if (!mine) reads++;
+      if (mode === 'down') return r.abort(); if (mode === 'slow' && !mine) await new Promise(ok => { release = ok; });
+      r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: mine ? body(own) : body(names, slope) }); });
+    const page = await openApp(ctx); current = page; page.setDefaultTimeout(8000);
+    const shut = () => page.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); });
+    const find = async () => { await shut(); await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=findCourse]'); await cc(page, '[data-act=findNear][data-v="0"]'); };
+    const shown = () => page.locator('#fcList > .list .item b').allTextContents().then(a => a.sort().join('|'));
+    await test(D, 'course list sheet: a first visit works while the sheet is down or slow, then shows its courses', async () => {
+      await page.waitForFunction(() => window.golf.shared.courses.length === 3);
+      await find(); ok(await shown() === 'Aspen Meadows|Cedar Flats|Pine Hollow', 'the rest of the list works: ' + await shown());
+      mode = 'slow'; await cc(page, '[data-act=reloadCourses]'); await page.waitForTimeout(300); ok(await shown() === 'Aspen Meadows|Cedar Flats|Pine Hollow', 'nothing waits for a slow sheet');
+      mode = 'ok'; release(); await page.waitForFunction(() => window.golf.site.courses.length === 2);
+      await page.waitForFunction(() => document.querySelectorAll('#fcList > .list .item').length === 5);
+      ok(/^5 courses/.test(await page.locator('#fcInfo').textContent()) && !/SHEET/.test(await page.locator('#fcList').textContent()), 'counted, and not marked as your own sheet');
+      ok(/Course locations:.*OpenStreetMap/.test(await page.locator('#sheet').textContent()), 'locations are credited');
+      ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling'); await page.screenshot({ path: path.join(out, `${D}-site-sheet.png`) });
+      await page.click('[data-c=gs-juniper-run]'); if (await page.locator('[data-act=findTee]').count()) await page.click('[data-act=findTee]');
+      await page.waitForFunction(() => window.golf.db.courses.length === 1); ok(/From the course list/.test(await page.locator('#courses .fromlist').textContent()), 'picked from the course list');
+    });
+    await test(D, 'course list sheet: changes reach picked courses, and the copy works when the sheet is down', async () => {
+      names = ['Juniper Run', 'Elk Bend', 'New Course']; slope = 131; await find(); await cc(page, '[data-act=reloadCourses]');
+      await page.waitForFunction(() => window.golf.site.courses.length === 3); ok(await page.evaluate(() => window.golf.db.courses[0].slope) === 131, 'follows the sheet');
+      const n = reads; await page.reload(); await page.waitForFunction(() => window.golf); await find(); ok(reads === n, 'a fresh copy is not read again');
+      mode = 'down'; await cc(page, '[data-act=reloadCourses]'); await page.waitForFunction(() => /Using the copy saved/.test(document.body.textContent));
+      ok((await shown()).split('|').length === 6, 'copy kept: ' + await shown());
+    });
+    await test(D, 'course list sheet: connecting a sheet with the same courses does not show them twice', async () => {
+      mode = 'ok'; own = ['Juniper Run', 'Elk Bend', 'New Course', 'Only Mine']; await shut(); await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=mySheet]');
+      await page.fill('#msLink', url(OWN)); await cc(page, '[data-act=sheetConnect]'); await page.waitForSelector('[data-act=sheetRead]');
+      await find(); ok(await shown() === 'Aspen Meadows|Cedar Flats|Elk Bend|Juniper Run|New Course|Only Mine|Pine Hollow', await shown());
+      const errs = page.errors.filter(e => !/Failed to load resource/.test(e)); ok(!errs.length, errs.join('; '));
+    });
+    await ctx.close();
+  } finally { siteSheet = ''; }
 }
 
 // Update ready: only a new app version shows it, never the guide that 💬 Ask a question reads.

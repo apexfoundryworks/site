@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.27';
+  const VERSION = '1.30';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1397,7 +1397,7 @@
     shared = { version: d.version || null, updated: d.updated || null, customTees: Array.isArray(d.customTees) ? d.customTees : [], courses: d.courses, fetched: Date.now() }; saveShared();
     return followLists();
   }
-  // Courses picked from the shared list or from your sheet follow changes made there.
+  // Courses picked from the course list or from your sheet follow changes made there.
   function followLists() {
     let n = 0; const all = listed();
     db.courses.forEach((c, i) => {
@@ -1411,20 +1411,49 @@
     if (view === 'courses') renderCourses();
     return n;
   }
-  const listLabel = () => shared.fetched ? `${shared.courses.length} course${shared.courses.length === 1 ? '' : 's'}${shared.updated ? ', updated ' + fmtDate(shared.updated) : ''}` : 'Not loaded yet';
+  /* The course list's Google Sheet. Everyone gets its courses, added to the ones in courses.json, with nothing to
+     connect. It's the site owner's sheet, read through the same script as a player's own one. This is the id in the
+     script's Web app link (the part between /s/ and /exec); empty turns it off. Players keep the last copy they read,
+     and nothing waits for the sheet, so the app works when Google is slow, down or over the script's daily limits. */
+  const SITE_SHEET = 'AKfycbwnaULN3rg3W0YyCC3h4HzNXwcd8PoLfJmC2TcWbJMPrGLKGi4NG19tQRqNJF3yas8dvQ';
+  const SKEYL = KEY + '.siteSheet';
+  let site = (() => { try { const d = JSON.parse(localStorage.getItem(SKEYL)); if (SITE_SHEET && GC.validList(d)) return d.id === SITE_SHEET ? d : { ...d, id: SITE_SHEET, fetched: 0 }; } catch (e) {} return { id: SITE_SHEET, courses: [], fetched: 0 }; })();
+  let siteBusy = null, siteFailed = false;
+  const siteStale = ms => !!SITE_SHEET && Date.now() - site.fetched > ms;
+  function loadSite() {
+    if (!SITE_SHEET || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
+    if (siteBusy) return siteBusy;
+    siteBusy = GC.fetchSheet(SITE_SHEET).then(d => {
+      const changed = JSON.stringify(d.courses) !== JSON.stringify(site.courses);
+      site = { id: SITE_SHEET, courses: d.courses, fetched: Date.now() }; siteFailed = false;
+      try { localStorage.setItem(SKEYL, JSON.stringify(site)); } catch (e) {}
+      followLists(); return changed;
+    }, e => { siteFailed = true; throw e; }).finally(() => { siteBusy = null; if ($('#fcList')) drawFind(); });
+    if ($('#fcList')) drawFind();
+    return siteBusy;
+  }
+  const listCount = () => new Set(shared.courses.concat(site.courses).map(c => c.id)).size;
+  const listLoaded = () => !!shared.fetched && (!SITE_SHEET || !!site.fetched || site.courses.length > 0);
+  const listLabel = () => listLoaded() || listCount() ? `${nCourses(listCount())}${!SITE_SHEET && shared.updated ? ', updated ' + fmtDate(shared.updated) : ''}` : 'Not loaded yet';
   function reloadList() {
     toast('Checking for a new course list…');
     if (mySheet) loadSheet().catch(e => { const m = sheetFail(e); toast(m.length > 120 ? 'Couldn\'t read your Google Sheet. To see why, tap Courses, Add or update, then Read it again.' : m); });
-    return loadList().then(ch => { toast(ch ? `Course list updated: ${listLabel()}.` : `Course list is up to date (${listLabel()}).`); if ($('#fcList')) drawFind(); },
-      () => toast('Couldn\'t reach the course list. Using the copy saved on this device.'));
+    return Promise.allSettled([loadList(), loadSite()]).then(all => {
+      if ($('#fcList')) drawFind();
+      if (all.some(x => x.status === 'rejected')) { toast(listCount() ? 'Couldn\'t reach the course list. Using the copy saved on this device.' : 'Couldn\'t reach the course list. Try again in a few minutes.'); return; }
+      const ch = all.some(x => x.value); toast(ch ? `Course list updated: ${listLabel()}.` : `Course list is up to date (${listLabel()}).`);
+    });
   }
   /* Your own Google Sheet of scorecards. Its courses show in Find a course with the shared list. The last
      copy read stays on the device for when there's no signal. The link is never in a backup or in sync. */
   const MYKEY = KEY + '.sheet';
   let mySheet = (() => { try { const d = JSON.parse(localStorage.getItem(MYKEY)); if (d && d.id && GC.validList(d)) return d; } catch (e) {} return null; })();
   const saveMySheet = () => { try { if (mySheet) localStorage.setItem(MYKEY, JSON.stringify(mySheet)); else localStorage.removeItem(MYKEY); } catch (e) { toast('Could not save on this device.'); } };
-  const listed = () => mySheet ? shared.courses.concat(mySheet.courses) : shared.courses;
-  const inSheet = id => /^gs-/.test(id || '');
+  // Every course to pick from, each once: courses.json, your own sheet, then the course list's sheet. Ids come from the
+  // names, so a course in both sheets (or the same sheet connected by hand) shows as yours.
+  const listed = () => { const own = mySheet ? shared.courses.concat(mySheet.courses) : shared.courses, have = new Set(own.map(c => c.id)); return own.concat(site.courses.filter(c => !have.has(c.id))); };
+  const fromAnySheet = id => /^gs-/.test(id || '');
+  const inSheet = id => fromAnySheet(id) && (!!mySheet && mySheet.courses.some(c => c.id === id) || !site.courses.some(c => c.id === id));
   const nCourses = n => `${n} course${n === 1 ? '' : 's'}`;
   let sheetBusy = null, sheetScript = '';
   function loadSheet(id = mySheet && mySheet.id) {
@@ -1514,12 +1543,14 @@
       <div class="chips findmode" role="group" aria-label="Which courses"><button data-act="findNear" data-v="1" aria-pressed="${findNear}">Near me · ${radius()} mi</button><button data-act="findNear" data-v="0" aria-pressed="${!findNear}">All courses</button></div>
       <div id="fcList" class="findlist"></div>
       <p class="note listinfo">Course list: <span id="fcInfo">${listLabel()}</span> · <button class="inlink" data-act="reloadCourses">Reload</button></p>
+      ${SITE_SHEET ? `<p class="note oglcredit">Course locations: <a href="${GC.OGL.site}" target="_blank" rel="noopener">${GC.OGL.credit}</a></p>` : ''}
       ${sheetBar()}
       <div class="row end"><button class="btn" data-act="newCourseFromFind">+ Add by hand</button><button class="btn pri" data-act="close">Done</button></div>`);
     $('#fcQ').addEventListener('input', e => { findQ = e.target.value; findOpen = null; oglOpen = null; drawFind(); });
     drawFind();
     if (findNear) locate();
     if (mySheet && Date.now() - mySheet.fetched > 6e4) loadSheet().catch(() => {});   // no signal: the saved copy is used
+    if (siteStale(36e5)) loadSite().catch(() => {});
     if (Date.now() - shared.fetched > 36e5) loadList().then(() => { if ($('#fcList')) drawFind(); }, () => {});
   }
   function locate() {
@@ -1545,7 +1576,7 @@
     if (!q && findNear) head = findWait ? 'Finding where you are…' : findErr ? findErr : findPos ? `${rows.length} course${rows.length === 1 ? '' : 's'} within ${radius()} miles` : '';
     else if (q) head = `${rows.length} match${rows.length === 1 ? '' : 'es'}`;
     let body;
-    if (!listed().length) body = `<p class="sub">${shared.fetched ? 'The course list has no courses yet.' : 'The course list hasn\'t loaded yet.'} ${shared.fetched ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
+    if (!listed().length) body = `<p class="sub">${siteBusy ? 'Loading the course list…' : listLoaded() ? 'The course list has no courses yet.' : siteFailed ? 'The course list didn\'t load.' : 'The course list hasn\'t loaded yet.'} ${siteBusy ? 'Or look online below' : listLoaded() ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
     else if (!rows.length) body = `<p class="sub">${q ? `No course matches “${esc(q)}”.` : `No courses within ${radius()} miles.`} ${findNear && !q ? 'Search by name, tap All courses, or change the distance in ⋯ → Settings.' : 'Try fewer letters, or add it by hand.'}</p>`;
     else body = `<div class="list">${rows.slice(0, 60).map(({ c, d }) => `<div class="fitem${findOpen === c.id ? ' open' : ''}"><button class="item" data-act="findPick" data-c="${esc(c.id)}" aria-expanded="${findOpen === c.id}">
         <span class="t"><b>${esc(c.name)}</b><span>${esc([c.city, c.state].filter(Boolean).join(', '))}${c.city || c.state ? ' · ' : ''}${c.holes} holes · par ${c.par.reduce((a, b) => a + b, 0)}</span>${teeDots(c.tees)}</span>
@@ -1628,7 +1659,7 @@
   function holeEditBtn(r) {
     if (!fromList(r)) return '<button class="btn small" data-act="editHole">Edit par</button>';
     const own = inSheet(fromList(r).src.id);
-    return `<span class="lockpar" title="Par comes from ${own ? 'your Google Sheet' : 'the shared course list'}">🔒 From ${own ? 'your sheet' : 'the course list'}</span>${isAdmin() && !own
+    return `<span class="lockpar" title="Par comes from ${own ? 'your Google Sheet' : 'the shared course list'}">🔒 From ${own ? 'your sheet' : 'the course list'}</span>${isAdmin() && !fromAnySheet(fromList(r).src.id)
       ? '<button class="btn small" data-act="editInList">Edit in course list</button>'
       : '<button class="btn small" data-act="editHole">Fix this round</button>'}`;
   }
@@ -2335,7 +2366,7 @@
   }
 
   // Test and console hooks.
-  window.golf = { get db() { return db; }, get sync() { return sync; }, settings, strokesGained, goalResults, yardsBetween, clubStats, parseScorecard, get shared() { return shared; }, get mySheet() { return mySheet; }, get admin() { return adm; }, loadList, skins, nassau, settle, gameStrokes, allot, shareCanvas, stats, differential, handicapIndex, girOf, reset() { db = blank(); save(); render(); }, askTop: q => getHelpChat().then(c => c.top(q)) };
+  window.golf = { get db() { return db; }, get sync() { return sync; }, settings, strokesGained, goalResults, yardsBetween, clubStats, parseScorecard, get shared() { return shared; }, get mySheet() { return mySheet; }, get site() { return site; }, get admin() { return adm; }, loadList, skins, nassau, settle, gameStrokes, allot, shareCanvas, stats, differential, handicapIndex, girOf, reset() { db = blank(); save(); render(); }, askTop: q => getHelpChat().then(c => c.top(q)) };
 
   // The sync engine is an ES module shared with the other apps; load it once the app is up.
   // (Browsers won't load modules from a file:// page, so there sync just stays unavailable.)
@@ -2344,6 +2375,8 @@
   updateAdminTab();
   // The shared course list: check for a new one a few times a day (⋯ → Reload course list any time).
   if (Date.now() - shared.fetched > 6 * 36e5) loadList().catch(() => {});
+  // A first visit has no copy to fall back on, so it gets a second try.
+  if (siteStale(6 * 36e5)) loadSite().catch(() => { if (!site.courses.length) setTimeout(() => loadSite().catch(() => {}), 20000); });
   if (mySheet && Date.now() - mySheet.fetched > 6 * 36e5) loadSheet().catch(() => {});
   go(activeRound() ? 'play' : 'play');
   justUpdated();

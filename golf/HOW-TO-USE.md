@@ -48,7 +48,7 @@ If your course isn't in the list, keep your own Google Sheet of courses, search 
 
 ### Keep your courses in a Google Sheet
 
-Put scorecards in one Google Sheet and keep adding to it. Every course in the sheet shows in **Find a course** with a **SHEET** badge, all its tees, ratings and slopes.
+The course list is already in the app, so you only need this for courses of your own. Put scorecards in one Google Sheet and keep adding to it. Every course in the sheet shows in **Find a course** with a **SHEET** badge, all its tees, ratings and slopes.
 
 **Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. Google shows a **Library** link too; don't use that one. On your other devices, only paste the same link.
 
@@ -251,7 +251,7 @@ On a round's scorecard tap **Share image**. It makes a picture of the round: cou
 
 ## 10. Saving, backup and moving to another device
 
-Your rounds and courses are saved **in this browser on this device**. Unless you turn on sync, your rounds and scores are not sent anywhere. Searching for a course online sends only the name you typed or your rough location (section 2). Connecting a Google Sheet only reads from it.
+Your rounds and courses are saved **in this browser on this device**. Unless you turn on sync, your rounds and scores are not sent anywhere. Searching for a course online sends only the name you typed or your rough location (section 2). The app reads the course list, and your own Google Sheet if you connect one, from Google. Nothing about you or your rounds is sent, but Google can see that your device asked, as with any website.
 
 - **⋯ → Export backup** downloads one file (`golf-stats-YYYY-MM-DD.json`) with all your courses and rounds. On iPhone or iPad choose **Save to Files** (iCloud Drive is a good spot).
 - **⋯ → Import backup** on any device adds the rounds and courses from that file. It merges: rounds already there are kept, and if the same round is in both, the newer copy wins.
@@ -303,7 +303,11 @@ Tap **⋯ → Ask a question** (or press **?** on a Mac keyboard) and type a que
 
 ## 12. Keeping the course list (admin)
 
-The course list everyone picks from is one file on the Apex Foundry Works website (`golf/courses.json`). Whoever looks after it edits it right in the app and publishes it with one tap. Players never need this.
+The course list everyone picks from has two parts: the Apex Foundry Works **Golf courses** Google Sheet, and one file on the website (`golf/courses.json`). Players never need this.
+
+**In the sheet:** add or fix rows on its **Scorecards** and **Courses** tabs. There's nothing to publish. Players get the change the next time their app checks (within about 6 hours, or an hour when they open **Find a course**), or right away with **Reload course list**. Everyone who uses Golf Stats can see every course in those two tabs, so keep anything private out of them.
+
+**In the app:** the rest of this section is about the file. Whoever looks after it edits it right in the app and publishes it with one tap.
 
 **Set up a device (once):**
 
