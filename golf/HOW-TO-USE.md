@@ -44,7 +44,28 @@ Golf Stats has a shared **course list** with par, handicap, yardage, rating and 
 
 The app keeps a copy of the list so it works with no signal. It checks for a newer list a few times a day; **⋯ → Reload course list** checks right away. When a course you added is updated in the list (say, a new slope), your copy updates too. Rounds you already played keep what they were played with. If you edit a course you added from the list, it becomes your own and stops following the list.
 
-If your course isn't in the list, search online or add it by hand:
+If your course isn't in the list, keep your own Google Sheet of courses, search online or add it by hand:
+
+### Keep your courses in a Google Sheet
+
+Put scorecards in one Google Sheet and keep adding to it. Every course in the sheet shows in **Find a course** with a **SHEET** badge, all its tees, ratings and slopes.
+
+**Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. On your other devices, only paste the same link.
+
+**Add courses:**
+
+1. Tap **Courses → Add or update**. Type the courses with their city and state, and tap **Copy the request**.
+2. Tap **Open Claude** and paste it. Claude finds the scorecards and gives you rows to copy.
+3. Paste the rows at the bottom of the sheet's **Scorecards** and **Courses** tabs. Claude can make mistakes, so check them against the real card.
+4. Back in Golf Stats, tap **Read it again**. The app also checks the sheet when you open **Find a course**.
+
+You can type rows yourself too. In **Scorecards**, each course has a line for **Par**, a line for **Handicap** and a line for each tee, with the course's name on every line. **Courses** is optional: city and state help you search, and latitude and longitude put the course in **Near me**.
+
+- **No signal:** the app keeps the last copy it read on your device.
+- **Fixes:** change the sheet, and courses you already added follow it. Rounds you already played keep what they were played with. If you edit a course in the app, it stops following the sheet.
+- **Left out:** a course with no Par line, a missing par or no tees is left out. **Add or update** says which one and why.
+- **Who can see it:** your sheet stays private. Anyone who has the Web app link can read the Scorecards and Courses tabs, but can't change them. The link isn't in backups or sync.
+- **Disconnect** is in **Add or update**. It doesn't change the sheet.
 
 ### Search online
 
@@ -187,7 +208,7 @@ It's an estimate: true strokes gained needs the distance of every shot, which th
 
 - **Rounds** lists every round, newest first. Each card shows the course, tees and date across the top, your score with ± par, the holes played, any birdies, and four tiles: **FW** (fairways hit %), **GIR** (%), **Up&Dn** (scrambling %) and **Putts**. Tap a card to open its scorecard. **Delete** removes it.
 - A round you haven't finished shows **In progress**. You play one round at a time: if you start a new one, the old one waits in **Rounds**, where **Resume round** picks it up again.
-- **Courses** lists your courses. Tap one to edit it. Deleting a course keeps the rounds you played on it. **Find a course** adds one from the course list (section 2).
+- **Courses** lists your courses. Tap one to edit it. Deleting a course keeps the rounds you played on it. **Find a course** adds one from the course list or your Google Sheet (section 2).
 
 ### The ⋯ menu
 
@@ -229,7 +250,7 @@ On a round's scorecard tap **Share image**. It makes a picture of the round: cou
 
 ## 10. Saving, backup and moving to another device
 
-Your rounds and courses are saved **in this browser on this device**. Unless you turn on sync, your rounds and scores are not sent anywhere. Searching for a course online sends only the name you typed or your rough location (section 2).
+Your rounds and courses are saved **in this browser on this device**. Unless you turn on sync, your rounds and scores are not sent anywhere. Searching for a course online sends only the name you typed or your rough location (section 2). Connecting a Google Sheet only reads from it.
 
 - **⋯ → Export backup** downloads one file (`golf-stats-YYYY-MM-DD.json`) with all your courses and rounds. On iPhone or iPad choose **Save to Files** (iCloud Drive is a good spot).
 - **⋯ → Import backup** on any device adds the rounds and courses from that file. It merges: rounds already there are kept, and if the same round is in both, the newer copy wins.

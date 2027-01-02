@@ -942,6 +942,84 @@ for (const D of ['iPhone 320', 'Mac']) {
   await actx.close();
 }
 
+// A player's own Google Sheet of scorecards. A stand-in answers for the script in the sheet; the courses are made up.
+{
+  const H = ['Course', 'Card', 'Row', ...Array.from({ length: 18 }, (_, i) => i + 1), 'Rating', 'Slope', 'Source'], no = Array(18).fill('');
+  const PAR = [4, 4, 3, 5, 4, 4, 3, 4, 5, 4, 4, 3, 5, 4, 4, 3, 4, 5], HCP = [7, 1, 15, 11, 3, 13, 17, 5, 9, 8, 2, 16, 12, 4, 14, 18, 6, 10], Y = n => PAR.map((p, i) => p * 90 + n + i);
+  const row = (c, card, what, cells, r = '', s = '') => [c, card, what, ...cells, ...Array(18 - cells.length).fill(''), r, s, ''];
+  const SHEET = () => ({ app: 'golf-stats-sheet', v: 1, title: 'My courses', tabs: {
+    Scorecards: [['My scorecards'], H,
+      row('Juniper Run', '', 'Par', PAR), row('Juniper Run', '', 'Handicap', HCP), row('Juniper Run', '', 'Women’s handicap', HCP.slice().reverse()), row('Juniper Run', '', 'Blue', Y(20), 71.4, 129), row('Juniper Run', '', 'Blue/White', Y(5), 70, 125), row('Juniper Run', '', 'Combo', Y(0)),
+      row('Three Nines', 'North + South', 'Par', PAR), row('Three Nines', 'North + South', 'White', Y(0), 69.5, 120), row('Three Nines', 'South + West', 'Par', PAR), row('Three Nines', 'South + West', 'White', Y(3), 69.9, 121),
+      row('Little Nine', '', 'Par', PAR.slice(0, 9)), row('Little Nine', '', 'Red', Y(0).slice(0, 9), 33.1, 110),
+      row('No Par Club', '', 'White', Y(0), 70, 120), row('Gap Links', '', 'Par', PAR.map((p, i) => i === 4 ? '' : p)), row('Gap Links', '', 'White', Y(0)), ['', '', '', ...no, '', '', '']],
+    Courses: [['Course', 'City', 'State', 'Latitude', 'Longitude'], ['Juniper Run', 'Lakeview', 'CO', 39.76, -105.0]] } });
+  const ID = 'AKfycbTest_Sheet-0123456789abcdef', LINK = `https://script.google.com/macros/s/${ID}/exec`;
+  for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }], ['iPad', { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }], ['Mac', { viewport: { width: 1440, height: 900 } }]]) {
+    if (ONLY && !D.startsWith(ONLY)) continue;
+    const ctx = await browser.newContext({ ...vp, serviceWorkers: 'block', geolocation: { latitude: 39.75432, longitude: -105.01234 }, permissions: ['geolocation'] });
+    let answer = SHEET(), mode = 'ok', reads = 0;
+    await ctx.route('https://script.google.com/**', r => { reads++; if (mode === 'down') return r.abort();
+      r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: mode === 'signin' ? '<html>Sign in</html>' : JSON.stringify(answer) }); });
+    const page = await openApp(ctx); current = page; page.setDefaultTimeout(8000);
+    await page.evaluate(() => { window.copied = []; Object.defineProperty(navigator, 'clipboard', { value: { writeText: t => { window.copied.push(t); return Promise.resolve(); } } }); });
+    const fits = () => page.evaluate(() => { const p = document.querySelector('#sheet .panel'); return document.documentElement.scrollWidth <= innerWidth && (!p || p.scrollWidth <= p.clientWidth + 1); });
+    const shut = () => page.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); });
+    await test(D, 'Google Sheet: the steps copy what to paste, and wrong links are explained', async () => {
+      await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=mySheet]');
+      await cc(page, '[data-act=sheetHeads][data-v=cards]');
+      await page.waitForResponse(/sheet-script\.js/).catch(() => {}); await cc(page, '[data-act=sheetScript]');
+      const c = await page.evaluate(() => window.copied);
+      ok(c[0].split('\t').length === 24 && /^Course\tCard\tRow\t1\t/.test(c[0]) && /function doGet/.test(c[1] || ''), 'copied ' + JSON.stringify(c).slice(0, 120));
+      await page.fill('#msLink', 'https://docs.google.com/spreadsheets/d/abc/edit'); await cc(page, '[data-act=sheetConnect]');
+      ok(/link to the sheet itself/.test(await page.locator('#msMsg').textContent()) && !reads, 'sheet link');
+      ok(await fits(), 'no sideways scrolling');
+      await page.screenshot({ path: path.join(out, `${D}-sheet-connect.png`) });
+      mode = 'signin'; await page.fill('#msLink', LINK); await cc(page, '[data-act=sheetConnect]');
+      await page.waitForFunction(() => /Who has access is Anyone/.test(document.querySelector('#msMsg').textContent));
+      ok(await page.evaluate(() => golf.mySheet === null), 'nothing saved');
+    });
+    await test(D, 'Google Sheet: connects, lists what was left out, and copies a request for Claude', async () => {
+      mode = 'ok'; await cc(page, '[data-act=sheetConnect]'); await page.waitForSelector('[data-act=sheetRead]');
+      const s = await page.evaluate(() => golf.mySheet);
+      ok(s.courses.map(c => c.name).join('|') === 'Juniper Run|Little Nine|Three Nines: North + South|Three Nines: South + West', s.courses.map(c => c.name).join('|'));
+      const j = s.courses[0];
+      ok(j.tees.map(t => t.name).join() === 'Blue,Blue/White,Combo' && j.tees[0].rating === 71.4 && j.tees[0].slope === 129 && j.hcp[1] === 1 && j.lat === 39.76 && j.state === 'CO' && s.courses[1].holes === 9 && s.courses[1].tees[0].rating === 33.1, JSON.stringify(j).slice(0, 200));
+      const t = await page.locator('.checknotes').textContent();
+      ok(/No Par Club: it has no Par line/.test(t) && /Gap Links: par is missing on hole 5/.test(t), t);
+      ok(await fits(), 'no sideways scrolling');
+      await page.screenshot({ path: path.join(out, `${D}-sheet-connected.png`) });
+      await page.fill('#msNames', 'Pole Creek, Tabernash CO'); await cc(page, '[data-act=sheetAsk]');
+      ok(/Pole Creek, Tabernash CO[\s\S]*Course \| Card \| Row \| 1 \|/.test(await page.evaluate(() => window.copied.pop())), 'request');
+      await shut();
+    });
+    await test(D, 'Google Sheet: Near me and search find its courses, and every tee can be picked', async () => {
+      await page.click('#courses [data-act=findCourse]'); await page.waitForFunction(() => /1 course within/.test(document.querySelector('#fcList').textContent));
+      ok(await page.locator('#fcList > .list .item').count() === 1, 'only the one near me');
+      await page.fill('#fcQ', 'nines north'); ok(await page.locator('#fcList > .list .item').count() === 1, 'search');
+      await page.fill('#fcQ', 'juniper'); await page.click('[data-c=gs-juniper-run]');
+      ok(await page.locator('[data-act=findTee]').count() === 3, 'three tees'); await page.screenshot({ path: path.join(out, `${D}-sheet-find.png`) });
+      await page.click('[data-act=findTee][data-t=Blue]');
+      const c = await page.evaluate(() => golf.db.courses[0]);
+      ok(c.id === 'cl-gs-juniper-run-blue' && c.rating === 71.4 && c.holes[1].hcp === 1 && /your Google Sheet/.test(await page.locator('#courses .fromlist').textContent()), JSON.stringify(c).slice(0, 160));
+    });
+    await test(D, 'Google Sheet: a fix and a new course come in, and the copy works with no signal', async () => {
+      answer = SHEET(); answer.tabs.Scorecards[5][22] = 131; answer.tabs.Scorecards.push(row('Added Later', '', 'Par', PAR), row('Added Later', '', 'White', Y(0), 70, 120));
+      await page.click('#courses [data-act=mySheet]'); await page.click('[data-act=sheetRead]');
+      await page.waitForFunction(() => golf.mySheet.courses.length === 5);
+      ok(await page.evaluate(() => golf.db.courses[0].slope) === 131, 'the picked course follows the sheet');
+      mode = 'down'; await page.waitForSelector('[data-act=sheetRead]:not([disabled])'); await page.click('[data-act=sheetRead]');
+      await page.waitForFunction(() => /Couldn't reach your Google Sheet/.test(document.querySelector('#msMsg').textContent));
+      await page.reload(); await page.waitForFunction(() => window.golf && golf.mySheet);
+      ok(await page.evaluate(() => golf.mySheet.courses.length) === 5, 'kept on the device');
+      await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=mySheet]'); await cc(page, '[data-act=sheetOff]'); await page.click('[data-act=confirmYes]');
+      ok(await page.evaluate(() => golf.mySheet === null && golf.db.courses.length === 1 && !localStorage.getItem('clsGolf.v1.sheet')), 'disconnected, and the added course stays');
+      const errs = page.errors.filter(e => !/Failed to load resource/.test(e)); ok(!errs.length, errs.join('; '));
+    });
+    await ctx.close();
+  }
+}
+
 // Online course search (OpenGolfAPI) and two nines as one round. A stand-in answers for the database,
 // with the kinds of mistakes the real one has: another nine's holes, 21 holes, missing ratings.
 {

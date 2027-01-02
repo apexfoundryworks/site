@@ -4,6 +4,7 @@
    - Players load it, search it and see the courses near them.
    - The admin edits it in the app and publishes it to GitHub with a token.
    - Courses that aren't in it can be looked up in OpenGolfAPI, a free online database.
+   - A player can also connect their own Google Sheet of scorecards.
    golf.js uses these through window.GolfCourses; the tests call them directly. */
 (function (root) {
   'use strict';
@@ -369,6 +370,93 @@
       holes: x.par.map((p, i) => ({ par: p || (x.good ? 4 : STD_PARS[i]), yards: tee.yards[i] || null, hcp: x.hcp[i] || null })) } };
   }
 
+  /* ---------- Courses from the player's own Google Sheet ----------
+     Same Scorecards tab as the Golf Trip Planner (golf-trip/lists.js): a line for Par, Handicap and
+     each tee, with the headings Course, Card, Row, 1 to 18, Rating, Slope, Source. An optional
+     Courses tab adds City, State, Latitude and Longitude. The sheet stays private: a small script
+     in it (sheet-script.js) answers with these two tabs. */
+  const SHEET_HEADS = ['Course', 'Card', 'Row', ...Array.from({ length: 18 }, (_, i) => String(i + 1)), 'Rating', 'Slope', 'Source'];
+  const sheetId = t => (/^https:\/\/script\.google\.com\/(?:a\/)?macros\/(?:[\w.-]+\/)?s\/([\w-]{20,200})\/exec/.exec(String(t || '').trim()) || [])[1] || null;
+  function sheetTable(rows) {
+    const low = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().toLowerCase();
+    const at = (rows || []).slice(0, 15).findIndex(r => r.some(v => low(v) === 'course'));
+    if (at < 0) return [];
+    const heads = rows[at].map(low);
+    return rows.slice(at + 1).map(r => (...names) => { for (const n of names) { const i = heads.indexOf(n); if (i >= 0) return r[i] == null ? '' : r[i]; } return ''; })
+      .filter(get => String(get('course')).trim());
+  }
+  // { courses, skipped: [{ name, why }] }. Courses are in the shared list's shape, with ids that start with "gs-".
+  function readSheet(tabs) {
+    const tab = n => { const k = Object.keys(tabs || {}).find(x => x.trim().toLowerCase() === n); return k ? sheetTable(tabs[k]) : []; };
+    const txt = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim(), low = v => txt(v).toLowerCase().replace(/’/g, '\'');
+    const whole = (v, lo, hi) => { const n = num(v); return n != null && n >= lo && n <= hi ? Math.round(n) : null; };
+    const info = new Map(tab('courses').map(g => [low(g('course')), g])), cards = new Map();
+    for (const g of tab('scorecards')) {
+      const name = txt(g('course')), card = txt(g('card')), row = txt(g('row', 'tee')), what = low(row).replace(/^men's /, '');
+      if (!row) continue;
+      const key = low(name) + '|' + low(card);
+      let c = cards.get(key); if (!c) cards.set(key, c = { name, card, par: null, hcp: null, tees: [] });
+      const cells = Array.from({ length: 18 }, (_, i) => g(String(i + 1)));
+      if (what === 'par') c.par = cells.map(v => whole(v, 3, 6));
+      else if (/^(handicap|hcp|hdcp|stroke index|si)$/.test(what)) c.hcp = cells.map(v => whole(v, 1, 18));
+      else if (/^(women'?s?|ladies'?) (par|handicap|hcp|hdcp|stroke index|si)$/.test(what)) continue;   // the app keeps one par and one handicap a hole
+      else if (c.tees.some(t => low(t.name) === low(row))) continue;
+      else c.tees.push({ name: row, rating: num(g('rating')), slope: whole(g('slope'), 55, 155), yards: cells.map(v => whole(v, 30, 800)) });
+    }
+    const courses = [], skipped = [], ids = new Set();
+    for (const c of cards.values()) {
+      const name = c.card ? `${c.name}: ${c.card}` : c.name, skip = why => skipped.push({ name, why });
+      if (!c.par) { skip('it has no Par line'); continue; }
+      if (!c.tees.length) { skip('it has no tees'); continue; }
+      const n = [c.par, ...c.tees.map(t => t.yards)].every(a => a.slice(9).every(v => v == null)) ? 9 : 18;
+      const gap = c.par.slice(0, n).findIndex(v => v == null);
+      if (gap >= 0) { skip(`par is missing on hole ${gap + 1}`); continue; }
+      let id = 'gs-' + (slug(name) || 'course'), k = 2; while (ids.has(id)) id = `gs-${slug(name) || 'course'}-${k++}`; ids.add(id);
+      const g = info.get(low(c.name)), lat = g ? num(g('latitude', 'lat')) : null, lon = g ? num(g('longitude', 'lon', 'lng')) : null, spot = lat != null && lon != null && okLatLon(lat, lon);
+      courses.push({ id, name, city: g ? txt(g('city')) : '', state: g ? txt(g('state')) : '', lat: spot ? lat : null, lon: spot ? lon : null, holes: n,
+        par: c.par.slice(0, n), hcp: (c.hcp || Array(18).fill(null)).slice(0, n),
+        tees: c.tees.map(t => ({ ...t, rating: t.rating >= (n === 9 ? 25 : 50) && t.rating <= (n === 9 ? 45 : 85) ? t.rating : null, yards: t.yards.slice(0, n) })) });
+    }
+    return { courses: courses.sort(byName), skipped };
+  }
+  // Errors with .told are written for the player; anything else is a connection problem.
+  async function fetchSheet(id, fetchFn) {
+    const told = m => Object.assign(new Error(m), { told: true });
+    const f = fetchFn || root.fetch.bind(root), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+    let text;
+    try { const res = await f(`https://script.google.com/macros/s/${id}/exec`, { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); text = await res.text(); if (!res.ok) throw told('Google couldn\'t open that link. Check that you copied all of it, and that the script is still deployed.'); }
+    finally { clearTimeout(t); }
+    let d; try { d = JSON.parse(text); } catch (e) { throw told('Google answered, but not with courses. In the sheet, choose Deploy, then Manage deployments, and check that Who has access is Anyone.'); }
+    if (!d || d.app !== 'golf-stats-sheet' || !d.tabs) throw told('That link belongs to a different script. Copy the script from step 2 into your course sheet and use its link.');
+    const r = readSheet(d.tabs);
+    if (!r.courses.length) throw told(r.skipped.length ? `No course could be used. ${r.skipped[0].name}: ${r.skipped[0].why}.` : 'No scorecards found. The sheet needs a tab named Scorecards with the headings from step 1.');
+    return { title: String(d.title || 'Google Sheet'), ...r };
+  }
+  // What to paste into Claude to get new rows for the sheet.
+  function sheetRequest(names) {
+    return `Find the golf scorecards for these courses, so I can add them to my Google Sheet:
+${names.trim()}
+
+Search the web. Use each club's own scorecard if it publishes one, and another reliable source if not. If more than one course fits a name, ask me which one first.
+
+Give me two code blocks to copy. Put a tab between columns (not spaces or commas), and leave out the heading row.
+
+Block 1 goes at the bottom of my Scorecards tab. Columns, in this order:
+${SHEET_HEADS.join(' | ')}
+- One line for each row of the printed card. Under Row, write Par, Handicap (the men's), or the name of a tee, such as Blue.
+- Repeat the course's name on every line, spelled the same way.
+- 1 to 18 are the holes. Tee lines hold yards. Leave 10 to 18 empty for a 9-hole course.
+- Rating and Slope go on the tee lines, and are the men's unless the tee is only rated for women.
+- Leave Card empty. For a club with 27 holes, make a card for each pair of nines and name it there, such as North + South.
+- Source is the web address you used, on the Par line only.
+- Don't add totals. Keep the tab for any empty column, so every line has ${SHEET_HEADS.length} columns.
+
+Block 2 goes at the bottom of my Courses tab, one line for each course. Columns: Course | City | State | Latitude | Longitude
+- State is two letters. Latitude and longitude are the clubhouse, as numbers.
+
+Check that each tee's yards add up to the card's total and that the handicaps are 1 to 18, each once. Leave a number empty if you can't confirm it. Don't estimate. After the blocks, list anything you left out or weren't sure of.`;
+  }
+
   /* ---------- Two nines as one 18 ---------- */
   // Handicaps: the first nine gets the odd numbers and the second the even ones, each in its own
   // order. Rating adds up and slope averages (the WHS way), when both nines have them.
@@ -384,6 +472,6 @@
       holes: a.holes.map((h, i) => hole(h, i, ra, 0)).concat(b.holes.map((h, i) => hole(h, i, rb, 9))) };
   }
 
-  root.GolfCourses = { OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
+  root.GolfCourses = { SHEET_HEADS, sheetId, readSheet, fetchSheet, sheetRequest, OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
     toLocal, localKey, validList, applyChanges, diff, same, github, publish, fileText, enc, dec };
 })(typeof window !== 'undefined' ? window : globalThis);
