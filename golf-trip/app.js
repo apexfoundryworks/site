@@ -3,7 +3,7 @@ import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
 import { steps, COUNT, LAST } from './once.js';
-const VERSION = '1.29'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
+const VERSION = '1.30'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);

@@ -85,7 +85,7 @@ async function open(size, hash = '', phone = false, { ua, icon, at, sw } = {}) {
 }
 const menu = async x => { if (await x.isVisible('#more') && !await x.isVisible('#tools')) await x.click('#more'); }; // Features, Help and the name, on a phone
 let down = false, noSky = false, noTiles = false, tiles = 0; const sky = []; const ID = 'AKfycbTESTTESTTESTTESTTEST', tab = (p, t) => p.click(`#steps button:has-text("${t}")`), count = p => p.textContent('#found h2');
-const snug = async (p, n) => { const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); assert.ok(w[0] <= w[1], `${n}: page is wider than the screen ${w}`); };
+const snug = async (p, n) => { const w = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth]); assert.ok(w[0] <= w[1], `${n}: page is wider than the screen ${w}`); assert.deepEqual(await p.$$eval('td.n, th.n', l => l.filter(x => getComputedStyle(x).borderTopLeftRadius !== '0px' || getComputedStyle(x).display === 'grid').map(x => x.textContent)), [], n + ': numbers in a table stay plain'); };
 
 // Mac, sample courses
 let p = await open({ width: 1440, height: 900 });
