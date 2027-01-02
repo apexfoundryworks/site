@@ -973,10 +973,15 @@ for (const D of ['iPhone 320', 'Mac']) {
       ok(c[0].split('\t').length === 24 && /^Course\tCard\tRow\t1\t/.test(c[0]) && /function doGet/.test(c[1] || ''), 'copied ' + JSON.stringify(c).slice(0, 120));
       await page.fill('#msLink', 'https://docs.google.com/spreadsheets/d/abc/edit'); await cc(page, '[data-act=sheetConnect]');
       ok(/link to the sheet itself/.test(await page.locator('#msMsg').textContent()) && !reads, 'sheet link');
+      await page.fill('#msLink', `https://script.google.com/macros/library/d/${ID}/1`); await cc(page, '[data-act=sheetConnect]');
+      ok(/That's the Library link.*under Web app/.test(await page.locator('#msMsg').textContent()) && !reads, 'library link');
       ok(await fits(), 'no sideways scrolling');
       await page.screenshot({ path: path.join(out, `${D}-sheet-connect.png`) });
       mode = 'signin'; await page.fill('#msLink', LINK); await cc(page, '[data-act=sheetConnect]');
       await page.waitForFunction(() => /Who has access is Anyone/.test(document.querySelector('#msMsg').textContent));
+      mode = 'down'; await page.evaluate(() => { document.querySelector('#msMsg').textContent = ''; }); await cc(page, '[data-act=sheetConnect]');
+      await page.waitForFunction(() => /Couldn't read your Google Sheet.*Who has access is Anyone.*script from step 2/.test(document.querySelector('#msMsg').textContent));
+      ok(await fits(), 'the long message fits'); const at = await page.evaluate(() => { const r = document.querySelector('#msMsg').getBoundingClientRect(); return [r.top, r.bottom, innerHeight]; }); ok(at[0] >= 0 && at[1] <= at[2] + 1, 'the message is in view: ' + at); await page.screenshot({ path: path.join(out, `${D}-sheet-blocked.png`) });
       ok(await page.evaluate(() => golf.mySheet === null), 'nothing saved');
     });
     await test(D, 'Google Sheet: connects, lists what was left out, and copies a request for Claude', async () => {
@@ -1008,8 +1013,8 @@ for (const D of ['iPhone 320', 'Mac']) {
       await page.click('#courses [data-act=mySheet]'); await page.click('[data-act=sheetRead]');
       await page.waitForFunction(() => golf.mySheet.courses.length === 5);
       ok(await page.evaluate(() => golf.db.courses[0].slope) === 131, 'the picked course follows the sheet');
-      mode = 'down'; await page.waitForSelector('[data-act=sheetRead]:not([disabled])'); await page.click('[data-act=sheetRead]');
-      await page.waitForFunction(() => /Couldn't reach your Google Sheet/.test(document.querySelector('#msMsg').textContent));
+      mode = 'down'; await page.waitForSelector('[data-act=sheetRead]:not([disabled])'); await ctx.setOffline(true); await page.click('[data-act=sheetRead]');
+      await page.waitForFunction(() => /Couldn't reach your Google Sheet. Check your connection/.test(document.querySelector('#msMsg').textContent)); await ctx.setOffline(false);
       await page.reload(); await page.waitForFunction(() => window.golf && golf.mySheet);
       ok(await page.evaluate(() => golf.mySheet.courses.length) === 5, 'kept on the device');
       await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=mySheet]'); await cc(page, '[data-act=sheetOff]'); await page.click('[data-act=confirmYes]');

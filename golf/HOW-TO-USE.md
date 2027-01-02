@@ -50,7 +50,7 @@ If your course isn't in the list, keep your own Google Sheet of courses, search 
 
 Put scorecards in one Google Sheet and keep adding to it. Every course in the sheet shows in **Find a course** with a **SHEET** badge, all its tees, ratings and slopes.
 
-**Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. On your other devices, only paste the same link.
+**Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. Google shows a **Library** link too; don't use that one. On your other devices, only paste the same link.
 
 **Add courses:**
 
@@ -61,6 +61,7 @@ Put scorecards in one Google Sheet and keep adding to it. Every course in the sh
 
 You can type rows yourself too. In **Scorecards**, each course has a line for **Par**, a line for **Handicap** and a line for each tee, with the course's name on every line. **Courses** is optional: city and state help you search, and latitude and longitude put the course in **Near me**.
 
+- **"Couldn't read your Google Sheet":** in Apps Script, choose **Deploy → Manage deployments** and check that **Who has access** is **Anyone**. Then check that the script is pasted in and saved. If you changed it after deploying, deploy a new version.
 - **No signal:** the app keeps the last copy it read on your device.
 - **Fixes:** change the sheet, and courses you already added follow it. Rounds you already played keep what they were played with. If you edit a course in the app, it stops following the sheet.
 - **Left out:** a course with no Par line, a missing par or no tees is left out. **Add or update** says which one and why.
