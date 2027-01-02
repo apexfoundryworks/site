@@ -39,3 +39,7 @@ select, input[type=text] { width: 100%; min-height: 42px; padding: 6px 10px; bor
 .segments button { min-height: 36px; border: 0; background: none; }
 .segments button[aria-pressed=true] { background: rgba(255, 255, 255, .22); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* The copyright line at the bottom of every screen. */
+.legal { margin: 0; font-size: .8rem; text-align: center; text-wrap: balance; }
+.legal a { display: inline-block; padding: 5px 2px; color: inherit; }
+footer.legal { flex: none; padding: 2px max(16px, env(safe-area-inset-right)) max(3px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); color: #c9bda8; background: #120d0a; }
