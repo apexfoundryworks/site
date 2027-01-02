@@ -1414,7 +1414,7 @@
   const listLabel = () => shared.fetched ? `${shared.courses.length} course${shared.courses.length === 1 ? '' : 's'}${shared.updated ? ', updated ' + fmtDate(shared.updated) : ''}` : 'Not loaded yet';
   function reloadList() {
     toast('Checking for a new course list…');
-    if (mySheet) loadSheet().catch(e => toast(sheetFail(e)));
+    if (mySheet) loadSheet().catch(e => { const m = sheetFail(e); toast(m.length > 120 ? 'Couldn\'t read your Google Sheet. To see why, tap Courses, Add or update, then Read it again.' : m); });
     return loadList().then(ch => { toast(ch ? `Course list updated: ${listLabel()}.` : `Course list is up to date (${listLabel()}).`); if ($('#fcList')) drawFind(); },
       () => toast('Couldn\'t reach the course list. Using the copy saved on this device.'));
   }
@@ -1464,7 +1464,7 @@
       <p class="note">Each course gets a line for Par, a line for Handicap and a line for each tee, with the course's name on every line.</p>
       <h3>2. The script</h3>
       <div class="row"><button class="btn small" data-act="sheetScript">Copy the script</button></div>
-      <ol class="steps"><li>In the sheet, open <b>Extensions</b>, then <b>Apps Script</b>.</li><li>Delete what's there, paste the script and save.</li><li>Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear and choose <b>Web app</b>.</li><li>Set <b>Execute as</b> to <b>Me</b> and <b>Who has access</b> to <b>Anyone</b>.</li><li>Click <b>Deploy</b> and allow access. Google warns that it hasn't checked the app, because the script is your own copy. Choose <b>Advanced</b>, then continue.</li><li>Copy the <b>Web app</b> link.</li></ol>
+      <ol class="steps"><li>In the sheet, open <b>Extensions</b>, then <b>Apps Script</b>.</li><li>Delete what's there, paste the script and save.</li><li>Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear and choose <b>Web app</b>.</li><li>Set <b>Execute as</b> to <b>Me</b> and <b>Who has access</b> to <b>Anyone</b>.</li><li>Click <b>Deploy</b> and allow access. Google warns that it hasn't checked the app, because the script is your own copy. Choose <b>Advanced</b>, then continue.</li><li>Copy the link under <b>Web app</b>, which ends in <b>/exec</b>. Don't use the one under <b>Library</b>.</li></ol>
       <p class="note">If the sheet already has a script, such as a Golf Trip Planner one, don't replace it. Make a copy of the sheet for your courses.</p>
       <h3>3. The link</h3>
       <label class="field"><span>Web app link</span><input id="msLink" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
@@ -1472,7 +1472,7 @@
       <div class="row end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="sheetConnect">Connect</button></div>`);
   }
   function sheetRead(b, id) {
-    const say = (m, bad) => { const p = $('#msMsg'); if (p) { p.textContent = m; p.classList.toggle('warn', !!bad); } };
+    const say = (m, bad) => { const p = $('#msMsg'); if (p) { p.textContent = m; p.classList.toggle('warn', !!bad); if (bad) p.scrollIntoView({ block: 'nearest' }); } };
     b.disabled = true; say('Reading the sheet…');
     const first = !mySheet;
     return loadSheet(id).then(ch => { if ($('#msMsg')) sheetSheet(); if (view === 'courses') renderCourses();
@@ -2187,7 +2187,7 @@
       case 'sheetHeads': copyText((b.dataset.v === 'cards' ? GC.SHEET_HEADS : ['Course', 'City', 'State', 'Latitude', 'Longitude']).join('\t'), 'Headings copied. Click cell A1 in the sheet and paste.'); break;
       case 'sheetScript': if (sheetScript) copyText(sheetScript, 'Script copied.'); else toast('The script hasn\'t loaded. Check your connection, then open this again.'); break;
       case 'sheetConnect': { const t = $('#msLink').value, id = GC.sheetId(t); if (id) { sheetRead(b, id); break; }
-        const p = $('#msMsg'); p.classList.add('warn'); p.textContent = /docs\.google\.com/.test(t) ? 'That\'s the link to the sheet itself. Use the Web app link from step 2, which starts with script.google.com.' : 'That isn\'t a Web app link. It starts with https://script.google.com/macros/s/ and ends with /exec.'; break; }
+        const p = $('#msMsg'); p.classList.add('warn'); p.textContent = /docs\.google\.com/.test(t) ? 'That\'s the link to the sheet itself. Use the Web app link from step 2, which starts with script.google.com.' : /\/macros\/library\//.test(t) ? 'That\'s the Library link. Google shows two: copy the one under Web app, which ends in /exec. To see it again in Apps Script, choose Deploy, then Manage deployments.' : 'That isn\'t a Web app link. It starts with https://script.google.com/macros/s/ and ends with /exec.'; break; }
       case 'sheetRead': sheetRead(b); break;
       case 'sheetAsk': { const n = $('#msNames').value.trim(); if (!n) { toast('Type a course name first.'); $('#msNames').focus(); break; } copyText(GC.sheetRequest(n), 'Request copied. Paste it into Claude.'); break; }
       case 'sheetOff': confirmSheet('Disconnect your Google Sheet?', 'The sheet isn\'t changed. Courses you already added here stay, but stop following it.', 'Disconnect', () => { mySheet = null; saveMySheet(); if (view === 'courses') renderCourses(); toast('Sheet disconnected on this device.'); }); break;

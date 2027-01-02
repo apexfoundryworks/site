@@ -50,7 +50,7 @@ If your course isn't in the list, keep your own Google Sheet of courses, search 
 
 Put scorecards in one Google Sheet and keep adding to it. Every course in the sheet shows in **Find a course** with a **SHEET** badge, all its tees, ratings and slopes.
 
-**Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. On your other devices, only paste the same link.
+**Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. Google shows a **Library** link too; don't use that one. On your other devices, only paste the same link.
 
 **Add courses:**
 
