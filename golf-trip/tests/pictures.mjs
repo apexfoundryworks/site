@@ -71,4 +71,6 @@ await Promise.all([0, 1, 2, 3].map(async k => { for (const [id, kind] of ids.fla
     fs.writeFileSync(path.join(to, `${id}-${kind}.webp`), Buffer.from(webp, 'base64')); await p.context().close();
   } catch (e) { bad.push(`${id} ${kind}: ${e.message.split('\n')[0]}`); }
 } }));
+// The one-page guide for golfers, from guide.html, with the pictures just taken
+{ const g = await b.newPage(); await g.goto(site + 'tests/guide.html'); await g.evaluate(() => document.fonts.ready); if (await g.evaluate(() => document.body.scrollHeight > document.body.clientHeight + 1)) bad.push('guide.html runs past one page'); await g.pdf({ path: path.join(root, 'golf-trip/golfer-guide.pdf'), preferCSSPageSize: true, printBackground: true }); }
 await b.close(); server.close(); console.log(bad.length ? bad.join('\n') : 'All the pictures are in golf-trip/pictures.'); process.exit(bad.length ? 1 : 0);

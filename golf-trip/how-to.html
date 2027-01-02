@@ -25,6 +25,7 @@
 <main class="setup guide">
 <div data-page><h2 class="title">Help</h2><p>Choose a topic to open it. The <b>Features</b> menu in the app has a picture of everything it can do. On a phone or tablet, tap your name at the top right for My trips, Features and Help.</p></div>
 <div id="find" hidden><label for="q">Search Help</label><input type="search" id="q" autocomplete="off" placeholder="Try sync, private or calendar"><p class="note" id="hits" role="status"></p>
+<button type="button" class="link" id="everything" hidden>Show the trip owner’s topics too</button>
 <div class="seg" role="group" aria-label="Who the directions are for"><button type="button" data-for="golfers">For golfers</button><button type="button" data-for="owner">For the trip owner</button></div></div>
 
 <section class="topics" id="golfers"><h2>For golfers</h2>
@@ -33,6 +34,8 @@
 <li>On <b>Go through</b>, choose Yes, Maybe or No for each course. Add a short note if you like, such as “too far”.</li>
 <li>On <b>Picks</b>, see everyone’s votes. If you have picks left, click <b>Vote on them</b>.</li></ol>
 <p class="note">Change a vote by choosing a different answer. To take it back, click <b>Remove</b> on Picks.</p>
+<picture><source media="(max-width: 619px)" srcset="pictures/vote-phone.webp" width="780" height="1040"><img class="pic" src="pictures/vote-mac.webp" width="1695" height="1020" loading="lazy" alt="Yes, Maybe and No at the bottom of a course on Go through"></picture>
+<a class="btn go" href="./" data-go="review">Take me there</a>
 </details>
 
 <details class="panel topic" id="plan" data-words="day plan calendar tee time money pay owe paid share copy confirmation number leave by playing"><summary><h3>See the plan, tee times and what you owe</h3></summary>
@@ -40,6 +43,8 @@
 <li>Once a round is booked, click <b>Add to my calendar</b> and open the file, or choose <b>Google Calendar</b>. If the time changes, add it again and delete the old one.</li>
 <li><b>Leave by</b> is the drive plus 30 minutes at the course, unless the owner typed a different time.</li>
 <li><b>Who owes what</b> shows who to pay back. The app only keeps track, and doesn’t move money.</li></ul>
+<picture><source media="(max-width: 619px)" srcset="pictures/calendar-phone.webp" width="780" height="1040"><img class="pic" src="pictures/calendar-mac.webp" width="1695" height="1020" loading="lazy" alt="The trip calendar: tee times, when to leave, who’s playing and the confirmation number for each day"></picture>
+<a class="btn go" href="./" data-go="calendar">Take me there</a>
 </details>
 
 </section>
@@ -56,7 +61,7 @@
 <li>Save it as an Excel file (.xlsx). Leave the other tabs alone, because they tell Claude what to do.</li>
 <li>At <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a>, start a chat, attach the file, and send: <b>Build the golf trip workbook from this file.</b></li>
 <li>Download the Excel file it makes. In the app, open <b>My trips</b>, choose <b>Start a new trip</b>, then <b>Choose an Excel file</b>.</li></ol>
-<a class="btn go" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a>
+<div class="acts"><a class="btn go" href="./" data-go="newtrip">Take me there</a><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a></div>
 <img src="starter.png" alt="The first tab of the starter file: questions on the left, yellow cells for your answers, and examples on the right" loading="lazy">
 <p class="note">Claude can make mistakes, and prices change, so check with the course before you book. To make the list without Claude, type your courses into the blank tabs from row 5 down. Only the course name is required.</p>
 </details>
@@ -68,12 +73,18 @@
 <li>Add each golfer, and send each one their own link. To add more later, go to <b>Picks</b> and click <b>Invite golfers</b>.</li>
 <li>On <b>Location</b>, enter where you’re staying and click <b>Get drive times</b>. <b>See it in Google Maps</b> shows whether it’s the right place.</li></ol>
 <p class="note">If a link gets out, click <b>New link</b> beside that golfer. The old one stops working.</p>
+<p class="sub"><b>Connecting the sheet, in pictures</b></p>
+<ol class="shots" tabindex="0" aria-label="Steps in pictures"><li><p><b>1.</b> In this app, click <b>Copy the script</b>.</p><picture><source media="(max-width: 619px)" srcset="pictures/sheet-1-phone.webp" width="780" height="1040"><img class="pic" src="pictures/sheet-1-mac.webp" width="1695" height="1020" loading="lazy" alt="In this app, click Copy the script."></picture></li><li><p><b>2.</b> In your Google Sheet, choose <b>Extensions</b>, then <b>Apps Script</b>.</p><picture><source media="(max-width: 619px)" srcset="pictures/sheet-2-phone.webp" width="780" height="1040"><img class="pic" src="pictures/sheet-2-mac.webp" width="1695" height="1020" loading="lazy" alt="In your Google Sheet, choose Extensions, then Apps Script."></picture></li><li><p><b>3.</b> In the new tab, replace the code with the script, then click the save icon.</p><picture><source media="(max-width: 619px)" srcset="pictures/sheet-3-phone.webp" width="780" height="1040"><img class="pic" src="pictures/sheet-3-mac.webp" width="1695" height="1020" loading="lazy" alt="In the new tab, replace the code with the script, then click the save icon."></picture></li><li><p><b>4.</b> Click <b>Deploy</b>, then <b>New deployment</b>. Choose <b>Web app</b>, and give access to <b>Anyone</b>.</p><picture><source media="(max-width: 619px)" srcset="pictures/sheet-4-phone.webp" width="780" height="1040"><img class="pic" src="pictures/sheet-4-mac.webp" width="1695" height="1020" loading="lazy" alt="Click Deploy, then New deployment. Choose Web app, and give access to Anyone."></picture></li><li><p><b>5.</b> Click <b>Deploy</b>, allow access, and copy the <b>Web app</b> link.</p><picture><source media="(max-width: 619px)" srcset="pictures/sheet-5-phone.webp" width="780" height="1040"><img class="pic" src="pictures/sheet-5-mac.webp" width="1695" height="1020" loading="lazy" alt="Click Deploy, allow access, and copy the Web app link."></picture></li><li><p><b>6.</b> Back in this app, paste the link, type your name and click <b>Connect</b>.</p><picture><source media="(max-width: 619px)" srcset="pictures/sheet-6-phone.webp" width="780" height="1040"><img class="pic" src="pictures/sheet-6-mac.webp" width="1695" height="1020" loading="lazy" alt="Back in this app, paste the link, type your name and click Connect."></picture></li></ol>
+<p class="note">Google’s own screens are drawn here, so yours will look a little different.</p>
+<div class="acts"><a class="btn go" href="./" data-go="setup">Take me there</a><a class="btn" href="golfer-guide.pdf" target="_blank" rel="noopener">One-page guide for golfers</a></div>
 </details>
 
 <details class="panel topic" id="after" data-words="vote by date deadline price age old checked days out booking reminder"><summary><h3>Set a deadline and check prices</h3></summary>
 <ul><li><b>Vote by:</b> set the date on <b>Picks</b>. Golfers see it with how many picks they have left. They can still vote after it.</li>
 <li><b>Price age:</b> prices checked over three weeks ago are flagged. After confirming one with the course, click <b>I checked it today</b> on <b>Go through</b>. To change a price, edit the sheet.</li>
 <li><b>When to book:</b> under each booking date is how many days out that course sells tee times. Picks can put a reminder in your calendar.</li></ul>
+<picture><source media="(max-width: 619px)" srcset="pictures/vote-by-phone.webp" width="780" height="1040"><img class="pic" src="pictures/vote-by-mac.webp" width="1695" height="1020" loading="lazy" alt="The Vote by date on Picks"></picture>
+<a class="btn go" href="./" data-go="picks">Take me there</a>
 </details>
 
 <details class="panel topic" id="days" data-words="day plan tee time booked money pay owe paid back share copy fill cost calendar confirmation number leave by playing"><summary><h3>Plan the days and split the cost</h3></summary>
@@ -83,6 +94,8 @@
 <li>Click <b>Calendar</b> at the top to see the trip day by day, the way your golfers see it.</li>
 <li>If one golfer pays for a round, choose them under <b>Paid by</b>, and check who it was for. Click <b>Mark as paid</b> when someone pays it back.</li>
 <li>Click <b>Copy plan</b> or <b>Share plan</b> to send the plan to your group chat.</li></ol>
+<picture><source media="(max-width: 619px)" srcset="pictures/plan-phone.webp" width="780" height="1040"><img class="pic" src="pictures/plan-mac.webp" width="1695" height="1020" loading="lazy" alt="Day plan: a course, tee time, cost and Booked box for each day"></picture>
+<a class="btn go" href="./" data-go="edit">Take me there</a>
 </details>
 
 <details class="panel topic" id="add" data-words="new course missing row excel by hand"><summary><h3>Add a course that isn’t listed</h3></summary>
@@ -94,18 +107,22 @@
 <ol><li>On the <b>Courses</b> tab, use the first empty row at the bottom. Type the name, city and anything else you know, with “Estimate” for <b>Price basis</b>.</li>
 <li>If you fill in the other three tabs, use the same row number and spell the name the same.</li>
 <li>Reload the app, or choose the Excel file again under the same name. If the course isn’t on <b>Narrow down</b>, click <b>Clear filters</b>.</li></ol>
+<a class="btn go" href="./" data-go="add">Take me there</a>
 </details>
 
 <details class="panel topic" id="scorecards" data-words="scorecard score card hole par handicap yards tees rating slope 27 nines"><summary><h3>Add scorecards</h3></summary>
-<p>A course’s scorecard shows on <b>Go through</b>, with a button for each tee. It comes from a tab named <b>Scorecards</b> in your Google Sheet or Excel file.</p>
+<p>A course’s scorecard shows on <b>Go through</b>, with a button for each tee. The easiest way is to have Claude fill them in: answer <b>How many scorecards?</b> when you start a trip.</p>
+<p>They come from a tab named <b>Scorecards</b> in your Google Sheet or Excel file, which you can also fill in yourself.</p>
+<a class="btn go" href="./" data-go="review">Take me there</a>
+<details class="more"><summary>Fill in the tab yourself</summary>
 <ol><li>With a Google Sheet, <a href="#update">update your sheet’s script</a> first.</li>
-<li>Add a tab and name it exactly <b>Scorecards</b>. In its first row, type these headings: Course, Card, Row, the numbers 1 to 18, Rating, Slope, Source. A new starter file already has the tab, and Claude fills in the cards you ask for there.</li>
+<li>Add a tab and name it exactly <b>Scorecards</b>. In its first row, type these headings: Course, Card, Row, the numbers 1 to 18, Rating, Slope, Source.</li>
 <li>Add a line for each row of the printed card. Under <b>Row</b>, write <b>Par</b>, <b>Handicap</b>, or the name of a tee, such as Blue. Repeat the course’s name on every line, spelled as on the Courses tab.</li>
 <li>Reload the app.</li></ol>
-<ul><li>A card needs the Par line and at least one tee. Leave a hole blank if you don’t know it.</li>
+<ul><li>A card needs the Par line and at least one tee. Leave a hole blank if you don’t know it. Don’t add totals, because the app adds them up.</li>
 <li>For 27 holes, make a card for each pair of nines, and name it under <b>Card</b>, such as “North + South”. Otherwise leave Card blank.</li>
-<li>Don’t add totals. The app adds them up.</li></ul>
-<p class="note">A course without a built-in scorecard keeps its link to one, if the sheet has it.</p>
+<li>A course without a built-in scorecard keeps its link to one, if the sheet has it.</li></ul>
+</details>
 </details>
 
 <details class="panel topic" id="update" data-words="apps script deploy version new features paste"><summary><h3>Update your sheet’s script</h3></summary>
@@ -116,6 +133,9 @@
 <li>Still in that tab, click <b>Deploy</b>, then <b>Manage deployments</b>. Don’t choose New deployment, because that makes a different link.</li>
 <li>Click the pencil. Under <b>Version</b>, choose <b>New version</b>, then click <b>Deploy</b>.</li>
 <li>Back in the app, click <b>I’ve updated it</b>.</li></ol>
+<ol class="shots" tabindex="0" aria-label="Steps in pictures"><li><p><b>1.</b> In the script editor, replace the code with the new script, then click the save icon.</p><picture><source media="(max-width: 619px)" srcset="pictures/sheet-3-phone.webp" width="780" height="1040"><img class="pic" src="pictures/sheet-3-mac.webp" width="1695" height="1020" loading="lazy" alt="In the script editor, replace the code with the new script, then click the save icon."></picture></li><li><p><b>2.</b> Click <b>Deploy</b>, then <b>Manage deployments</b>.</p><picture><source media="(max-width: 619px)" srcset="pictures/update-1-phone.webp" width="780" height="1040"><img class="pic" src="pictures/update-1-mac.webp" width="1695" height="1020" loading="lazy" alt="Click Deploy, then Manage deployments."></picture></li><li><p><b>3.</b> Click the pencil, choose <b>New version</b>, then click <b>Deploy</b>.</p><picture><source media="(max-width: 619px)" srcset="pictures/update-2-phone.webp" width="780" height="1040"><img class="pic" src="pictures/update-2-mac.webp" width="1695" height="1020" loading="lazy" alt="Click the pencil, choose New version, then click Deploy."></picture></li></ol>
+<p class="note">Google’s own screens are drawn here, so yours will look a little different.</p>
+<a class="btn go" href="./" data-go="update">Take me there</a>
 </details>
 
 <details class="panel topic" id="sheet" data-words="sort sorting formulas tabs headings columns edit price ref error"><summary><h3>Change your Google Sheet safely</h3></summary>
@@ -126,7 +146,7 @@
 <p class="sub"><b>Leave as they are</b></p>
 <ul><li>The names of the four course tabs, and the column headings.</li>
 <li>Course names, once voting starts. Votes are matched to the name.</li>
-<li>The app’s own tabs: Golfers, Votes, Day plan, Drive times, Paid back, Price checks and Trip settings.</li></ul>
+<li>The app’s own tabs: Golfers, Votes, Day plan, Drive times, Paid back, Price checks, Trip settings and Saved filters.</li></ul>
 <p class="note">Sort in the app, not in the sheet. Sorting a tab can put prices beside the wrong course if its formulas point to rows on another tab. If a cell shows #REF! or #N/A, fix it, because the app can’t read it.</p>
 </details>
 
@@ -140,6 +160,8 @@
 <li><b>Weather</b> is the forecast for the hours you’ll be playing. It starts two weeks before each round, and it’s more reliable in the last few days. Without a connection, you see the last one your device got.</li>
 <li><b>Sunset</b> is there from the start. If a round would end after dark, it says so. It counts 4½ hours for 18 holes, and 2¼ for 9.</li>
 <li>If a course says it has no location yet, the trip owner can add it by getting drive times on <b>Location</b>.</li></ul>
+<picture><source media="(max-width: 619px)" srcset="pictures/today-phone.webp" width="780" height="1040"><img class="pic" src="pictures/today-mac.webp" width="1695" height="1020" loading="lazy" alt="The Today screen: time left until you leave, the tee time, directions and more"></picture>
+<a class="btn go" href="./" data-go="today">Take me there</a>
 </details>
 
 <details class="panel topic" id="narrow" data-words="filter sort map price city rating compare search find slope difficulty drive free cancel golfnow stars votes"><summary><h3>Narrow down the courses</h3></summary>
@@ -154,6 +176,8 @@
 <li>Tap a course’s name on <b>Narrow down</b> or <b>Picks</b> to see its details. Its website and tee times are right under the name, and its scorecard is below the prices if your list has one.</li>
 <li>A ~ before a price means an estimate, because that course isn’t selling your dates yet.</li>
 <li>On your own, <b>Picks</b> shows your choices and the cost. Print them or save them to Excel.</li></ul>
+<picture><source media="(max-width: 619px)" srcset="pictures/filters-phone.webp" width="780" height="1040"><img class="pic" src="pictures/filters-mac.webp" width="1695" height="1020" loading="lazy" alt="The filters beside the list of courses"></picture>
+<a class="btn go" href="./" data-go="list">Take me there</a>
 </details>
 
 <details class="panel topic" id="limits" data-words="my limits group fits everyone budget top price longest drive saved filters"><summary><h3>Find courses that fit everyone</h3></summary>
@@ -166,6 +190,8 @@
 <li>If your list has no price, drive time, rating or slope for a course, it doesn’t count as a fit for anyone who set that limit. The app says what’s missing.</li>
 <li>Golfers who haven’t set limits aren’t counted.</li>
 <li><b>Everyone in the group can see your limits, including your top price.</b> To take them back, click <b>Save or change filters</b>, then <b>Remove my limits</b>.</li></ul>
+<picture><source media="(max-width: 619px)" srcset="pictures/limits-phone.webp" width="780" height="1040"><img class="pic" src="pictures/limits-mac.webp" width="1695" height="1020" loading="lazy" alt="Under a course’s vote buttons: how many golfers it fits, and why not the others"></picture>
+<a class="btn go" href="./" data-go="list">Take me there</a>
 </details>
 
 <details class="panel topic" id="trips" data-words="my trips several multiple more than one switch past old history remove list"><summary><h3>Keep track of several trips</h3></summary>
@@ -177,26 +203,29 @@
 <li>The list doesn’t sync. Open each trip’s link once on your other devices.</li>
 <li>A Home Screen icon on an iPhone or iPad always opens the trip it was made for. You can switch to another from there.</li>
 <li>The app keeps one Excel file at a time. Opening another takes its place.</li></ul>
+<a class="btn go" href="./" data-go="trips">Take me there</a>
 </details>
 
 <details class="panel topic" id="devices" data-words="sync syncing devices ipad iphone android mac add to home screen icon install"><summary><h3>Use it on your phone, tablet and computer</h3></summary>
-<p>With a Google Sheet, open your own link once on each device. They all show the same votes, notes and day plan. A change on one shows up on the others within about 30 seconds.</p>
-<ul><li>To get the link there, text it to yourself or save it in Notes. A regular browser window then remembers it.</li>
+<p>With a Google Sheet, open your own link once on each device. They all show the same votes, notes and day plan, within about 30 seconds. With an Excel file, nothing syncs.</p>
+<p>To open your trip from an icon, open your own link, then tap <b>Add to Home Screen</b> on Location.</p>
+<ol class="shots" tabindex="0" aria-label="Steps in pictures"><li><p><b>1.</b> On <b>Location</b>, tap <b>Add to Home Screen</b>.</p><img class="pic phone" src="pictures/home-1-phone.webp" width="780" height="1040" loading="lazy" alt="On Location, tap Add to Home Screen."></li><li><p><b>2.</b> On an iPhone or iPad, follow the steps it shows. On Android, tap <b>Install</b> and you’re done.</p><img class="pic phone" src="pictures/home-2-phone.webp" width="780" height="1040" loading="lazy" alt="On an iPhone or iPad, follow the steps it shows. On Android, tap Install and you’re done."></li><li><p><b>3.</b> In the Share menu, tap <b>Add to Home Screen</b>, then <b>Add</b>.</p><img class="pic phone" src="pictures/home-3-phone.webp" width="780" height="1040" loading="lazy" alt="In the Share menu, tap Add to Home Screen, then Add."></li></ol>
+<a class="btn go" href="./" data-go="start">Take me there</a>
+<details class="more"><summary>More about icons and devices</summary>
+<ul><li>To get your link on another device, text it to yourself or save it in Notes. A regular browser window then remembers it.</li>
 <li>Use only your own link. If two people share one, their votes replace each other. The trip owner’s link is under <b>Invite golfers</b> on Picks.</li>
-<li>Filters, sorting and chosen cities stay separate on each device.</li>
-</ul>
-<p class="sub"><b>Add to Home Screen</b></p>
-<p>On a phone or tablet, open your own link, then tap <b>Add to Home Screen</b> on Location. If you closed that prompt, tap your name at the top right to find the button.</p>
-<ul><li><b>iPhone or iPad:</b> the app shows the steps and points to the Share button. The icon keeps your own link, so it opens your trip under your name.</li>
-<li>Start with the app’s button. If you use Share without it, the icon won’t know who you are. For five minutes after you tap the button, your own link is in the page’s address, so don’t send the page to anyone.</li>
-<li><b>Android:</b> tap the button, then <b>Install</b>. The icon opens the trip you used last. If there’s no button, look in the browser’s menu.</li>
-<li><b>If the icon shows sample courses</b>, or you got a new link, paste your own link into the box on Location. You can also delete the icon and add it again.</li>
+<li>Filters, sorting and chosen cities stay separate on each device. Filters you save follow you.</li>
+<li><b>iPhone or iPad:</b> start with the app’s button. If you use Share without it, the icon won’t know who you are. For five minutes after you tap it, your own link is in the page’s address, so don’t send the page to anyone.</li>
+<li><b>Android:</b> the icon opens the trip you used last. If there’s no button, look in the browser’s menu.</li>
+<li>If you closed the button on Location, tap your name at the top right to find it.</li>
 <li><b>With an Excel file on an iPhone or iPad</b>, the icon has its own memory. Open the file there again. Votes in Safari and in the icon stay separate.</li></ul>
-<p class="note">With an Excel file, nothing syncs. Each device has its own list and votes.</p>
+</details>
 </details>
 
 <details class="panel topic" id="privacy" data-words="private window incognito safe secure data sync device google who can see"><summary><h3>Your information and privacy</h3></summary>
-<p>There’s no account, no ads and no tracking. Your courses and votes are never sent to this website, so its maker can’t see them or get them back for you. Where they’re kept depends on how you use the app.</p>
+<p>There’s no account, no ads and no tracking. With an Excel file, everything stays in your browser on one device. With a Google Sheet, it’s in the trip owner’s Google account, and every golfer with a link can see it.</p>
+<p>The website itself never gets your courses or votes. Keep your own link to yourself, because it works like a key.</p>
+<details class="more"><summary>More about your information</summary>
 <p class="sub"><b>On your own, with an Excel file</b></p>
 <ul><li>Your courses, votes, notes and day plan stay in the browser you’re using, on that device.</li>
 <li>Nothing syncs. Another phone, computer or browser won’t have them.</li>
@@ -223,12 +252,20 @@
 <li><b>GitHub</b>, which hosts this website, can see your internet address when you open the app, as any web host can. It doesn’t get your courses or votes.</li></ul>
 <p class="note">The site’s <a href="/terms/">terms and privacy page</a> covers all the apps here.</p>
 </details>
+</details>
 
 <details class="panel topic" id="questions" data-words="questions missing link disappeared votes gone version reload real sample"><summary><h3>Fix a problem</h3></summary>
 <dl class="faq"><dt>The app says my link is missing, or asks who I am.</dt><dd>Open your own link again. In a Home Screen icon, paste it into the box on <b>Location</b>. Your votes are still in the sheet.</dd>
 <dt>My votes disappeared.</dt><dd>With a Google Sheet, open your own link again. Without one, votes stay in one browser on one device, and a private window or clearing your browser’s data removes them.</dd>
+<dt>The Home Screen icon opens the sample courses.</dt><dd>It doesn’t know your link. Paste your own link into the box on <b>Location</b>, or delete the icon and add it again with the app’s button.</dd>
+<dt>My vote didn’t reach the sheet.</dt><dd>Check your connection and vote again. The app puts your vote back to what the sheet has, so what you see is what’s saved.</dd>
+<dt>A price shows a dash, or is missing.</dt><dd>Your list has no price for that day and time. Try <b>Noon–2</b> or <b>After 2</b>. If you own the sheet, look for #REF! or #N/A on <b>Prices by day</b>, and check that the headings haven’t changed.</dd>
+<dt>There are no drive times, or no map.</dt><dd>The trip owner enters where you’re staying on <b>Location</b> and clicks <b>Get drive times</b>. If a course has none, check its address in the sheet.</dd>
+<dt>There’s no forecast.</dt><dd>It starts two weeks before each round, and the course needs a location, which comes with the drive times.</dd>
 <dt>A new feature isn’t there.</dt><dd>Reload the page. The version number is at the bottom of every screen in the app, and the app offers to reload when a newer one is ready.</dd>
 <dt>A course isn’t on the list.</dt><dd>On <b>Narrow down</b>, click <b>Clear filters</b>. Private courses stay hidden until you check <b>Private</b>.</dd>
+<dt>My sheet won’t connect.</dt><dd>Use the <b>Web app</b> link, which ends in /exec, not the sheet’s own address. In Apps Script, <b>Who has access</b> has to be <b>Anyone</b>. The sheet also needs a tab named <b>Courses</b>.</dd>
+<dt>The app says my sheet still has the older script.</dt><dd>In <b>Manage deployments</b>, click the pencil and choose <b>New version</b> before you click <b>Deploy</b>. Saving the script isn’t enough.</dd>
 <dt>Are the first courses I see real?</dt><dd>No. They’re made up, so you can try the app before you have your own list.</dd></dl>
 </details>
 
