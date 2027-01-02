@@ -4,6 +4,7 @@
 // to: a screen of its own. since: the version it came in, for the New tag. steps: [picture, caption] for the harder ones
 export const FEATURES = [
   ['start', 'Location', [
+    { name: 'Needs you', what: 'What’s left for you to do, and a list of your own to check off', id: 'needs', since: 1.21, more: 'The app adds items from your trip, such as votes left or a round to book, and takes them away once they’re done. In the app, only you see the ones you type.', help: 'needs' },
     { name: 'Course list', what: 'Open an Excel file, or try the sample courses', id: 'course-list', more: 'Choose the Excel file Claude made for your trip, or connect a Google Sheet to share the list with your group.', help: 'list' },
     { name: 'Vote as a group', what: 'Connect a Google Sheet so everyone shares one list', id: 'sheet', owner: true, to: 'setup', more: 'You do this once, on a computer, in about five minutes. Your golfers only open a link.', help: 'group', steps: [
       ['sheet-1', 'In this app, click <b>Copy the script</b>.'], ['sheet-2', 'In your Google Sheet, choose <b>Extensions</b>, then <b>Apps Script</b>. The script editor opens in a new tab.'], ['sheet-3', 'In that tab, select all the code and delete it. Paste the script, then click the save icon.'],
