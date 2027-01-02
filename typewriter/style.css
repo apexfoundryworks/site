@@ -57,6 +57,10 @@ button:disabled { opacity: .45; cursor: default; }
 .key.down .cap, .key.on .cap { transform: translateY(calc(4px * var(--s))); box-shadow: inset 0 0 0 calc(2.5px * var(--s)) #C8D3D3, 0 calc(1px * var(--s)) 0 var(--under); }
 #app[data-kind=ball] .key.down .cap, #app[data-kind=ball] .key.on .cap { box-shadow: inset 0 calc(-5px * var(--s)) 0 rgba(0, 0, 0, .14), 0 calc(1px * var(--s)) 0 var(--under); }
 
+/* The line under every screen. On an iPhone it sits just above the bar at the bottom of the glass. */
+#legal { flex: none; padding: 0 8px max(0px, env(safe-area-inset-bottom) - 14px); border-top: 1px solid var(--line); background: var(--bar); color: var(--muted); font-size: clamp(9.5px, 2.85vw, 12px); line-height: 24px; text-align: center; white-space: nowrap; }
+#legal a { display: inline-block; padding: 0 3px; color: inherit; }
+
 /* iPhones and iPads only: Silent Mode can mute the page, and the page cannot tell */
 #hint { position: absolute; top: 8px; z-index: 1; display: flex; align-items: center; padding-left: 14px; border-radius: 99px; background: var(--bar); box-shadow: 0 3px 10px rgba(0, 0, 0, .35); font-size: 14px; font-weight: 600; white-space: nowrap; }
 #hint button { width: 40px; height: 36px; border: 0; background: none; font-size: 20px; line-height: 1; }
@@ -120,7 +124,7 @@ button:disabled { opacity: .45; cursor: default; }
   #timer:not([hidden]) ~ #setupButton { display: none; }
 }
 /* Phones and small tablets: full-width keys under a close-up of the machine */
-.compact #keyboard { width: 100%; height: auto; padding: 0 max(3px, env(safe-area-inset-right)) max(4px, env(safe-area-inset-bottom)) max(3px, env(safe-area-inset-left)); background: var(--well); }
+.compact #keyboard { width: 100%; height: auto; padding: 0 max(3px, env(safe-area-inset-right)) 4px max(3px, env(safe-area-inset-left)); background: var(--well); }
 .compact .well { width: 100%; max-width: 860px; padding: 4px 0 2px; background: none; }
 .compact .key { flex: var(--f) 1 0; width: auto; min-width: 0; height: var(--h); padding: 2px 1.5px 4px; }
 .compact .cap { border-radius: 99px; font-size: 18px; box-shadow: inset 0 0 0 1.5px #C8D3D3, 0 3px 0 var(--under); }
@@ -180,6 +184,7 @@ button:disabled { opacity: .45; cursor: default; }
   #bar .btn { height: 30px; padding: 0 9px; font-size: 13px; }
   #bar .seg button { height: 24px; padding: 0 8px; font-size: 13px; }
   #home svg { width: 26px; height: 26px; }
+  #legal { font-size: 11px; line-height: 18px; }
   #status { font-size: 12px; line-height: 1.2; white-space: normal; }
 }
 
