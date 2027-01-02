@@ -793,17 +793,17 @@ for (const D of ['iPhone 320', 'Mac']) {
   await page.waitForFunction(() => window.golf.shared.courses.length === 3);
   await test(D, 'find a course: near me, search, pick tees, then tee off there', async () => {
     await page.click('[data-act=newRound]');
-    await page.waitForSelector('#sheet #fcList .item');
-    await page.waitForFunction(() => /within 10 miles/.test(document.querySelector('#fcList').textContent));
-    const names = await page.locator('#fcList .item b').allTextContents();
-    ok(names.join('|') === 'Aspen Meadows|Cedar Flats', 'nearest first, far course hidden: ' + names.join('|'));
+    await page.waitForSelector('#sheet #fcList .clpick');
+    await page.waitForFunction(() => /Closest first/.test(document.querySelector('#fcList').textContent));
+    const names = await page.locator('#fcList .clpick b').allTextContents();
+    ok(names.join('|') === 'Aspen Meadows|Cedar Flats|Pine Hollow', 'nearest first: ' + names.join('|'));
     ok(/mi/.test(await page.locator('#fcList .dist').first().textContent()), 'distance shown');
     await page.screenshot({ path: path.join(out, `${D}-find-near-me.png`) });
     await page.fill('#fcQ', 'pine');
-    ok((await page.locator('#fcList .item b').allTextContents()).join() === 'Pine Hollow', 'search finds the far course');
-    ok(await page.locator('#fcList .findcount').textContent() === '1 course found', 'search count');
+    ok((await page.locator('#fcList .clpick b').allTextContents()).join() === 'Pine Hollow', 'search');
+    ok(await page.locator('#fcList .clhead').textContent() === '1 course found', 'search count');
     await page.fill('#fcQ', '');
-    await page.click('#fcList [data-c="aspen-meadows"]');
+    await page.click('#fcList .clpick[data-c="aspen-meadows"]');
     await page.click('#fcList [data-act=findTee][data-t="White"]');
     await page.waitForSelector('#sheet #nrCourse');
     ok(await page.$eval('#nrCourse', s => s.options[s.selectedIndex].text) === 'Aspen Meadows · White', 'new round has the course picked');
@@ -848,20 +848,18 @@ for (const D of ['iPhone 320', 'Mac']) {
     await page.unroute('https://api.github.com/**');
     await page.click('[data-go=play] >> visible=true');
   });
-  await test(D, 'Settings: Near me distance', async () => {
+  await test(D, 'Settings: Online search distance, and A to Z in Find a course', async () => {
     await tap(page, '#menuBtn'); await page.click('#sheet [data-act=settings]');
     await page.click('#sheet [data-act=radius][data-v="5"]');
     ok(await page.evaluate(() => window.golf.settings.radius === 5), 'saved');
     await page.click('[data-act=closeSettings]');
     await page.click('[data-go=courses] >> visible=true');
     await page.click('#courses [data-act=findCourse]');
-    await page.waitForFunction(() => /within 5 miles/.test(document.querySelector('#fcList').textContent));
-    ok((await page.locator('#fcList .item b').allTextContents()).join() === 'Aspen Meadows', 'only the closest one now');
-    await page.click('[data-act=findNear][data-v="0"]');
-    ok(await page.locator('#fcList .item').count() === 3, 'All courses');
-    ok(await page.locator('#fcList .findcount').textContent() === '3 courses', 'All courses count');
+    await page.waitForFunction(() => /Look online near me · 5 mi/.test(document.querySelector('#fcList').textContent));
+    await page.click('#fcList [data-act=listNear][data-v="0"]');
+    ok(await page.locator('#fcList .clpick').count() === 3 && await page.locator('#fcList .clrow .dist').count() === 0, 'A to Z shows every course');
     await page.fill('#fcQ', 'zzz');
-    ok(await page.locator('#fcList .findcount').textContent() === '0 courses found', 'no match count');
+    ok(/No course matches “zzz”/.test(await page.locator('#fcList').textContent()), 'no match');
     await page.fill('#fcQ', '');
     const sw = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     ok(sw, 'no sideways scrolling');
@@ -869,7 +867,7 @@ for (const D of ['iPhone 320', 'Mac']) {
   });
   await ctx.close();
 
-  await test(D, 'find a course: with location off, the note and the count of every course', async () => {
+  await test(D, 'find a course: with location off, the note and every course', async () => {
     const off = await browser.newContext({ ...vp, serviceWorkers: 'block' });
     try {
       await off.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(LIST) }));
@@ -878,7 +876,7 @@ for (const D of ['iPhone 320', 'Mac']) {
       await p.waitForFunction(() => window.golf.shared.courses.length === 3);
       await p.click('[data-go=courses] >> visible=true'); await p.click('#courses [data-act=findCourse]');
       const heads = await p.locator('#fcList > .findhead').allTextContents();
-      ok(heads.length === 2 && /^Location is off/.test(heads[0]) && heads[1] === '3 courses', heads.join('|'));
+      ok(heads.length === 1 && /^Location is off/.test(heads[0]) && await p.locator('#fcList .clpick').count() === 3, heads.join('|'));
       await p.screenshot({ path: path.join(out, `${D}-find-location-off.png`) });
     } finally { await off.close(); current = null; }
   });
@@ -1053,9 +1051,9 @@ for (const D of ['iPhone 320', 'Mac']) {
       await shut();
     });
     await test(D, 'Google Sheet: Near me and search find its courses, and every tee can be picked', async () => {
-      await page.click('#courses [data-act=findCourse]'); await page.waitForFunction(() => /1 course within/.test(document.querySelector('#fcList').textContent));
-      ok(await page.locator('#fcList > .list .item').count() === 1, 'only the one near me');
-      await page.fill('#fcQ', 'nines north'); ok(await page.locator('#fcList > .list .item').count() === 1, 'search');
+      await page.click('#courses [data-act=findCourse]'); await page.waitForFunction(() => /Closest first/.test(document.querySelector('#fcList').textContent));
+      ok(/^Juniper Run/.test(await page.locator('#fcList .clpick').first().textContent()) && await page.locator('#fcList .clpick').count() === 3, 'the closest first, and courses with no location last');
+      await page.fill('#fcQ', 'nines north'); ok(await page.locator('#fcList .clpick').count() === 1, 'search');
       await page.fill('#fcQ', 'juniper'); await page.click('[data-c=gs-juniper-run]');
       ok(await page.locator('[data-act=findTee]').count() === 3, 'three tees'); await page.screenshot({ path: path.join(out, `${D}-sheet-find.png`) });
       await page.click('[data-act=findTee][data-t=Blue]');
@@ -1065,10 +1063,10 @@ for (const D of ['iPhone 320', 'Mac']) {
     await test(D, 'Course scorecards: browse, pick tees, compare, print a blank card, and start a round from the card', async () => {
       const phone = vp.viewport.width < 900, S = page.locator('#summary');
       await page.click('[data-go=summary] >> visible=true'); await page.waitForSelector('#summary .cc');
-      ok(await S.locator('#ccList .item').count() === 4, 'every course in the sheet, and the added one only once');
+      ok(await S.locator('#ccList .clpick').count() === 3, 'every course in the sheet, the added one only once and a 27-hole club on one row');
       ok(await S.locator('.ccmain').isVisible() === !phone, 'phones show the list first');
       await page.screenshot({ path: path.join(out, `${D}-cards-list.png`), fullPage: true });
-      await page.fill('#ccQ', 'juniper'); ok(await S.locator('#ccList .item').count() === 1, 'search');
+      await page.fill('#ccQ', 'juniper'); ok(await S.locator('#ccList .clpick').count() === 1, 'search');
       await S.locator('#ccList [data-c=gs-juniper-run]').click();
       ok(await S.locator('.cc table.sc').count() === 2 && await S.locator('.cc tr.tee').count() === 6 && !await S.locator('[data-act=ccStart]').count(), 'every tee on both nines, and no start before tees are picked');
       ok(await fits(), 'full card fits'); await page.screenshot({ path: path.join(out, `${D}-cards-full.png`), fullPage: true });
@@ -1223,6 +1221,65 @@ for (const D of ['iPhone 320', 'Mac']) {
   }
 }
 
+// The course list on the Scorecard tab and in Find a course: states, stars, recently played, Near me and 27-hole clubs.
+for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }], ['iPad', { viewport: { width: 820, height: 1180 }, isMobile: true, hasTouch: true }], ['Mac', { viewport: { width: 1440, height: 900 } }]]) {
+  if (ONLY && !D.startsWith(ONLY)) continue;
+  const tee = (name, par) => ({ name, rating: 70, slope: 120, yards: par.map(p => p * 90) }), par = Array(18).fill(4);
+  const mk = (name, city, state, lat, lon) => ({ id: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'), name, city, state, lat, lon, holes: 18, par, hcp: par.map((_, i) => i + 1), tees: [tee('Blue', par), tee('White', par)] });
+  const MANY = { ...LIST, courses: [mk('Zia Mesa', 'Tucson', 'AZ', 32.2, -110.9), mk('Agave', 'Mesa', 'AZ', 33.4, -111.8), mk('Dune Club', 'Indio', 'CA', 33.7, -116.2),
+    ...['Elk + Fox', 'Fox + Owl', 'Owl + Elk'].map(n => mk(`Trio Creek (27 holes): ${n}`, 'Golden', 'CO', 39.76, -105.2)), ...Array.from({ length: 30 }, (_, i) => mk(`Filler ${String(i + 1).padStart(2, '0')}`, 'Denver', 'CO', 39.8 + i / 50, -105))] };
+  const ctx = await browser.newContext({ ...vp, serviceWorkers: 'block', geolocation: { latitude: 39.75, longitude: -105.19 }, permissions: ['geolocation'] });
+  await ctx.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(MANY) }));
+  const page = await openApp(ctx); current = page; page.setDefaultTimeout(8000);
+  await page.waitForFunction(() => window.golf.shared.courses.length === 36);
+  const names = at => page.locator(`${at} .clpick b`).allTextContents(), heads = at => page.locator(`${at} .clhead`).allTextContents().then(a => a.join('|'));
+  const fits = () => page.evaluate(() => { const p = document.querySelector('#sheet .panel'); return document.documentElement.scrollWidth <= innerWidth && (!p || p.scrollWidth <= p.clientWidth + 1); });
+  const card = () => page.click('[data-go=summary] >> visible=true');
+  await test(D, 'course list: state buttons count clubs, and the pick is remembered', async () => {
+    await card(); ok(await page.getAttribute('#ccQ', 'placeholder') === 'Search 34 courses', 'a 27-hole club counts once');
+    ok((await page.locator('#ccCtl .clstates button').allTextContents()).join('|') === 'All 34|AZ 2|CA 1|CO 31', (await page.locator('#ccCtl .clstates button').allTextContents()).join('|'));
+    await page.click('#ccCtl [data-act=listState][data-v=AZ]');
+    ok((await names('#ccList')).join() === 'Agave,Zia Mesa' && await heads('#ccList') === 'Arizona', (await names('#ccList')).join());
+    ok(await page.evaluate(() => document.activeElement.dataset.v) === 'AZ', 'the button keeps the focus');
+    await page.reload(); await page.waitForFunction(() => window.golf && golf.shared.courses.length === 36); await card();
+    ok((await names('#ccList')).join() === 'Agave,Zia Mesa', 'remembered');
+    await page.fill('#ccQ', 'dune'); ok((await names('#ccList')).join() === 'Dune Club', 'search looks in every state');
+    await page.fill('#ccQ', ''); ok((await names('#ccList')).length === 2, 'back to the state'); ok(await fits(), 'fits');
+  });
+  await test(D, 'course list: starred and recently played courses stay on top', async () => {
+    await page.click('#ccList .clstar[data-k^="zia mesa"]');
+    ok(await heads('#ccList') === 'Favorites and recent|Arizona' && (await names('#ccList')).join() === 'Zia Mesa,Agave', await heads('#ccList'));
+    ok(await page.evaluate(() => golf.settings.favs.length === 1 && document.activeElement.matches('.clstar[aria-pressed=true]')), 'saved, and the star keeps the focus');
+    await page.evaluate(() => { const c = golf.shared.courses.find(x => x.name === 'Agave'), lc = { id: 'cl-agave-blue', name: 'Agave', tees: 'Blue', holes: c.par.map(p => ({ par: p })), src: { id: c.id, tee: 'Blue' } };
+      golf.db.courses.push(lc); golf.db.rounds.push({ id: 'r1', courseId: lc.id, course: { name: 'Agave' }, date: '2026-12-01', holes: [], updated: 1, finished: true }); });
+    await page.click('#ccCtl [data-act=listState][data-v=All]');
+    ok((await names('#ccList')).slice(0, 3).join() === 'Zia Mesa,Agave,Dune Club' && /Played recently/.test(await page.locator('#ccList .clpick').nth(1).textContent()), (await names('#ccList')).slice(0, 3).join());
+    await page.screenshot({ path: path.join(out, `${D}-course-list.png`) });
+    await page.click('#ccList .clstar[aria-pressed=true]'); ok(await page.evaluate(() => golf.settings.favs.length === 0), 'a second tap takes the star off');
+    await page.evaluate(() => { golf.db.rounds.length = 0; golf.db.courses.length = 0; });
+  });
+  await test(D, 'course list: Near me sorts by distance, and a 27-hole club opens to its nines', async () => {
+    await page.click('#ccCtl [data-act=listNear][data-v="1"]'); await page.waitForSelector('#ccList .dist');
+    ok((await names('#ccList'))[0] === 'Trio Creek' && (await names('#ccList')).length === 34 && /27 holes/.test(await page.locator('#ccList .clpick').first().textContent()), (await names('#ccList'))[0]);
+    await page.click('#ccList .clpick >> nth=0');
+    ok(await page.locator('.ccnines button').count() === 3 && /Elk \+ Fox/.test(await page.locator('.schead').textContent()), 'nines above the card');
+    await page.click('.ccmain [data-act=ccTee][data-t=Blue]'); await page.click('.ccnines button >> nth=1');
+    ok(/Fox \+ Owl/.test(await page.locator('.schead').textContent()) && /Blue tees/.test(await page.locator('.ccfoot').textContent()), 'other nines, same tees'); ok(await fits(), 'fits');
+    await page.screenshot({ path: path.join(out, `${D}-nines.png`) });
+  });
+  await test(D, 'course list: Find a course has the same list, nearest 20 first', async () => {
+    await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=findCourse]'); await page.waitForSelector('#fcList .dist');
+    ok((await names('#fcList')).length === 20, 'twenty'); await cc(page, '[data-act=listMore]'); ok((await names('#fcList')).length === 34, 'all');
+    await cc(page, '#fcList [data-act=listState][data-v=CA]'); ok((await names('#fcList')).join() === 'Dune Club', 'state in Near me');
+    await page.fill('#fcQ', 'fox owl'); ok((await names('#fcList')).join() === 'Trio Creek', 'search by a nine');
+    await cc(page, '#fcList .clpick'); ok(await page.getAttribute('#fcList .teepick [aria-pressed=true]', 'data-c') === 'trio-creek-27-holes-fox-owl', 'opens on the nines you typed');
+    await cc(page, '[data-act=findNines] >> nth=2'); ok(await fits(), 'fits'); await page.screenshot({ path: path.join(out, `${D}-find-nines.png`) });
+    await cc(page, '[data-act=findTee][data-t=White]'); ok(await page.evaluate(() => golf.db.courses[0].name) === 'Trio Creek (27 holes): Owl + Elk', 'the picked nines and tees are added');
+    ok(!page.errors.length, page.errors.join('; '));
+  });
+  await ctx.close();
+}
+
 // The course list's Google Sheet: everyone gets its courses, with nothing to connect.
 for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, isMobile: true, hasTouch: true }], ['Mac', { viewport: { width: 1440, height: 900 } }]]) {
   if (ONLY && !D.startsWith(ONLY)) continue;
@@ -1239,14 +1296,14 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
       r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: mine ? body(own) : body(names, slope) }); });
     const page = await openApp(ctx); current = page; page.setDefaultTimeout(8000);
     const shut = () => page.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); });
-    const find = async () => { await shut(); await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=findCourse]'); await cc(page, '[data-act=findNear][data-v="0"]'); };
-    const shown = () => page.locator('#fcList > .list .item b').allTextContents().then(a => a.sort().join('|'));
+    const find = async () => { await shut(); await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=findCourse]'); await cc(page, '#fcList [data-act=listNear][data-v="0"]'); };
+    const shown = () => page.locator('#fcList .clpick b').allTextContents().then(a => a.sort().join('|'));
     await test(D, 'course list sheet: a first visit works while the sheet is down or slow, then shows its courses', async () => {
       await page.waitForFunction(() => window.golf.shared.courses.length === 3);
       await find(); ok(await shown() === 'Aspen Meadows|Cedar Flats|Pine Hollow', 'the rest of the list works: ' + await shown());
       mode = 'slow'; await cc(page, '[data-act=reloadCourses]'); await page.waitForTimeout(300); ok(await shown() === 'Aspen Meadows|Cedar Flats|Pine Hollow', 'nothing waits for a slow sheet');
       mode = 'ok'; release(); await page.waitForFunction(() => window.golf.site.courses.length === 2);
-      await page.waitForFunction(() => document.querySelectorAll('#fcList > .list .item').length === 5);
+      await page.waitForFunction(() => document.querySelectorAll('#fcList .clpick').length === 5);
       ok(/^5 courses/.test(await page.locator('#fcInfo').textContent()) && !/SHEET/.test(await page.locator('#fcList').textContent()), 'counted, and not marked as your own sheet');
       ok(/Course locations:.*OpenStreetMap/.test(await page.locator('#sheet').textContent()), 'locations are credited');
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling'); await page.screenshot({ path: path.join(out, `${D}-site-sheet.png`) });

@@ -333,7 +333,7 @@ table.sc.scmini .sv{min-width:21px;height:21px;font-size:12px}
 .cc.under{margin-top:34px;border-top:2px solid var(--line);padding-top:24px}
 .tdot{display:inline-block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.3);margin-right:7px;flex:none}
 .cc .chips button,.ccprint .chips button{display:inline-flex;align-items:center}
-.ccside .item{padding:12px 14px;flex:none}.ccside .item .t span{display:block}
+.ccnines{margin:0 0 10px}.ccnines .label{margin-top:0}
 .ccmain{min-width:0}
 .ccbar{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}
 .cctees{margin:0 0 12px}.cctees button{padding:6px 12px}
@@ -354,8 +354,8 @@ table.sc.scmini .sv{min-width:21px;height:21px;font-size:12px}
 .cccmp .len{width:150px}.cccmp .len i{display:block;height:10px;border-radius:5px;background:var(--fair)}.cccmp tr.on .len i{background:var(--green)}
 @media (min-width:900px){
   .cctwo{display:grid;grid-template-columns:320px minmax(0,1fr);gap:20px;align-items:start}
-  .ccside .list{max-height:max(420px,calc(100vh - 260px));overflow:auto}
-  .ccback{display:none}.ccside .item[aria-pressed=true]{border-color:var(--green);background:var(--soft)}
+  #ccList{max-height:max(420px,calc(100vh - 372px));overflow:auto}
+  .ccback{display:none}.ccside .clrow.on{background:var(--soft)}
   .cc .scA table.sc th:first-child{width:118px}
   .ccprint{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}
 }
@@ -575,11 +575,29 @@ details.quick textarea{display:block;width:100%;min-width:0;box-sizing:border-bo
 
 /* Print: the scorecard only */
 .printonly{display:none}
+/* The course list: Scorecard tab and Find a course */
+.clstates{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.clstates button{flex:1 0 auto;max-width:110px;min-height:40px;border:2px solid var(--line);background:#fff;border-radius:999px;padding:0 6px;font-size:14px;color:var(--muted);white-space:nowrap}
+.clstates b{color:var(--ink)}.clstates .none{opacity:.5}
+.clstates button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#cfe0d5}.clstates button[aria-pressed=true] b{color:#fff}
+.clsort{display:flex;background:#dbe7dd;border-radius:12px;padding:3px}
+.clsort button{flex:1;min-height:38px;border:0;background:none;border-radius:9px;font-size:14px;font-weight:650;color:var(--muted);display:flex;align-items:center;justify-content:center;gap:6px}
+.clsort button[aria-pressed=true]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(24,61,43,.18)}
+.clnote{margin:10px 4px 0}
+.clhead{font-size:12.5px;font-weight:700;color:var(--muted);margin:14px 4px 6px}
+.clbox{background:#fff;border:2px solid var(--line);border-radius:16px;overflow:hidden}
+.clrow{display:flex;align-items:center;gap:6px;border-top:1px solid var(--line)}.clrow:first-child{border-top:0}
+.clpick{flex:1;min-width:0;min-height:45px;border:0;background:none;text-align:left;padding:4px 0 4px 13px;line-height:1.25;color:var(--ink)}
+.clpick b,.clpick span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.clpick b{font-size:15px}.clpick span{font-size:12.5px;color:var(--muted)}
+.clrow .dist{font-size:13px;font-weight:650;color:var(--green)}
+.clstar{width:44px;min-height:44px;border:0;background:none;display:grid;place-items:center;flex:none;padding:0;color:#8fa296}.clstar svg{fill:none}
+.clstar[aria-pressed=true]{color:#c9972b}.clstar[aria-pressed=true] svg{fill:currentColor}
+.clpick:focus-visible,.clstar:focus-visible{outline-offset:-3px}
+.clmore{margin-top:10px}
 /* Find a course (shared course list) */
 .search{display:flex;align-items:center;gap:8px;background:#fff;border:2px solid var(--line);border-radius:14px;padding:0 12px;min-height:48px;color:var(--muted);margin:0 0 10px}
 .search svg{flex:none}
 .search input{flex:1;min-width:0;border:0;outline:0;background:none;font-size:17px;padding:10px 0;-webkit-appearance:none;appearance:none}
-.findmode{margin:0 0 10px}
 .sheetbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:var(--soft2);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:0 0 14px}
 .sheetbar .t{flex:1 1 180px;min-width:0;line-height:1.35}.sheetbar .t b,.sheetbar .t span{display:block;overflow-wrap:anywhere}.sheetbar .t span{font-size:14px;color:var(--muted)}
 #sheet ol.steps{padding-left:20px;margin:10px 0}#sheet ol.steps li{margin:5px 0}
@@ -592,7 +610,6 @@ details.quick textarea{display:block;width:100%;min-width:0;box-sizing:border-bo
 .checknotes li.warn{font-size:inherit;font-weight:600}
 .checknotes .note{margin:8px 0 0}
 .findhead{margin:2px 0 8px}
-.findcount{font-weight:700}
 .findlist .list{gap:8px}
 .findlist .item{padding:11px 12px;gap:10px}
 .findlist .item .t span{display:block}
@@ -614,6 +631,8 @@ details.quick textarea{display:block;width:100%;min-width:0;box-sizing:border-bo
 .badges:empty{display:none}
 .fitem.open .item{border-color:var(--green);border-bottom-left-radius:0;border-bottom-right-radius:0}
 .teepick{border:2px solid var(--green);border-top:0;border-radius:0 0 18px 18px;padding:4px 12px 12px;background:var(--soft2);display:flex;flex-direction:column;gap:6px}
+#fcList .clrow.on{background:var(--soft)}.clbox .teepick{border:0;border-radius:0;background:var(--soft)}
+.teepick .chips button{min-height:40px;padding:6px 12px;border-radius:999px;font-size:14px;display:inline-block;text-align:center}
 .teepick .label{margin:8px 0 2px}
 .teepick button{display:flex;align-items:center;gap:10px;min-height:48px;border:2px solid var(--line);border-radius:14px;background:#fff;padding:6px 12px;text-align:left;font-size:15px}
 .teepick button i{width:16px;height:16px;border-radius:50%;flex:none;border:1px solid rgba(0,0,0,.2)}
