@@ -1071,7 +1071,7 @@
     if (cc.mode === 'compare') {
       const sum = t => sumOf(t.yards || []), max = Math.max(1, ...c.tees.map(sum)), two = c.par.length > 9;
       return bar + `<div class="card cccmp"><h2>${esc(c.name)}</h2><table><thead><tr><th>Tees</th><th>Yards</th><th class="wide"></th>${two ? '<th class="wide">Front</th><th class="wide">Back</th>' : ''}<th>Rating</th><th>Slope</th></tr></thead><tbody>
-        ${c.tees.map(t => `<tr data-act="ccTee" data-t="${esc(t.name)}" class="${t === tee ? 'on' : ''}"><td><button aria-pressed="${t === tee}">${teeDot(t)}<span>${esc(teeName(t))}</span></button></td><td><b>${yd(sum(t)) || '–'}</b></td><td class="wide len"><i style="width:${100 * sum(t) / max}%"></i></td>${two ? `<td class="wide">${yd(sumOf((t.yards || []).slice(0, 9))) || '–'}</td><td class="wide">${yd(sumOf((t.yards || []).slice(9))) || '–'}</td>` : ''}<td>${t.rating ? t.rating.toFixed(1) : '–'}</td><td>${t.slope || '–'}</td></tr>`).join('')}</tbody></table>
+        ${c.tees.map(t => `<tr data-act="ccTee" data-t="${esc(t.name)}" class="${t === tee ? 'on' : ''}"><td><button aria-pressed="${t === tee}">${teeDot(t)}<span>${esc(teeName(t)).replace(/\//g, '/<wbr>')}</span></button></td><td><b>${yd(sum(t)) || '–'}</b></td><td class="wide len"><i style="width:${100 * sum(t) / max}%"></i></td>${two ? `<td class="wide">${yd(sumOf((t.yards || []).slice(0, 9))) || '–'}</td><td class="wide">${yd(sumOf((t.yards || []).slice(9))) || '–'}</td>` : ''}<td>${t.rating ? t.rating.toFixed(1) : '–'}</td><td>${t.slope || '–'}</td></tr>`).join('')}</tbody></table>
         <p class="note">A higher rating and slope mean a harder course from those tees. Tap a row to pick it.</p></div>` + foot;
     }
     const rated = c.tees.filter(ratingOf);
