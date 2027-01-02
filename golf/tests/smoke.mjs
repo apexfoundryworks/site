@@ -219,6 +219,7 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
   const wide = dev.viewport.width >= 700;
 
   await test(D, 'opens on the start screen with no errors', async () => {
+    ok(await page.evaluate(() => { const v = document.querySelector('#appVer'), r = v.getBoundingClientRect(), n = [...document.querySelectorAll('.top button')].filter(b => b.offsetWidth).map(b => b.getBoundingClientRect().left); return /^v\d+\.\d+$/.test(v.textContent) && r.width > 0 && r.right <= Math.min(innerWidth, ...n); }), 'version next to the name, clear of the buttons');
     ok(await page.locator('#play svg[aria-label^="A golf scorecard"]').count() === 1, 'Scorecard picture by default');
     ok(await page.getByText('Track every hole').isVisible(), 'start card');
     ok(!page.errors.length, page.errors.join('; '));

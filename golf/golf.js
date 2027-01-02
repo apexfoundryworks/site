@@ -2372,6 +2372,7 @@
   // (Browsers won't load modules from a file:// page, so there sync just stays unavailable.)
   if (/^https?:$/.test(location.protocol)) window.golfSyncReady = import('./gistsync.js').then(syncInit, e => console.warn('sync unavailable', e));
 
+  $('#appVer').textContent = 'v' + VERSION;
   updateAdminTab();
   // The shared course list: check for a new one a few times a day (⋯ → Reload course list any time).
   if (Date.now() - shared.fetched > 6 * 36e5) loadList().catch(() => {});

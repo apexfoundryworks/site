@@ -37,7 +37,7 @@ a{color:var(--green)}
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:calc(10px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right)) 10px max(16px,env(safe-area-inset-left));background:rgba(237,242,237,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
 .brand{display:flex;flex-direction:column;line-height:1.1;text-decoration:none;color:var(--ink);margin-right:auto;min-width:0}
 .brand b{white-space:nowrap;font-size:13px;letter-spacing:.14em;font-weight:800}
-.brand span{font-size:19px;font-weight:750;letter-spacing:-.01em}
+.brand span{font-size:19px;font-weight:750;letter-spacing:-.01em;white-space:nowrap}.brand small{font-size:13px;font-weight:600;letter-spacing:0;color:var(--muted)}
 .tabs{display:flex;gap:4px;background:var(--soft);padding:4px;border-radius:999px}
 .tabs button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:650;font-size:15px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .tabs button[aria-current="page"]{background:#fff;color:var(--ink);box-shadow:0 1px 3px rgba(24,61,43,.15)}
@@ -663,7 +663,7 @@ details.quick textarea{display:block;width:100%;min-width:0;box-sizing:border-bo
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="../" aria-label="Apex Foundry Works home"><b>APEX FOUNDRY WORKS</b><span>Golf Stats</span></a>
+  <a class="brand" href="../" aria-label="Apex Foundry Works home"><b>APEX FOUNDRY WORKS</b><span>Golf Stats <small id="appVer"></small></span></a>
   <nav class="tabs" aria-label="Sections">
     <button data-go="play"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 21V3l11 4-11 4"/></svg>Play</button>
     <button data-go="summary"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M3 10h18M9 4v16M15 4v16"/></svg>Scorecard</button>
