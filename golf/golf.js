@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.27';
+  const VERSION = '1.29';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -166,9 +166,13 @@
 
   /* ---------- Navigation ---------- */
   let view = 'play', viewRound = null;
+  // Course scorecards on the Scorecard tab. mode: card, compare or print. open: a course was tapped (phones show the
+  // list or the card, not both). tee: the tees picked on the card. pTees and lines: what the blank card prints.
+  const cc = { id: null, tee: null, mode: 'card', open: false, q: '', pTees: [], lines: 4 };
   function go(v, opts) {
     view = v;
     if (v !== 'play') gpsStop();
+    if (cc.mode === 'print') cc.mode = 'card';
     if (opts && opts.round) viewRound = opts.round;
     $$('.view').forEach(s => s.classList.toggle('on', s.id === v));
     $$('[data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === v ? 'page' : 'false'));
@@ -955,8 +959,10 @@
      it is finished. */
   const CARD_STYLES = [['classic', 'Classic'], ['list', 'Hole by hole'], ['picture', 'Picture']];
   const cardStyle = () => (CARD_STYLES.some(s => s[0] === settings.card) ? settings.card : 'classic');
-  const TEE_COLORS = { black: '#1d1d1d', blue: '#2c5f8a', gold: '#c9a227', copper: '#b87333', white: '#ffffff', red: '#b3261e', silver: '#b8bec4', bronze: '#8c6239', green: '#2f7a50', yellow: '#e2c541', orange: '#d9822b' };
+  const TEE_COLORS = { black: '#1d1d1d', blue: '#2c5f8a', gold: '#c9a227', copper: '#b87333', white: '#ffffff', red: '#b3261e', silver: '#b8bec4', bronze: '#8c6239', green: '#2f7a50', yellow: '#e2c541', orange: '#d9822b', purple: '#6b4a8e', tan: '#c8ad7f', teal: '#2a8c8c', rust: '#a4502a', cabernet: '#6d1f33' };
   const teeColor = t => TEE_COLORS[String(t || '').trim().toLowerCase()] || '#c9cfc9';
+  // The same color as a background, half and half for combo tees such as Blue/White.
+  const teeFill = t => { const p = String(t || '').split('/'); return p.length === 2 ? `linear-gradient(90deg,${teeColor(p[0])} 50%,${teeColor(p[1])} 50%)` : teeColor(t); };
   // A small fairway with a ball where the tee shot finished: center (hit), left, right or short.
   function fwIcon(f, s = 24) {
     const hit = f === 'hit', bx = { hit: 11, left: 3.2, right: 18.8, short: 11 }[f], by = { hit: 8, left: 9, right: 9, short: 19.5 }[f];
@@ -1027,10 +1033,84 @@
       ${totbar}${pend}<div class="sclegend">${marks}<span><b class="fw hit">✓</b> fairway hit · <b class="fw miss">← → ↓</b> missed left, right, short</span><span><span class="gd"></span>green in regulation</span></div>
       <div class="scsig"><span>Player: ${esc(myName() === 'You' ? '' : myName())}</span><span>Attest:</span></div></div>`;
   }
+  /* ---------- Course scorecards (Scorecard tab) ----------
+     Any course's card without starting a round: the shared list, your Google Sheet and courses added by hand.
+     Shows alone before the first round, and under the round after that. */
+  const sumOf = a => a.reduce((x, y) => x + (y || 0), 0), yd = n => n ? n.toLocaleString('en-US') : '';
+  function cardCourses() {
+    const all = listed(), ids = new Set(all.map(c => c.id));
+    const mine = db.courses.filter(c => !c.sample && !(c.src && ids.has(c.src.id))).map(c => ({ id: 'my-' + c.id, local: c.id, name: c.name, city: '', state: '', holes: c.holes.length,
+      par: c.holes.map(h => h.par), hcp: c.holes.map(h => h.hcp), tees: [{ name: c.tees || '', rating: c.rating, slope: c.slope, yards: c.holes.map(h => h.yards) }] }));
+    return all.concat(mine).sort((a, b) => a.name.localeCompare(b.name));
+  }
+  const teeName = t => t.name || 'Tees', teeDot = t => `<i class="tdot" style="background:${teeFill(t.name)}" aria-hidden="true"></i>`;
+  const ratingOf = t => t.rating && t.slope ? `${t.rating.toFixed(1)} / ${t.slope}` : t.rating ? t.rating.toFixed(1) : t.slope ? 'Slope ' + t.slope : '';
+  const placeOf = c => [c.city, c.state].filter(Boolean).join(', ');
+  const ccCourse = all => all.find(c => c.id === cc.id) || all[0];
+  // The nines as tables, for the card on screen and the blank card. blanks: empty lines for players.
+  function ccTables(c, tees, blanks = 0) {
+    const two = c.par.length > 9, nines = two ? [[0, 9], [9, 18]] : [[0, 9]];
+    const row = (cls, lab, v, i, tot) => `<tr class="${cls}"><th scope="row">${lab}</th>${v.slice(...nines[i]).map(x => `<td>${x || ''}</td>`).join('')}<td class="tot">${tot ? yd(sumOf(v.slice(...nines[i]))) : ''}</td>${two ? `<td class="tot all">${tot && i ? yd(sumOf(v)) : ''}</td>` : ''}</tr>`;
+    const empty = Array(c.par.length).fill('');
+    return nines.map(([from, to], i) => `<table class="sc"><thead><tr><th>Hole</th>${c.par.slice(from, to).map((_, k) => `<th scope="col">${from + k + 1}</th>`).join('')}<th class="tot">${i ? 'In' : two ? 'Out' : 'Total'}</th>${two ? `<th class="tot all">${i ? 'Tot' : ''}</th>` : ''}</tr></thead><tbody>
+      ${tees.map(t => row('tee', teeDot(t) + esc(teeName(t)).replace(/\//g, '/<wbr>'), t.yards || [], i, true)).join('')}
+      ${c.hcp.some(Boolean) ? row('hcp', 'Hcp', c.hcp, i, false) : ''}${row('par', 'Par', c.par, i, true)}
+      ${Array.from({ length: blanks }, () => row('blank', '', empty, i, false)).join('')}</tbody></table>`).join('<div class="gap"></div>');
+  }
+  function ccList(all) {
+    const words = fold(cc.q).split(/\s+/).filter(Boolean), cur = ccCourse(all);
+    const rows = all.filter(c => { const h = fold([c.name, c.city, c.state].join(' ')); return words.every(w => h.includes(w)); });
+    return rows.length ? rows.map(c => `<button class="item" data-act="ccPick" data-c="${esc(c.id)}" aria-pressed="${c === cur}"><span class="t"><b>${esc(c.name)}</b><span>${esc([placeOf(c), (c.par.length === 9 ? '9 holes, par ' : 'Par ') + sumOf(c.par), c.tees.length > 1 ? c.tees.length + ' tees' : c.tees[0] && c.tees[0].name && c.tees[0].name + ' tees'].filter(Boolean).join(' · '))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')
+      : `<p class="sub">No course matches “${esc(cc.q.trim())}”.</p>`;
+  }
+  function ccMain(c) {
+    const tee = c.tees.find(t => t.name === cc.tee) || (c.tees.length === 1 ? c.tees[0] : null), par = sumOf(c.par);
+    const info = t => [sumOf(t.yards || []) && yd(sumOf(t.yards)) + ' yards', t.rating && 'Rating ' + t.rating.toFixed(1), t.slope && 'Slope ' + t.slope].filter(Boolean).join(' · ');
+    const bar = `<div class="ccbar"><button class="btn small ccback" data-act="ccBack">‹ All courses</button><div class="chips" role="group" aria-label="Show">${[['card', 'Full card'], ['compare', 'Compare tees']].map(([k, n]) => `<button data-act="ccMode" data-v="${k}" aria-pressed="${cc.mode === k}">${n}</button>`).join('')}</div><button class="btn small ccprintbtn" data-act="ccPrint">Print blank card</button></div>`;
+    const foot = `<div class="ccfoot"><div>${tee ? `<b>${esc(teeName(tee))}${tee.name ? ' tees' : ''}, ${c.par.length} holes</b><span>${info(tee) || 'Par ' + par}</span>` : '<b>Ready to play?</b><span>Pick your tees above to start a round.</span>'}</div>${tee ? '<button class="btn pri" data-act="ccStart">Start a round</button>' : ''}</div>`;
+    if (cc.mode === 'compare') {
+      const sum = t => sumOf(t.yards || []), max = Math.max(1, ...c.tees.map(sum)), two = c.par.length > 9;
+      return bar + `<div class="card cccmp"><h2>${esc(c.name)}</h2><table><thead><tr><th>Tees</th><th>Yards</th><th class="wide"></th>${two ? '<th class="wide">Front</th><th class="wide">Back</th>' : ''}<th>Rating</th><th>Slope</th></tr></thead><tbody>
+        ${c.tees.map(t => `<tr data-act="ccTee" data-t="${esc(t.name)}" class="${t === tee ? 'on' : ''}"><td><button aria-pressed="${t === tee}">${teeDot(t)}<span>${esc(teeName(t)).replace(/\//g, '/<wbr>')}</span></button></td><td><b>${yd(sum(t)) || '–'}</b></td><td class="wide len"><i style="width:${100 * sum(t) / max}%"></i></td>${two ? `<td class="wide">${yd(sumOf((t.yards || []).slice(0, 9))) || '–'}</td><td class="wide">${yd(sumOf((t.yards || []).slice(9))) || '–'}</td>` : ''}<td>${t.rating ? t.rating.toFixed(1) : '–'}</td><td>${t.slope || '–'}</td></tr>`).join('')}</tbody></table>
+        <p class="note">A higher rating and slope mean a harder course from those tees. Tap a row to pick it.</p></div>` + foot;
+    }
+    const rated = c.tees.filter(ratingOf);
+    return bar + (c.tees.length > 1 ? `<div class="chips cctees" role="group" aria-label="Your tees"><button data-act="ccTee" data-t="" data-all="1" aria-pressed="${!tee}">All tees</button>${c.tees.map(t => `<button data-act="ccTee" data-t="${esc(t.name)}" aria-pressed="${t === tee}">${teeDot(t)}${esc(teeName(t))}</button>`).join('')}</div>` : '') +
+      `<div class="card sccard"><div class="scard scA"><div class="schead"><div style="min-width:0"><small>Course scorecard</small><b>${esc(c.name)}</b><span>${esc([placeOf(c), 'Par ' + par, tee ? info(tee) : c.tees.length + ' tees'].filter(Boolean).join(' · '))}</span></div>${tee && tee.name ? `<span class="teechip"><i style="background:${teeFill(tee.name)}"></i>${esc(tee.name)}</span>` : ''}</div>
+      ${ccTables(c, tee ? [tee] : c.tees)}${!tee && rated.length ? `<div class="ccrate">${rated.map(t => `<div>${teeDot(t)}<b>${esc(teeName(t))}</b><span>${ratingOf(t)}</span></div>`).join('')}</div><p class="note">Rating / slope for each set of tees</p>` : '<div class="gap"></div>'}</div></div>` + foot;
+  }
+  function ccPrintPage(c) {
+    const tees = c.tees.filter(t => cc.pTees.includes(t.name));
+    return `<div class="noprint"><button class="btn small" data-act="ccMode" data-v="card">‹ Back to the card</button><h1 style="margin-top:12px">Print a blank card</h1><p class="sub">A paper backup to take to the course.</p></div>
+      <div class="ccprint"><div class="card noprint"><span class="label" style="margin-top:0">Tees to print</span><div class="chips">${c.tees.map(t => `<button data-act="ccPTee" data-t="${esc(t.name)}" aria-pressed="${cc.pTees.includes(t.name)}">${teeDot(t)}${esc(teeName(t))}</button>`).join('')}</div>
+        <span class="label">Lines for players</span><div class="chips">${[1, 2, 3, 4].map(n => `<button data-act="ccLines" data-v="${n}" aria-pressed="${cc.lines === n}">${n}</button>`).join('')}</div>
+        <button class="btn pri wide" data-act="ccPrintNow" style="margin-top:22px">Print / PDF</button></div>
+      <div class="paperbox"><div class="paper ${tees.length > 4 ? 'tight' : ''}"><div class="pline"><div><b>${esc(c.name)}</b><span>${esc([placeOf(c), 'Par ' + sumOf(c.par)].filter(Boolean).join(' · '))}</span></div><span>Date ________________</span></div>
+        ${ccTables(c, tees, cc.lines)}
+        <div class="pline"><span>${tees.filter(ratingOf).map(t => `${esc(teeName(t))} ${ratingOf(t)}`).join(' &nbsp;·&nbsp; ')}</span><span>Scorer ______________ &nbsp; Attest ______________</span></div></div></div></div>`;
+  }
+  // The section for the Scorecard tab, or '' when there are no courses to show. under: a round is shown above it.
+  function ccSection(under) {
+    const all = cardCourses(); if (!all.length) return '';
+    const sheetNote = under ? '' : ' Your rounds show up here after you play.';
+    return `<section class="cc ${cc.open ? 'open' : ''} ${under ? 'under noprint' : ''}" aria-label="Course scorecards"><h1>Course scorecards</h1><p class="sub">Look up any course, no round needed.${sheetNote}</p>
+      <div class="cctwo"><div class="ccside"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="ccQ" type="search" placeholder="Search ${nCourses(all.length)}" autocomplete="off" enterkeyhint="search" value="${esc(cc.q)}" aria-label="Search course scorecards"></label><div class="list" id="ccList">${ccList(all)}</div></div>
+      <div class="ccmain" id="ccMain">${ccMain(ccCourse(all))}</div></div></section>`;
+  }
+  // Redraw the cards without touching the round above them or the search box.
+  function drawCc() {
+    const sec = $('#summary .cc'); if (!sec) { if (view === 'summary') renderSummary(); return; }
+    const all = cardCourses(); if (!all.length) { renderSummary(); return; }
+    const top = $('#ccList').scrollTop;
+    sec.classList.toggle('open', cc.open); $('#ccList').innerHTML = ccList(all); $('#ccMain').innerHTML = ccMain(ccCourse(all)); $('#ccList').scrollTop = top;
+  }
+  const ccTop = () => { const s = $('#summary .cc'); if (s && innerWidth < 900) window.scrollTo(0, Math.max(0, s.getBoundingClientRect().top + scrollY - $('.top').offsetHeight - 10)); };
+  document.addEventListener('input', e => { if (e.target.id === 'ccQ') { cc.q = e.target.value; $('#ccList').innerHTML = ccList(cardCourses()); } });
   function renderSummary() {
     const el = $('#summary');
+    if (cc.mode === 'print') { const c = ccCourse(cardCourses()); if (c) { el.innerHTML = ccPrintPage(c); return; } cc.mode = 'card'; }
     let r = round(viewRound) || activeRound() || db.rounds.slice().sort((a, b) => (b.date + b.updated).localeCompare(a.date + a.updated))[0];
-    if (!r) { el.innerHTML = emptyState('No scorecards yet', 'Start a round and your scorecard shows up here.', '<button class="btn pri" data-act="newRound">Start a round</button>'); return; }
+    if (!r) { el.innerHTML = ccSection(false) || emptyState('No scorecards yet', 'Start a round and your scorecard shows up here.', '<button class="btn pri" data-act="newRound">Start a round</button>'); return; }
     viewRound = r.id;
     const st = stats(r.holes);
     const diff = differential(r);
@@ -1066,7 +1146,7 @@
         ${goalsCard(st)}
         ${sgCard(r.holes)}
         ${clubsCard(r.holes, 'this round')}
-      </div>`;
+      </div>${ccSection(true)}`;
   }
   function mixBars(st) {
     const rows = [['Eagle+', st.dist.eagle], ['Birdie', st.dist.birdie], ['Par', st.dist.par], ['Bogey', st.dist.bogey], ['Double+', st.dist.dbl]];
@@ -1324,7 +1404,7 @@
 
   /* ---------- New round ---------- */
   function newRound(pick) {
-    if (activeRound()) { confirmSheet('You have a round in progress', 'Finish it first, or start a new one and keep the current round as unfinished?', 'Start new round', () => { db.active = null; save(); newRound(); }); return; }
+    if (activeRound()) { confirmSheet('You have a round in progress', 'Finish it first, or start a new one and keep the current round as unfinished?', 'Start new round', () => { db.active = null; save(); newRound(pick); }); return; }
     if (!db.courses.length) {
       findSheet(id => newRound(id)); toast('First, find the course you are playing.');
       return;
@@ -1408,7 +1488,7 @@
       if (GC.localKey(nc) !== GC.localKey(c)) { db.courses[i] = { ...c, ...nc, id: c.id, updated: Date.now() }; n++; }
     });
     if (n) save();
-    if (view === 'courses') renderCourses();
+    if (view === 'courses') renderCourses(); else if (view === 'summary' && cc.mode !== 'print') drawCc();
     return n;
   }
   const listLabel = () => shared.fetched ? `${shared.courses.length} course${shared.courses.length === 1 ? '' : 's'}${shared.updated ? ', updated ' + fmtDate(shared.updated) : ''}` : 'Not loaded yet';
@@ -2173,6 +2253,19 @@
       case 'newCourseFromRound': courseEditor(null, c => newRound(c.id)); break;
       case 'findFromRound': findSheet(id => newRound(id)); break;
       case 'findCourse': findSheet(); break;
+      case 'ccPick': if (cc.id !== b.dataset.c) cc.tee = null; cc.id = b.dataset.c; cc.open = true; drawCc(); ccTop(); break;
+      case 'ccBack': cc.open = false; drawCc(); ccTop(); break;
+      case 'ccTee': cc.tee = b.dataset.all ? null : b.dataset.t; drawCc(); break;
+      case 'ccMode': { const was = cc.mode; cc.mode = b.dataset.v; if (was === 'print') { renderSummary(); ccTop(); } else drawCc(); break; }
+      case 'ccPrint': { const c = ccCourse(cardCourses()); if (!c) break; cc.id = c.id; cc.open = true; cc.mode = 'print';
+        cc.pTees = c.tees.some(t => t.name === cc.tee) ? [cc.tee] : c.tees.slice(0, 2).map(t => t.name); renderSummary(); window.scrollTo(0, 0); break; }
+      case 'ccPTee': { const t = b.dataset.t, y = scrollY; cc.pTees = cc.pTees.includes(t) ? cc.pTees.filter(x => x !== t) : cc.pTees.concat(t); renderSummary(); window.scrollTo(0, y); break; }
+      case 'ccLines': { const y = scrollY; cc.lines = +b.dataset.v; renderSummary(); window.scrollTo(0, y); break; }
+      case 'ccPrintNow': window.print(); break;
+      case 'ccStart': { const c = ccCourse(cardCourses()), t = c && (c.tees.find(x => x.name === cc.tee) || c.tees[0]); if (!t) break;
+        let id = c.local;
+        if (!id) { const lc = GC.toLocal(c, t.name); id = lc.id; if (!course(id)) { db.courses.push({ ...lc, updated: Date.now() }); save(); } }
+        newRound(id); break; }
       case 'findNear': findNear = b.dataset.v === '1'; $$('[data-act="findNear"]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (findNear) locate(); drawFind(); break;
       case 'oglSearch': oglRun(); break;
       case 'oglPick': oglPick(b.dataset.c); break;
@@ -2227,7 +2320,7 @@
       case 'viewRound': viewRound = b.dataset.r; go('summary'); break;
       case 'delRound': { const rr = round(viewRound); if (rr) confirmSheet('Delete this round?', `${esc(rr.course.name)}, ${fmtDate(rr.date)}. This can't be undone (unless it's in a backup you exported).`, 'Delete round', () => {
         db.rounds = db.rounds.filter(x => x.id !== rr.id); if (db.active === rr.id) db.active = null; viewRound = null; save(); closeSheet(); go('rounds'); }); break; }
-      case 'print': case 'printFromMenu': closeSheet(); if (view !== 'summary') go('summary'); setTimeout(() => window.print(), 50); break;
+      case 'print': case 'printFromMenu': closeSheet(); if (view !== 'summary' || cc.mode === 'print') go('summary'); setTimeout(() => window.print(), 50); break;
       case 'statN': statN = +b.dataset.v; renderStats(); break;
       case 'newCourse': courseEditor(null); break;
       case 'editCourse': courseEditor(course(b.dataset.c)); break;

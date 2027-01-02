@@ -470,7 +470,7 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
   });
 
   await test(D, 'scorecard styles: Classic, Hole by hole and Picture, remembered', async () => {
-    ok(await page.locator('#summary .scA').count() === 1, 'Classic is the default');
+    ok(await page.locator('#summary .grid3 .scA').count() === 1, 'Classic is the default');
     ok(await page.locator('#summary .scA tr.ann .fw').count() >= 1, 'fairway marks on a finished round');
     await page.locator('#summary .cardstyle [data-act=setCard][data-v=list]').click();
     ok(await page.locator('#summary .scB td.n').count() === 18 && await page.locator('#summary .scB svg.fwi').count() >= 1, 'a row per hole with fairway pictures');
@@ -483,7 +483,7 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
     ok(await page.locator('#sheet [data-act=setCard][data-v=picture][aria-checked=true]').count() === 1, 'Settings shows the style');
     await page.locator('#sheet [data-act=setCard][data-v=classic]').click();
     await tap(page, '#sheet [data-act=closeSettings]');
-    ok(await page.locator('#summary .scA').count() === 1, 'back to Classic');
+    ok(await page.locator('#summary .grid3 .scA').count() === 1, 'back to Classic');
   });
 
   await test(D, 'share image: draws the round card and offers save', async () => {
@@ -1007,6 +1007,46 @@ for (const D of ['iPhone 320', 'Mac']) {
       await page.click('[data-act=findTee][data-t=Blue]');
       const c = await page.evaluate(() => golf.db.courses[0]);
       ok(c.id === 'cl-gs-juniper-run-blue' && c.rating === 71.4 && c.holes[1].hcp === 1 && /your Google Sheet/.test(await page.locator('#courses .fromlist').textContent()), JSON.stringify(c).slice(0, 160));
+    });
+    await test(D, 'Course scorecards: browse, pick tees, compare, print a blank card, and start a round from the card', async () => {
+      const phone = vp.viewport.width < 900, S = page.locator('#summary');
+      await page.click('[data-go=summary] >> visible=true'); await page.waitForSelector('#summary .cc');
+      ok(await S.locator('#ccList .item').count() === 4, 'every course in the sheet, and the added one only once');
+      ok(await S.locator('.ccmain').isVisible() === !phone, 'phones show the list first');
+      await page.screenshot({ path: path.join(out, `${D}-cards-list.png`), fullPage: true });
+      await page.fill('#ccQ', 'juniper'); ok(await S.locator('#ccList .item').count() === 1, 'search');
+      await S.locator('#ccList [data-c=gs-juniper-run]').click();
+      ok(await S.locator('.cc table.sc').count() === 2 && await S.locator('.cc tr.tee').count() === 6 && !await S.locator('[data-act=ccStart]').count(), 'every tee on both nines, and no start before tees are picked');
+      ok(await fits(), 'full card fits'); await page.screenshot({ path: path.join(out, `${D}-cards-full.png`), fullPage: true });
+      await S.locator('[data-act=ccMode][data-v=compare]').click();
+      ok(await S.locator('.cccmp tbody tr').count() === 3 && /Blue\s*6,?993.*71\.4\s*129/s.test(await S.locator('.cccmp tbody tr').first().textContent()), await S.locator('.cccmp tbody tr').first().textContent());
+      await S.locator('.cccmp tr[data-t="Blue/White"] td').last().click();
+      ok(await S.locator('.cccmp tr.on').count() === 1 && /Blue\/White tees, 18 holes/.test(await S.locator('.ccfoot').textContent()) && await fits(), 'a row picks the tees');
+      await page.screenshot({ path: path.join(out, `${D}-cards-compare.png`), fullPage: true });
+      await S.locator('[data-act=ccPrint]').click();
+      ok(await S.locator('.paper tr.tee').count() === 2 && await S.locator('.paper tr.blank').count() === 8, 'prints the picked tees with four lines');
+      await S.locator('[data-act=ccPTee][data-t=Blue]').click(); await S.locator('[data-act=ccLines][data-v="2"]').click();
+      ok(await S.locator('.paper tr.tee').count() === 4 && await S.locator('.paper tr.blank').count() === 4 && await fits(), 'tees and lines can change');
+      await page.screenshot({ path: path.join(out, `${D}-cards-print.png`), fullPage: true });
+      await page.emulateMedia({ media: 'print' });
+      ok(await S.locator('.paper').isVisible() && !await S.locator('[data-act=ccPrintNow]').isVisible() && !await page.locator('.top').isVisible(), 'only the card prints');
+      if (BROWSER === 'chromium' && D === 'Mac') ok(((await page.pdf({ format: 'Letter' })).toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length === 1, 'one sheet of paper');
+      await page.emulateMedia({ media: null });
+      await S.locator('[data-act=ccMode][data-v=card]').click();
+      await S.locator('[data-act=ccTee][data-t=Blue]').click(); ok(await S.locator('.cc tr.tee').count() === 2, 'one set of tees');
+      await S.locator('[data-act=ccStart]').click(); ok(await page.locator('#nrCourse').inputValue() === 'cl-gs-juniper-run-blue', 'the round form has the course and tees');
+      await page.click('[data-act=startRound]');
+      // With a round in progress, starting from another card keeps the course that was picked.
+      await page.click('[data-go=summary] >> visible=true');
+      ok(await S.locator('.grid3 .scA').count() === 1 && await S.locator('.cc.under').count() === 1, 'the round shows first, the course cards below it');
+      await page.emulateMedia({ media: 'print' }); ok(!await S.locator('.cc').isVisible() && await S.locator('.grid3 .scA').isVisible(), 'a round still prints alone'); await page.emulateMedia({ media: null });
+      if (phone) await S.locator('[data-act=ccBack]').click();
+      await page.fill('#ccQ', ''); await S.locator('#ccList [data-c=gs-little-nine]').click();
+      ok(await S.locator('.cc table.sc').count() === 1, 'a nine is one table');
+      await S.locator('[data-act=ccStart]').click(); await page.click('[data-act=confirmYes]');
+      ok(await page.locator('#nrCourse').inputValue() === 'cl-gs-little-nine-red', 'the picked course is kept'); await shut();
+      await page.evaluate(() => { const d = golf.db; d.rounds.length = 0; d.active = null; d.courses = d.courses.filter(c => c.id === 'cl-gs-juniper-run-blue'); });
+      await page.click('[data-go=courses] >> visible=true');
     });
     await test(D, 'Google Sheet: a fix and a new course come in, and the copy works with no signal', async () => {
       answer = SHEET(); answer.tabs.Scorecards[5][22] = 131; answer.tabs.Scorecards.push(row('Added Later', '', 'Par', PAR), row('Added Later', '', 'White', Y(0), 70, 120));
