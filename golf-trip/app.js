@@ -2,7 +2,7 @@ import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
-const VERSION = '1.21'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.22'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -747,7 +747,7 @@ function draw() {
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
   if (S.src.kind === 'sheet' && S.list) noteTrip(S.src.id, { ...listOf(S.list, S.src.name), ...cardOf({ me: { name: S.me, owner: S.owner }, votes: S.votes, plan: S.plan }) });
   $('#help').href = 'how-to.html#' + helpFor();
-  $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue(); showHome(); showNeeds();
+  $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p><p class="legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="/terms/" target="_blank" rel="noopener">Terms</a> · <a href="how-to.html#privacy">Privacy</a></p>`; showDue(); showHome(); showNeeds();
   const trip = onTrip() || S.view === 'today'; $('#steps').classList.toggle('six', trip); // on a phone Today takes Location's place, which is still in Features
   $('#steps').innerHTML = [...(trip ? [['today', 'Today']] : []), ['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
