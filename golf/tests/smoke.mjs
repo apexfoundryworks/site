@@ -801,6 +801,7 @@ for (const D of ['iPhone 320', 'Mac']) {
     await page.screenshot({ path: path.join(out, `${D}-find-near-me.png`) });
     await page.fill('#fcQ', 'pine');
     ok((await page.locator('#fcList .item b').allTextContents()).join() === 'Pine Hollow', 'search finds the far course');
+    ok(await page.locator('#fcList .findcount').textContent() === '1 course found', 'search count');
     await page.fill('#fcQ', '');
     await page.click('#fcList [data-c="aspen-meadows"]');
     await page.click('#fcList [data-act=findTee][data-t="White"]');
@@ -858,11 +859,29 @@ for (const D of ['iPhone 320', 'Mac']) {
     ok((await page.locator('#fcList .item b').allTextContents()).join() === 'Aspen Meadows', 'only the closest one now');
     await page.click('[data-act=findNear][data-v="0"]');
     ok(await page.locator('#fcList .item').count() === 3, 'All courses');
+    ok(await page.locator('#fcList .findcount').textContent() === '3 courses', 'All courses count');
+    await page.fill('#fcQ', 'zzz');
+    ok(await page.locator('#fcList .findcount').textContent() === '0 courses found', 'no match count');
+    await page.fill('#fcQ', '');
     const sw = await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth);
     ok(sw, 'no sideways scrolling');
     await page.evaluate(() => document.querySelector('#sheet').remove());
   });
   await ctx.close();
+
+  await test(D, 'find a course: with location off, the note and the count of every course', async () => {
+    const off = await browser.newContext({ ...vp, serviceWorkers: 'block' });
+    try {
+      await off.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify(LIST) }));
+      await off.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok, no) => no({ code: 1 }); });
+      const p = await openApp(off); current = p;
+      await p.waitForFunction(() => window.golf.shared.courses.length === 3);
+      await p.click('[data-go=courses] >> visible=true'); await p.click('#courses [data-act=findCourse]');
+      const heads = await p.locator('#fcList > .findhead').allTextContents();
+      ok(heads.length === 2 && /^Location is off/.test(heads[0]) && heads[1] === '3 courses', heads.join('|'));
+      await p.screenshot({ path: path.join(out, `${D}-find-location-off.png`) });
+    } finally { await off.close(); current = null; }
+  });
 
   // Admin: a stand-in for GitHub's contents API holds the repo's files.
   const files = new Map([['golf/courses.json', { sha: 's1', text: JSON.stringify(LIST) }]]); let shaN = 1, conflictOnce = true;
