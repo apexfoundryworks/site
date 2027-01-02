@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.27';
+  const VERSION = '1.28';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1419,7 +1419,9 @@
       () => toast('Couldn\'t reach the course list. Using the copy saved on this device.'));
   }
   /* Your own Google Sheet of scorecards. Its courses show in Find a course with the shared list. The last
-     copy read stays on the device for when there's no signal. The link is never in a backup or in sync. */
+     copy read stays on the device for when there's no signal. The link is never in a backup.
+     With sync on, the link (not the courses) goes to your other devices as the one item { id: 'sheet' }; each
+     device then reads the sheet itself. `linked` is when it was connected, so the newest connection wins. */
   const MYKEY = KEY + '.sheet';
   let mySheet = (() => { try { const d = JSON.parse(localStorage.getItem(MYKEY)); if (d && d.id && GC.validList(d)) return d; } catch (e) {} return null; })();
   const saveMySheet = () => { try { if (mySheet) localStorage.setItem(MYKEY, JSON.stringify(mySheet)); else localStorage.removeItem(MYKEY); } catch (e) { toast('Could not save on this device.'); } };
@@ -1430,21 +1432,35 @@
   function loadSheet(id = mySheet && mySheet.id) {
     if (!id) return Promise.resolve(false);
     if (sheetBusy) return sheetBusy;
+    const was = mySheet && mySheet.id;
     sheetBusy = GC.fetchSheet(id).then(d => {
+      const now = mySheet && mySheet.id;
+      if (now !== was && now !== id) throw Object.assign(new Error('The sheet connection changed while it was being read. Try again.'), { told: true });
       const before = mySheet && mySheet.id === id ? JSON.stringify(mySheet.courses) : '';
-      mySheet = { id, title: d.title, courses: d.courses, skipped: d.skipped, fetched: Date.now() }; saveMySheet();
+      mySheet = { id, title: d.title, courses: d.courses, skipped: d.skipped, fetched: Date.now(), linked: now === id ? mySheet.linked || 0 : Date.now() }; saveMySheet();
+      if (now !== id && sync) sync.schedule();
       followLists(); if ($('#fcList')) drawFind();
       return JSON.stringify(d.courses) !== before;
     }).finally(() => { sheetBusy = null; });
     return sheetBusy;
   }
+  const sheetItems = () => mySheet ? [{ id: 'sheet', link: mySheet.id, updated: mySheet.linked || 0 }] : [];
+  const sheetItem = x => x && x.id === 'sheet' && /^[\w-]{20,200}$/.test(x.link) ? { id: 'sheet', link: x.link, updated: +x.updated || 0 } : null;
+  // Sync says which sheet is connected (or none, when it was disconnected on another device).
+  function sheetFromSync(x) {
+    if (!x) { if (mySheet) { mySheet = null; saveMySheet(); } return; }
+    if (mySheet && mySheet.id === x.link) { mySheet.linked = x.updated; saveMySheet(); return; }
+    mySheet = { id: x.link, title: 'Your course sheet', courses: [], skipped: [], fetched: 0, linked: x.updated }; saveMySheet();
+    const busy = sheetBusy || Promise.resolve();
+    busy.catch(() => {}).then(() => loadSheet(x.link)).then(() => toast(`Your Google Sheet is connected here too: ${nCourses(mySheet.courses.length)} in Find a course.`), () => {});   // no signal: read again later
+  }
   const sheetFail = e => e && e.told ? e.message : 'Couldn\'t reach your Google Sheet. Check your connection.';
-  const sheetAge = () => { const m = Math.round((Date.now() - mySheet.fetched) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : 'on ' + new Date(mySheet.fetched).toLocaleDateString(); };
-  const sheetBar = () => `<div class="sheetbar"><span class="t"><b>${mySheet ? esc(mySheet.title) : 'Your own course sheet'}</b><span>${mySheet ? `Google Sheet · ${nCourses(mySheet.courses.length)} · read ${sheetAge()}` : 'Keep scorecards in a Google Sheet and pick from it here.'}</span></span><button class="btn small" data-act="mySheet">${mySheet ? 'Add or update' : 'Connect a Google Sheet'}</button></div>`;
+  const sheetAge = () => { if (!mySheet.fetched) return 'not read yet'; const m = Math.round((Date.now() - mySheet.fetched) / 6e4); return 'read ' + (m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : 'on ' + new Date(mySheet.fetched).toLocaleDateString()); };
+  const sheetBar = () => `<div class="sheetbar"><span class="t"><b>${mySheet ? esc(mySheet.title) : 'Your own course sheet'}</b><span>${mySheet ? `Google Sheet · ${nCourses(mySheet.courses.length)} · ${sheetAge()}` : 'Keep scorecards in a Google Sheet and pick from it here.'}</span></span><button class="btn small" data-act="mySheet">${mySheet ? 'Add or update' : 'Connect a Google Sheet'}</button></div>`;
   function sheetSheet() {
     if (mySheet) {
       sheet(`<h2>Your course sheet</h2>
-        <p class="sub"><b>${esc(mySheet.title)}</b> · ${nCourses(mySheet.courses.length)}, read ${sheetAge()}. They show in Find a course, and stay on this device for when there's no signal.</p>
+        <p class="sub"><b>${esc(mySheet.title)}</b> · ${nCourses(mySheet.courses.length)}, ${sheetAge()}. They show in Find a course, and stay on this device for when there's no signal.</p>
         ${mySheet.skipped && mySheet.skipped.length ? `<div class="checknotes" role="note"><b>${nCourses(mySheet.skipped.length)} left out. Fix in the sheet, then tap Read it again:</b><ul>${mySheet.skipped.slice(0, 8).map(s => `<li>${esc(s.name)}: ${esc(s.why)}</li>`).join('')}</ul></div>` : ''}
         <button class="btn wide" data-act="sheetRead">Read it again</button>
         <p class="note" id="msMsg" role="status"></p>
@@ -1469,6 +1485,7 @@
       <h3>3. The link</h3>
       <label class="field"><span>Web app link</span><input id="msLink" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
       <p class="note" id="msMsg" role="status">Use the same link on your other devices. Anyone who has it can read these two tabs, but can't change them.</p>
+      <p class="note">${syncOn() ? 'Sync is on, so your other synced devices connect to this sheet by themselves.' : 'Or turn on Sync between devices in the ⋯ menu, and your other devices connect by themselves.'}</p>
       <div class="row end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="sheetConnect">Connect</button></div>`);
   }
   function sheetRead(b, id) {
@@ -1910,7 +1927,7 @@
   }
   /* ---------- Sync between devices ---------- */
   // Courses and rounds stay the same on every device through one secret, encrypted gist in the
-  // user's own GitHub account, using the engine in gistsync.js. It merges item by item, so rounds played on
+  // user's own GitHub account, using the engine in gistsync.js. So does the link to your Google Sheet. It merges item by item, so rounds played on
   // different devices all end up everywhere. Sample data, settings, which round is open and a
   // half-measured GPS shot stay on each device.
   let sync = null, syncMsg = '', gsParse = null;
@@ -1923,8 +1940,9 @@
       key: 'clsGolf.sync', file: 'golf-stats-sync.json', desc: 'Center Line Sports Golf Stats sync (encrypted)', app: 'centerline-golf',
       collections: [
         { kind: 'c', name: 'courses', time: x => +x.updated || 0 },
-        { kind: 'r', name: 'rounds', time: x => +x.updated || 0 }],
-      local: () => ({ courses: db.courses, rounds: db.rounds }),
+        { kind: 'r', name: 'rounds', time: x => +x.updated || 0 },
+        { kind: 's', name: 'sheets', time: x => +x.updated || 0, norm: sheetItem }],
+      local: () => ({ courses: db.courses, rounds: db.rounds, sheets: sheetItems() }),
       clean: x => { if (x.sample) return null; delete x.gpsFrom; return x; },
       apply: syncApply,
       status: m => { syncMsg = m; if (m) toast(m); renderSyncBox(); },
@@ -1939,12 +1957,13 @@
     db.courses = d.courses.concat(db.courses.filter(c => c.sample));
     db.rounds = d.rounds.map(r => marks.has(r.id) ? { ...r, gpsFrom: marks.get(r.id) } : r).concat(db.rounds.filter(r => r.sample));
     if (db.active && !activeRound()) db.active = null;
+    sheetFromSync(d.sheets[0]);
     save(); render();
   }
   const syncAgo = t => { if (!t) return 'not yet'; const s = Math.round((Date.now() - t) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.round(s / 60) + ' min ago' : s < 86400 ? Math.round(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
   function syncBoxHtml() {
     if (!sync) return `<p class="sub">Sync works when the app is opened from apexfoundryworks.com (not from a file on your computer).</p>`;
-    if (!syncOn()) return `<p class="sub">Keep your courses and rounds the same on your iPhone, iPad and Mac. They are stored, encrypted, in a secret gist on your own free GitHub account. Settings and sample rounds stay on each device.</p>
+    if (!syncOn()) return `<p class="sub">Keep your courses, rounds and Google Sheet connection the same on your iPhone, iPad and Mac, and in each browser. They are stored, encrypted, in a secret gist on your own free GitHub account. Settings and sample rounds stay on each device.</p>
       <div class="syh">Already syncing on another device?</div>
       <p class="note">There, open ⋯ → Sync and tap <b>Copy setup link</b>. Send it to yourself (AirDrop, Notes, Messages), copy it and paste it here. On iPhone and iPad this is the way to set up the Home Screen app, because it doesn't open links.</p>
       <label class="field"><span>Setup link</span><input id="syLink" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…#sync=…"></label>
@@ -2190,7 +2209,7 @@
         const p = $('#msMsg'); p.classList.add('warn'); p.textContent = /docs\.google\.com/.test(t) ? 'That\'s the link to the sheet itself. Use the Web app link from step 2, which starts with script.google.com.' : /\/macros\/library\//.test(t) ? 'That\'s the Library link. Google shows two: copy the one under Web app, which ends in /exec. To see it again in Apps Script, choose Deploy, then Manage deployments.' : 'That isn\'t a Web app link. It starts with https://script.google.com/macros/s/ and ends with /exec.'; break; }
       case 'sheetRead': sheetRead(b); break;
       case 'sheetAsk': { const n = $('#msNames').value.trim(); if (!n) { toast('Type a course name first.'); $('#msNames').focus(); break; } copyText(GC.sheetRequest(n), 'Request copied. Paste it into Claude.'); break; }
-      case 'sheetOff': confirmSheet('Disconnect your Google Sheet?', 'The sheet isn\'t changed. Courses you already added here stay, but stop following it.', 'Disconnect', () => { mySheet = null; saveMySheet(); if (view === 'courses') renderCourses(); toast('Sheet disconnected on this device.'); }); break;
+      case 'sheetOff': confirmSheet(syncOn() ? 'Disconnect your Google Sheet on all your synced devices?' : 'Disconnect your Google Sheet?', 'The sheet isn\'t changed. Courses you already added stay, but stop following it.', 'Disconnect', () => { mySheet = null; saveMySheet(); if (sync) sync.schedule(); if (view === 'courses') renderCourses(); toast(syncOn() ? 'Sheet disconnected. Your other devices follow at their next sync.' : 'Sheet disconnected on this device.'); }); break;
       case 'goAdmin': closeSheet(); go('admin'); break;
       case 'admSaveTok': admSaveTok(); break;
       case 'admForget': confirmSheet('Forget the GitHub token on this device?', Object.keys(adm.changes).length ? 'Your unpublished course list changes on this device are dropped too.' : 'You can paste it again any time.', 'Forget token', () => { adm = { token: '', changes: {}, base: null }; admSel = null; admEd = null; saveAdm(); updateAdminTab(); if (view === 'admin') go('play'); toast('Token removed from this device.'); }); break;

@@ -684,11 +684,36 @@ if (!ONLY || ONLY === 'Mac') {
     await b.evaluate(async () => { const g = window.golf.db; g.rounds.splice(g.rounds.findIndex(r => r.id === 'rB'), 1); await window.golf.sync.now(); });
     await a.evaluate(() => window.golf.sync.now());
     ok(await ids(a) === 'r1,rA', 'deletion synced: ' + await ids(a));
+    // Connect a Google Sheet on A: B connects by itself and reads the sheet. Only the link is in the gist.
+    const reads = { a: 0, b: 0 }, S1 = 'AKfycbSync_Sheet-One-0123456789', S2 = 'AKfycbSync_Sheet-Two-0123456789'; let offB = false;
+    const H = ['Course', 'Card', 'Row', ...Array.from({ length: 18 }, (_, i) => String(i + 1)), 'Rating', 'Slope', 'Source'], nine = v => [...Array(9).fill(v), ...Array(9).fill('')];
+    const sheetAt = who => r => { reads[who]++; if (who === 'b' && offB) return r.abort(); const two = r.request().url().includes(S2), nm = two ? 'Second Sheet Club' : 'First Sheet Club';
+      r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: JSON.stringify({ app: 'golf-stats-sheet', v: 1, title: two ? 'Two' : 'One', tabs: { Scorecards: [H, [nm, '', 'Par', ...nine(4), '', '', ''], [nm, '', 'Blue', ...nine(350), 35, 120, '']] } }) }); };
+    await ctxA.route('https://script.google.com/**', sheetAt('a')); await ctxB.route('https://script.google.com/**', sheetAt('b'));
+    const connect = async (p, id) => { await p.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); }); await p.click('[data-go=courses] >> visible=true'); await p.click('#courses [data-act=mySheet]'); await p.fill('#msLink', `https://script.google.com/macros/s/${id}/exec`); await cc(p, '[data-act=sheetConnect]'); await p.waitForSelector('[data-act=sheetRead]'); };
+    const disconnect = async p => { await p.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); }); await p.click('[data-go=courses] >> visible=true'); await p.click('#courses [data-act=mySheet]'); await cc(p, '[data-act=sheetOff]'); ok(/on all your synced devices/.test(await p.locator('#sheet').textContent()), 'says it is for all devices'); await p.click('[data-act=confirmYes]'); };
+    const sy = p => p.evaluate(() => window.golf.sync.now()), names = p => p.evaluate(() => window.golf.mySheet && window.golf.mySheet.courses.map(c => c.name).join());
+    await connect(a, S1); await sy(a); await sy(b);
+    await b.waitForFunction(() => window.golf.mySheet && window.golf.mySheet.courses.length === 1);
+    ok(await names(b) === 'First Sheet Club' && reads.b === 1, 'B connected by itself: ' + await names(b) + ' ' + reads.b);
+    ok(!JSON.stringify([...gists.values()]).includes(S1), 'the link is encrypted');
+    const held = await b.evaluate(async () => { const m = await import('./gistsync.js'), s = window.golf.sync.state(); return m.gsUnseal(localStorage.getItem('clsGolf.sync.copy'), s.k); });
+    ok(held.sheets.length === 1 && held.sheets[0].link === S1 && !JSON.stringify(held).includes('First Sheet Club'), 'only the link syncs');
+    // A device on an older version writes the gist without the sheet: it stays connected, and comes back.
+    await b.evaluate(async () => { const m = await import('./gistsync.js'), s = window.golf.sync.state(), d = await m.gsUnseal(localStorage.getItem('clsGolf.sync.copy'), s.k); delete d.sheets;
+      await fetch('https://api.github.com/gists/' + s.gist, { method: 'PATCH', headers: { Authorization: 'Bearer ' + s.token, 'Content-Type': 'application/json' }, body: JSON.stringify({ files: { 'golf-stats-sync.json': { content: await m.gsSeal(d, s.k, 'centerline-golf') } } }) }); });
+    await sy(a); await sy(b); ok(await names(a) === 'First Sheet Club' && await names(b) === 'First Sheet Club', 'kept after an older version wrote');
+    // Disconnecting on B disconnects A. Connecting another sheet works after that, also when B has no signal at first.
+    await disconnect(b); await sy(b); await sy(a); ok(await names(a) === null, 'disconnected on A');
+    offB = true; await connect(a, S2); await sy(a); await sy(b); await b.waitForFunction(() => window.golf.mySheet && !window.golf.mySheet.courses.length);
+    offB = false; await b.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); }); await b.click('[data-go=courses] >> visible=true'); await b.click('#courses [data-act=mySheet]'); ok(/not read yet/.test(await b.locator('#sheet').textContent()), 'says it has not been read'); await b.click('[data-act=sheetRead]');
+    await b.waitForFunction(() => window.golf.mySheet.courses.length === 1); ok(await names(b) === 'Second Sheet Club', 'read once there is a signal');
+    const quiet = await a.evaluate(() => { const s = window.golf.sync.state(); return s.lastLocal; }); await sy(b); await sy(a); ok(await a.evaluate(() => window.golf.sync.state().lastLocal) === quiet, 'devices settle');
     // The ⋯ menu says sync is on.
     await a.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); });
     await tap(a, '#menuBtn');
     ok(/last synced/.test(await a.locator('[data-act=sync]').innerText()), 'menu shows sync status');
-    ok(!a.errors.length && !b.errors.length, a.errors.concat(b.errors).join('; '));
+    { const errs = a.errors.concat(b.errors).filter(e => !/Failed to load resource/.test(e)); ok(!errs.length, errs.join('; ')); }
     // A token GitHub turns down stops sync with a message.
     await a.evaluate(() => { const s = window.golf.sync.state(); s.token = 'expired'; localStorage.setItem('clsGolf.sync', JSON.stringify(s)); return window.golf.sync.now(); });
     await a.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); });

@@ -124,7 +124,7 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 
 - **Layout:** the Golf Trip Planner's **Scorecards** tab (`../golf-trip/lists.js`), so keep the two in step. An optional **Courses** tab gives City, State, Latitude and Longitude. Women's par and women's handicap lines are skipped. A card without a full par line or without tees goes to `skipped`, with the reason.
 - **Reading it:** the sheet stays private. `sheet-script.js`, deployed as a web app, answers a plain GET with the two tabs, the same way the planner's script does.
-- **On the device:** `clsGolf.v1.sheet` holds `{ id, title, courses, skipped, fetched }`. It is not in backups or sync. It is read again when Find a course opens (if over a minute old), at start (over 6 hours), and on **Reload**. A failed read keeps the last copy.
+- **On the device:** `clsGolf.v1.sheet` holds `{ id, title, courses, skipped, fetched, linked }`. It is not in backups. Sync carries only the script's id and `linked` (see [Sync](#sync-between-devices)); the courses are read from the sheet on each device. It is read again when Find a course opens (if over a minute old), at start (over 6 hours), and on **Reload**. A failed read keeps the last copy.
 - **Ids** start with `gs-` and come from the course and card names, so picked courses (`src`) follow the sheet on every device. Renaming a course in the sheet makes it a new course.
 - **Never publish a player's sheet** or copy its courses into `courses.json`.
 
@@ -155,9 +155,9 @@ All computed from `players`, `h.ps` and `games`, never stored, so editing a hole
 
 ## Sync between devices
 
-Optional, off by default (⋯ → Sync between devices). One **secret gist** in the user's own GitHub account holds `{ courses, rounds, deleted, saved }`, sealed with **AES-GCM** under a random 256-bit sync key that never leaves the user's devices (deflate-raw compressed first). The token, key and sync bookkeeping live in `localStorage` `clsGolf.sync`; `clsGolf.sync.copy` caches the last gist text.
+Optional, off by default (⋯ → Sync between devices). One **secret gist** in the user's own GitHub account holds `{ courses, rounds, sheets, deleted, saved }`, sealed with **AES-GCM** under a random 256-bit sync key that never leaves the user's devices (deflate-raw compressed first). The token, key and sync bookkeeping live in `localStorage` `clsGolf.sync`; `clsGolf.sync.copy` caches the last gist text.
 
-- `golf.js` loads the engine with `import('./gistsync.js')` after start-up (browsers won't load modules on `file://`, so there sync just isn't offered) and calls `createGistSync()` with two collections: courses (`c`) and rounds (`r`), timed by `updated`.
+- `golf.js` loads the engine with `import('./gistsync.js')` after start-up (browsers won't load modules on `file://`, so there sync just isn't offered) and calls `createGistSync()` with three collections: courses (`c`), rounds (`r`) and the connected Google Sheet (`s`, at most one item, `{ id: 'sheet', link, updated }`), timed by `updated`. A device still on a version before 1.28 drops `sheets` when it writes; the next newer device puts it back, because only a deletion on record removes an item.
 - **Merge** is item by item and three-way (hash of each item at the last sync), so rounds from different devices all survive and a deletion on one device deletes everywhere; the timestamp only breaks a tie when both devices changed the same item (newer wins; there is no "both kept" copy for rounds, so stats never count a round twice). Deletions are remembered for 180 days.
 - **Stays per device:** sample courses and rounds (`clean()` drops them, `syncApply()` puts them back), `active`, `lastBackup`, a half-measured GPS shot (`gpsFrom`), and all Settings.
 - **When it runs:** on open, 6 s after the last `save()`, right away when the app is hidden (iOS may close it), when back online, every 2 min while visible, and on **Sync now**.

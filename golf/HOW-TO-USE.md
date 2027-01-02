@@ -50,7 +50,7 @@ If your course isn't in the list, keep your own Google Sheet of courses, search 
 
 Put scorecards in one Google Sheet and keep adding to it. Every course in the sheet shows in **Find a course** with a **SHEET** badge, all its tees, ratings and slopes.
 
-**Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. Google shows a **Library** link too; don't use that one. On your other devices, only paste the same link.
+**Connect it (once, about 5 minutes on a computer):** tap **Courses → Connect a Google Sheet** and follow the three steps: name the tabs and paste the headings, paste the script, then paste the **Web app** link. Google shows a **Library** link too; don't use that one. On your other devices and browsers, only paste the same link. With [sync](#sync-between-devices-optional) on, they connect by themselves.
 
 **Add courses:**
 
@@ -65,8 +65,8 @@ You can type rows yourself too. In **Scorecards**, each course has a line for **
 - **No signal:** the app keeps the last copy it read on your device.
 - **Fixes:** change the sheet, and courses you already added follow it. Rounds you already played keep what they were played with. If you edit a course in the app, it stops following the sheet.
 - **Left out:** a course with no Par line, a missing par or no tees is left out. **Add or update** says which one and why.
-- **Who can see it:** your sheet stays private. Anyone who has the Web app link can read the Scorecards and Courses tabs, but can't change them. The link isn't in backups or sync.
-- **Disconnect** is in **Add or update**. It doesn't change the sheet.
+- **Who can see it:** your sheet stays private. Anyone who has the Web app link can read the Scorecards and Courses tabs, but can't change them. The link isn't in backups. If you use sync, it goes to your other devices encrypted.
+- **Disconnect** is in **Add or update**. It doesn't change the sheet. With sync on, it disconnects your other synced devices too.
 
 ### Search online
 
@@ -270,7 +270,7 @@ Golf Stats used to live at centerlinesports.app/golf. Browsers keep saved data p
 
 ### Sync between devices (optional)
 
-Sync keeps your courses and rounds the same on your iPhone, iPad and Mac. Play on your iPhone and the round is on your iPad when you get home. Your data goes into a **secret gist** (a private note) in **your own free GitHub account**, and it is **encrypted** before it leaves the device, so the gist holds only scrambled text. There is no Apex Foundry Works account and no server of ours in the middle.
+Sync keeps your courses, rounds and Google Sheet connection the same on your iPhone, iPad and Mac. Each browser counts as its own device, so Chrome and Safari on one Mac need sync too. Play on your iPhone and the round is on your iPad when you get home. Your data goes into a **secret gist** (a private note) in **your own free GitHub account**, and it is **encrypted** before it leaves the device, so the gist holds only scrambled text. There is no Apex Foundry Works account and no server of ours in the middle.
 
 **Turn it on (first device):**
 
@@ -284,11 +284,12 @@ Sync keeps your courses and rounds the same on your iPhone, iPad and Mac. Play o
 
 The setup link holds your token and sync key, so send it only to yourself.
 
-**What syncs:** courses and rounds, including rounds in progress, players, clubs and shot distances. **What stays on each device:** Settings (name, clubs in your bag, start picture, goals), sample rounds, and which round is open.
+**What syncs:** courses and rounds, including rounds in progress, players, clubs and shot distances, and which Google Sheet is connected (each device then reads the courses from the sheet itself). **What stays on each device:** Settings (name, clubs in your bag, start picture, goals), sample rounds, and which round is open.
 
 **When it syncs:** when the app opens, a few seconds after a change, when you switch away from the app, every 2 minutes while it's open, and when you tap **Sync now**. It works offline too: changes wait and sync the next time there's a signal.
 
 - Rounds played on different devices are all kept. Deleting a round on one device deletes it on the others. If the same round was changed on two devices before they synced, the newer change wins.
+- There is one course sheet for all synced devices. If two devices had different sheets, the one connected last wins.
 - If the menu row says **⚠︎ Needs attention**, open it: usually the GitHub token expired. Make a new one and use **Change token**.
 - **Turn off on this device** stops syncing here and keeps your rounds on this device and in the gist. Exporting a backup now and then is still a good idea.
 
