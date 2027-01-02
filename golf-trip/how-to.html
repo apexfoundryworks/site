@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>How to use the Golf Trip Planner</title>
-<meta name="description" content="Plan a golf trip in four steps: fill in the starter file, have Claude find the courses, narrow them down, and vote with your group.">
+<meta name="description" content="Plan a golf trip in four steps: answer a few questions, have Claude find the courses, narrow them down, and vote with your group.">
 <link rel="canonical" href="https://apexfoundryworks.com/golf-trip/how-to.html">
 <meta name="theme-color" content="#17402f">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
@@ -12,18 +12,18 @@
 <meta property="og:site_name" content="Apex Foundry Works">
 <meta property="og:url" content="https://apexfoundryworks.com/golf-trip/how-to.html">
 <meta property="og:title" content="How to use the Golf Trip Planner">
-<meta property="og:description" content="Fill in the starter file, have Claude find the courses, narrow them down, and vote with your group.">
+<meta property="og:description" content="Answer a few questions, have Claude find the courses, narrow them down, and vote with your group.">
 <meta property="og:image" content="https://apexfoundryworks.com/assets/golf-trip-card.jpg">
 <link rel="icon" href="icons/icon-192.png" type="image/png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
 <script src="/assets/back-to-apps.js" defer></script>
-<script src="help.js" defer></script>
+<script type="module" src="help.js"></script>
 </head>
 <body>
 <header class="bar"><h1>Golf trip planner</h1><a class="btn" href="./">Open the app</a></header>
 <main class="setup guide">
-<div><h2 class="title">Help</h2><p>Choose a topic to open it. The <b>Features</b> menu in the app lists everything it can do. On a phone or tablet, tap your name at the top right for My trips, Features and Help.</p></div>
+<div data-page><h2 class="title">Help</h2><p>Choose a topic to open it. The <b>Features</b> menu in the app lists everything it can do. On a phone or tablet, tap your name at the top right for My trips, Features and Help.</p></div>
 <div id="find" hidden><label for="q">Search Help</label><input type="search" id="q" autocomplete="off" placeholder="Try sync, private or calendar"><p class="note" id="hits" role="status"></p>
 <div class="seg" role="group" aria-label="Who the directions are for"><button type="button" data-for="golfers">For golfers</button><button type="button" data-for="owner">For the trip owner</button></div></div>
 
@@ -44,7 +44,13 @@
 </section>
 
 <section class="topics" id="owner"><h2>For the trip owner</h2>
-<details class="panel topic" id="list" data-words="starter file excel workbook claude research courses list download without claude type"><summary><h3>Start a new trip</h3></summary>
+<details class="panel topic" id="list" data-words="starter file excel workbook claude research courses list download without claude type form questions request copy paste"><summary><h3>Start a new trip</h3></summary>
+<p>Claude finds the courses and prices for you. There are two ways to ask it.</p>
+<p class="sub"><b>Answer the questions in the app</b></p>
+<ol><li>Open <b>My trips</b>, choose <b>Start a new trip</b>, then <b>Answer the questions</b>. Only the city, state and dates are required.</li>
+<li>Click <b>Copy the request</b>, then <b>Open Claude</b>. Paste it into a new chat and send it.</li>
+<li>Download the Excel file Claude makes. Back on <b>Start a new trip</b>, click <b>Choose an Excel file</b>.</li></ol>
+<p class="sub"><b>Or use the starter file</b></p>
 <ol><li>Download the starter file. On its first tab, fill in the yellow cells: city, state, first day and last day, and where you’re staying if you want drive times. <b>How many scorecards?</b> starts at the 10 best-ranked courses. You can choose all or none instead, but all takes Claude longer.</li>
 <li>Save it as an Excel file (.xlsx). Leave the other tabs alone, because they tell Claude what to do.</li>
 <li>At <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a>, start a chat, attach the file, and send: <b>Build the golf trip workbook from this file.</b></li>
@@ -181,7 +187,7 @@
 <p class="sub"><b>When something goes to another company</b></p>
 <ul><li><b>Google Maps</b> gets the address where you’re staying and the courses when the owner gets drive times or adds a course after that, and when you open a map or directions link.</li>
 <li><b>Your calendar</b> gets a tee time or reminder only when you add it. Google gets it if you choose Google Calendar.</li>
-<li><b>Claude</b> gets what’s in your starter file if you attach it to a chat.</li>
+<li><b>Claude</b> gets your answers and dates, and where you’re staying if you add it, when you paste the request or attach your starter file to a chat. The app doesn’t send them.</li>
 <li><b>GitHub</b>, which hosts this website, can see your internet address when you open the app, as any web host can. It doesn’t get your courses or votes.</li></ul>
 <p class="note">The site’s <a href="/terms/">terms and privacy page</a> covers all the apps here.</p>
 </details>
@@ -195,7 +201,7 @@
 </details>
 
 </section>
-<div class="acts"><a class="btn go" href="./">Open the app</a></div>
+<div class="acts" data-page><a class="btn go" href="./">Open the app</a></div>
 </main>
 </body>
 </html>
