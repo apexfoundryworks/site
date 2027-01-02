@@ -541,6 +541,15 @@ await test('Practice: both Charlestons and the courtesy pass, or stopping after 
   ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'too wide on a small phone');
   ok(!page.errors.length, page.errors.join()); await ctx.close();
 });
+await test('copyright, Terms and Privacy are the last line of every screen, and never under the buttons', async () => {
+  const { page } = await fresh(); await page.setViewportSize({ width: 320, height: 640 });
+  for (const id of ['mplay', 'mgame', 'mprac']) { await page.click('#' + id); await page.waitForTimeout(80);
+    const x = await page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); const f = document.querySelector('footer.legal'), on = e => { const r = e.getBoundingClientRect(); return f.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)); };
+      return { text: f.textContent, links: [...f.querySelectorAll('a')].map(a => a.getAttribute('href')).join(), on: [...f.querySelectorAll('a')].every(on), wide: document.documentElement.scrollWidth > innerWidth }; });
+    ok(x.text === '© 2026 Apex Foundry Works. All rights reserved. · Terms · Privacy' && x.links === '/terms/,/terms/#privacy' && x.on && !x.wide, id + ' ' + JSON.stringify(x)); await page.evaluate(() => scrollTo(0, 0)); }
+  await page.click('#mplay'); await page.click('#setbtn'); ok(await page.locator('#setdlg .legal a').count() === 2, 'missing in Settings'); await page.context().close();
+});
+
 await test('Game: a whole turn on one screen, with call and throw advice, and your own discards counted', async () => {
   const { ctx, page } = await fresh(); await page.evaluate(() => { window.saved = k => JSON.parse(localStorage.getItem(k)); });
   const st = k => page.evaluate(k => JSON.parse(localStorage.getItem(k)), k), pad = t => page.click(`#gpad .t[data-t="${t}"]`), adv = () => page.textContent('#gadv');
