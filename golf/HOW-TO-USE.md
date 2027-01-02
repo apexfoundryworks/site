@@ -38,9 +38,9 @@ Golf Stats keeps score and tracks the stats that matter on every hole: fairways,
 Golf Stats has a shared **course list** with par, handicap, yardage, rating and slope for each set of tees, so you don't have to type the scorecard.
 
 1. Tap **Courses → Find a course** (or **Start a round → Find a course**; the first time you start a round it opens by itself).
-2. **Near me** shows the courses close to you, nearest first, with the distance. The first time, your iPhone or iPad asks to share your location: tap **Allow**. Change how far it looks in **⋯ → Settings → Near me distance** (10 miles to start). Tap **All courses** to see every course.
-3. Or type in the **search** box: part of the name, the city or the state (for example "pine" or "golden co"). Search looks at every course, near or far. The line above the list says how many courses it found.
-4. Tap the course, then the **tees** you play. It's added to your courses (marked **From the course list**) and, if you were starting a round, it's picked for you.
+2. **Near me** shows the courses close to you, nearest first, with the distance. The first time, your iPhone or iPad asks to share your location: tap **Allow**. It lists the closest 20; tap **Show all** for the rest. Tap **A to Z** for every course by name.
+3. Tap a state, like **CO**, to see only its courses. Or type in the **search** box: part of the name, the city or the state (for example "pine" or "golden co"). Search looks at every course, near or far. The line above the list says how many courses it found.
+4. Tap the course, then the **tees** you play. At a club with 27 holes, pick the nines first. It's added to your courses (marked **From the course list**) and, if you were starting a round, it's picked for you.
 
 The app keeps a copy of the list so it works with no signal. It checks for a newer list a few times a day; **⋯ → Reload course list** checks right away. When a course you added is updated in the list (say, a new slope), your copy updates too. Rounds you already played keep what they were played with. If you edit a course you added from the list, it becomes your own and stops following the list.
 
@@ -175,6 +175,9 @@ Tap **Scorecard** (**Card** on iPhone) to see the round:
 
 Before your first round, **Scorecard** shows **Course scorecards**. After that they sit below your round. You can look up any course without starting a round: the ones in the course list, in your Google Sheet, and the ones you added by hand.
 
+- **Shorten the list:** tap a state to see only its courses. The app remembers the state you picked. **Near me** puts the closest courses first, and **A to Z** goes back to names. Search always looks in every state.
+- **Favorites:** tap the star beside a course to keep it at the top, with the last three courses you played. Tap it again to take it off. Stars are saved on this device only. **Find a course** has the same list and the same stars.
+- **Clubs with 27 holes** show once. Open the club, then pick the **Nines** above the card.
 - **See a card:** search or tap a course. **Full card** shows par, hole handicap and every set of tees, with each one's rating and slope.
 - **Start from the card:** tap your tees above the card, then **Start a round**. If the course isn't in **Courses** yet, it's added there.
 - **Compare tees:** total yards, rating and slope for every set of tees in one table. A Mac also shows front and back nine yards. Tap a row to pick those tees.
@@ -238,7 +241,7 @@ Tap **⋯** (top right) for everything else, grouped like iPhone Settings:
 
 - **Your name:** how you show up on the scorecard and leaderboard when you play with others (otherwise **You**).
 - **Scorecard style:** Classic (the default), Hole by hole or Picture. See section 4. You can also switch it right above the card.
-- **Near me distance:** 5, 10 (the default), 25, 50 or 100 miles. **Find a course → Near me** lists the courses this close to you.
+- **Online search distance:** 5, 10 (the default), 25, 50 or 100 miles. This is how far **Look online near me** looks, in **Find a course**.
 - **Course list admin:** only for whoever keeps the shared course list (section 12).
 - **Start screen picture:** pick Fairway, Flagstick, Ball on a tee, Hole map or Scorecard (the default).
 - **Goals:** tick the goals you want and set the target with − and +:

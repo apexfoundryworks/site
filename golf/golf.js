@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.33';
+  const VERSION = '1.34';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -425,7 +425,7 @@
      names or anything typed. No cookies. Off for http/localhost, test browsers, Do Not Track,
      and Settings → "Count which features are used". */
   const STAT_CODE = '';
-  const STAT_ACTS = { newRound: 'round-start', finish: 'round-finish', findCourse: 'find-course', findNear: 'near-me', oglSearch: 'online-search', newCourse: 'new-course', share: 'share-card', print: 'print', markBall: 'gps-mark', bag: 'bag', editPlayers: 'playing-partners', settings: 'settings', syncOn: 'sync-on', sample: 'sample-rounds', ask: 'help-chat', howto: 'how-to', goAdmin: 'admin' };
+  const STAT_ACTS = { newRound: 'round-start', finish: 'round-finish', findCourse: 'find-course', listNear: 'near-me', oglSearch: 'online-search', newCourse: 'new-course', share: 'share-card', print: 'print', markBall: 'gps-mark', bag: 'bag', editPlayers: 'playing-partners', settings: 'settings', syncOn: 'sync-on', sample: 'sample-rounds', ask: 'help-chat', howto: 'how-to', goAdmin: 'admin' };
   const statsOn = () => {
     return !!STAT_CODE && location.protocol === 'https:' && /(^|\.)apexfoundryworks\.com$/.test(location.hostname)
       && !navigator.webdriver && navigator.doNotTrack !== '1' && window.doNotTrack !== '1' && settings.stats !== false;
@@ -450,9 +450,9 @@
       ${cardPicker()}
       <span class="label">Start screen picture</span>
       <div class="artpick" role="radiogroup" aria-label="Start screen picture">${ART.map((f, i) => `<button role="radio" data-act="setArt" data-v="${i + 1}" aria-checked="${artIndex() === i + 1}">${f()}<span>${ART_NAMES[i]}</span></button>`).join('')}</div>
-      <span class="label">Near me distance</span>
-      <div class="chips" role="radiogroup" aria-label="Near me distance">${RADII.map(r => `<button role="radio" data-act="radius" data-v="${r}" aria-checked="${radius() === r}" aria-pressed="${radius() === r}">${r} mi</button>`).join('')}</div>
-      <p class="note" style="margin-top:6px">Find a course lists the courses this close to you first.</p>
+      <span class="label">Online search distance</span>
+      <div class="chips" role="radiogroup" aria-label="Online search distance">${RADII.map(r => `<button role="radio" data-act="radius" data-v="${r}" aria-checked="${radius() === r}" aria-pressed="${radius() === r}">${r} mi</button>`).join('')}</div>
+      <p class="note" style="margin-top:6px">How far <b>Look online near me</b> looks, in Find a course.</p>
       ${goalsForm()}
       ${adminSettings()}
       ${STAT_CODE ? `<span class="label">Usage counts</span>
@@ -1070,25 +1070,91 @@
       ${c.hcp.some(Boolean) ? row('hcp', 'Hcp', c.hcp, i, false) : ''}${row('par', 'Par', c.par, i, true)}
       ${Array.from({ length: blanks }, () => row('blank', '', empty, i, false)).join('')}</tbody></table>`).join('<div class="gap"></div>');
   }
+  /* ---------- The course list (Scorecard tab and Find a course) ----------
+     One list in both places: state buttons, A to Z or Near me, starred and recently played courses on top, and a club
+     with 27 holes as one row. pick.cc is the Scorecard tab, pick.fc is Find a course. The state picked for A to Z is
+     kept (settings.courseState). Near me and a search start from every state, so a state picked earlier never hides
+     what you look for. Stars are settings.favs: the clubs' keys, on this device like the other settings. */
+  const pick = { cc: { near: false, st: { near: 'All', q: 'All' } }, fc: { near: true, all: false, st: { near: 'All', q: 'All' } } };
+  const NEAR_FIRST = 20;      // Find a course shows this many near you, then a button for the rest, so Search online stays close
+  const STATES = Object.fromEntries('AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC Washington, DC|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming'.split('|').map(x => [x.slice(0, 2), x.slice(3)]));
+  // "Pole Creek (27 holes): Ranch + Ridge" is the card for two of a club's nines (see readSheet in courselist.js).
+  const nineOf = c => { const m = /^(.+): (.+ \+ .+)$/.exec(c.name); return m ? { club: m[1].replace(/ \(\d+ holes\)$/, ''), nines: m[2] } : null; };
+  const stOf = c => String(c.state || '').trim().toUpperCase();
+  const keyOf = (name, c) => fold([name, c.city, stOf(c)].join('|'));
+  // The courses as rows: { key, name, all: its courses, nines: true when it has more than one pair of nines }.
+  function clubs(all) {
+    const by = new Map(), out = [];
+    for (const c of all) {
+      const n = nineOf(c), key = keyOf(n ? n.club : c.name, c), had = n && by.get(key);
+      if (had) had.all.push(c); else { const g = { key, name: n ? n.club : c.name, all: [c] }; if (n) by.set(key, g); out.push(g); }
+    }
+    for (const g of out) { g.nines = g.all.length > 1; if (!g.nines) g.name = g.all[0].name; }
+    return out;
+  }
+  const favs = () => (Array.isArray(settings.favs) ? settings.favs : []);
+  // The last three courses played, by key.
+  function recentKeys(gs) {
+    const out = [], rs = db.rounds.filter(r => !r.sample).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.updated || 0) - (a.updated || 0));
+    for (const r of rs) for (const id of courseIdsOf(r)) {
+      const c = course(id), g = c && gs.find(x => x.all.some(y => y.local === c.id || c.src && y.id === c.src.id));
+      if (g && !out.includes(g.key) && out.push(g.key) === 3) return out;
+    }
+    return out;
+  }
+  // w: 'cc' or 'fc'. row(g) gives what differs: { act, c, on, badges, open }. none: the text when nothing matches.
+  function courseList(w, all, q, row, none) {
+    const p = pick[w], words = fold(q).split(/\s+/).filter(Boolean), near = p.near && !!findPos && !findErr, mode = words.length ? 'q' : near ? 'near' : '';
+    const every = clubs(all), states = [...new Set(every.map(g => stOf(g.all[0])).filter(Boolean))].sort();
+    const hits = every.map(g => ({ ...g, hit: g.all.filter(c => { const h = fold([c.name, c.city, c.state].join(' ')); return words.every(x => h.includes(x)); }) })).filter(g => g.hit.length);
+    let st = mode ? p.st[mode] : settings.courseState; if (!states.includes(st)) st = 'All';
+    const inState = s => hits.filter(g => s === 'All' || stOf(g.all[0]) === s), rows = inState(st);
+    const dist = new Map(rows.map(g => [g, findPos ? GC.miles(findPos, g.all[0]) : null])), far = g => dist.get(g) == null ? 1e9 : dist.get(g);
+    rows.sort((a, b) => (near ? far(a) - far(b) : 0) || a.name.localeCompare(b.name));
+    const ctl = `${states.length > 1 ? `<div class="clstates" role="group" aria-label="State">${['All', ...states].map(s => { const n = inState(s).length; return `<button data-act="listState" data-w="${w}" data-v="${esc(s)}" aria-pressed="${s === st}"${n ? '' : ' class="none"'}><b>${esc(s)}</b> ${n}</button>`; }).join('')}</div>` : ''}
+      <div class="clsort" role="group" aria-label="Order"><button data-act="listNear" data-w="${w}" data-v="0" aria-pressed="${!p.near}">A to Z</button><button data-act="listNear" data-w="${w}" data-v="1" aria-pressed="${p.near}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Near me</button></div>
+      ${p.near && (findWait || findErr) ? `<p class="note findhead clnote">${esc(findWait ? 'Finding where you are…' : findErr)}</p>` : ''}`;
+    const recent = recentKeys(every), starred = favs();
+    const one = g => {
+      const c = g.hit[0], r = row(g, c), fav = starred.includes(g.key), holes = (/\((\d+) holes\)/.exec(c.name) || [])[1];
+      const size = g.nines ? (holes ? holes + ' holes' : g.all.length + ' pairs of nines') : (c.par.length === 9 ? '9 holes, par ' : 'Par ') + sumOf(c.par);
+      return `<div class="clrow${r.on ? ' on' : ''}"><button class="clpick" data-act="${r.act}" data-c="${esc(r.c)}" ${r.attr}><b>${esc(g.name)}</b><span>${esc([placeOf(c), !mode && recent.includes(g.key) ? 'Played recently' : size].filter(Boolean).join(' · '))}</span></button>${r.badges || ''}${near && dist.get(g) != null ? `<span class="dist">${fmtMi(dist.get(g))}</span>` : ''}<button class="clstar" data-act="fav" data-k="${esc(g.key)}" aria-pressed="${fav}" aria-label="Star ${esc(g.name)}"><svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="m12 3.2 2.7 5.6 6.1.8-4.5 4.3 1.1 6.1L12 17l-5.4 3 1.1-6.1L3.2 9.6l6.1-.8z"/></svg></button></div>${r.open || ''}`;
+    };
+    const box = (head, gs) => gs.length ? `<p class="clhead">${esc(head)}</p><div class="clbox">${gs.map(one).join('')}</div>` : '';
+    if (!rows.length) return { ctl, body: none };
+    if (mode === 'q') return { ctl, body: box(`${nCourses(rows.length)} found`, rows) };
+    if (near) { const some = w === 'fc' && !p.all && rows.length > NEAR_FIRST + 5 ? rows.slice(0, NEAR_FIRST) : rows;
+      return { ctl, body: box('Closest first', some) + (some === rows ? '' : `<button class="btn wide clmore" data-act="listMore">Show all ${rows.length}</button>`) }; }
+    const pins = rows.filter(g => starred.includes(g.key)); recent.forEach(k => { const g = rows.find(x => x.key === k); if (g && !pins.includes(g)) pins.push(g); });
+    return { ctl, body: box('Favorites and recent', pins) + box(st === 'All' ? 'All courses' : STATES[st] || st, rows.filter(g => !pins.includes(g))) };
+  }
   function ccList(all) {
-    const words = fold(cc.q).split(/\s+/).filter(Boolean), cur = ccCourse(all);
-    const rows = all.filter(c => { const h = fold([c.name, c.city, c.state].join(' ')); return words.every(w => h.includes(w)); });
-    return rows.length ? rows.map(c => `<button class="item" data-act="ccPick" data-c="${esc(c.id)}" aria-pressed="${c === cur}"><span class="t"><b>${esc(c.name)}</b><span>${esc([placeOf(c), (c.par.length === 9 ? '9 holes, par ' : 'Par ') + sumOf(c.par), c.tees.length > 1 ? c.tees.length + ' tees' : c.tees[0] && c.tees[0].name && c.tees[0].name + ' tees'].filter(Boolean).join(' · '))}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('')
-      : `<p class="sub">No course matches “${esc(cc.q.trim())}”.</p>`;
+    const cur = ccCourse(all);
+    return courseList('cc', all, cc.q, (g, c) => { const on = g.all.includes(cur); return { act: 'ccPick', c: on ? cur.id : c.id, on, attr: `aria-pressed="${on}"` }; }, `<p class="sub">No course matches “${esc(cc.q.trim())}”.</p>`);
+  }
+  function drawCcList(all = cardCourses()) { const l = ccList(all), top = $('#ccList').scrollTop; $('#ccCtl').innerHTML = l.ctl; $('#ccList').innerHTML = l.body; $('#ccList').scrollTop = top; }
+  // Both lists again after a tap in them, with the keyboard focus where it was.
+  function drawLists() {
+    const a = document.activeElement, d = a && a.dataset, at = d && d.act && a.closest('#ccCtl,#ccList,#fcList');
+    if ($('#ccList')) drawCcList();
+    drawFind();
+    const again = at && $$(`#${at.id} [data-act="${d.act}"]`).find(x => x.dataset.v === d.v && x.dataset.k === d.k && x.dataset.c === d.c); if (again) again.focus({ preventScroll: true });
   }
   function ccMain(c) {
     const tee = c.tees.find(t => t.name === cc.tee) || (c.tees.length === 1 ? c.tees[0] : null), par = sumOf(c.par);
     const info = t => [sumOf(t.yards || []) && yd(sumOf(t.yards)) + ' yards', t.rating && 'Rating ' + t.rating.toFixed(1), t.slope && 'Slope ' + t.slope].filter(Boolean).join(' · ');
     const bar = `<div class="ccbar"><button class="btn small ccback" data-act="ccBack">‹ All courses</button><div class="chips" role="group" aria-label="Show">${[['card', 'Full card'], ['compare', 'Compare tees']].map(([k, n]) => `<button data-act="ccMode" data-v="${k}" aria-pressed="${cc.mode === k}">${n}</button>`).join('')}</div><button class="btn small ccprintbtn" data-act="ccPrint">Print blank card</button></div>`;
     const foot = `<div class="ccfoot"><div>${tee ? `<b>${esc(teeName(tee))}${tee.name ? ' tees' : ''}, ${c.par.length} holes</b><span>${info(tee) || 'Par ' + par}</span>` : '<b>Ready to play?</b><span>Pick your tees above to start a round.</span>'}</div>${tee ? '<button class="btn pri" data-act="ccStart">Start a round</button>' : ''}</div>`;
+    const club = clubs(cardCourses()).find(g => g.nines && g.all.some(x => x.id === c.id));
+    const nines = club ? `<div class="ccnines"><span class="label">Nines</span><div class="chips" role="group" aria-label="Nines">${club.all.map(x => `<button data-act="ccNines" data-c="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(nineOf(x).nines)}</button>`).join('')}</div></div>` : '';
     if (cc.mode === 'compare') {
       const sum = t => sumOf(t.yards || []), max = Math.max(1, ...c.tees.map(sum)), two = c.par.length > 9;
-      return bar + `<div class="card cccmp"><h2>${esc(c.name)}</h2><table><thead><tr><th>Tees</th><th>Yards</th><th class="wide"></th>${two ? '<th class="wide">Front</th><th class="wide">Back</th>' : ''}<th>Rating</th><th>Slope</th></tr></thead><tbody>
+      return bar + nines + `<div class="card cccmp"><h2>${esc(c.name)}</h2><table><thead><tr><th>Tees</th><th>Yards</th><th class="wide"></th>${two ? '<th class="wide">Front</th><th class="wide">Back</th>' : ''}<th>Rating</th><th>Slope</th></tr></thead><tbody>
         ${c.tees.map(t => `<tr data-act="ccTee" data-t="${esc(t.name)}" class="${t === tee ? 'on' : ''}"><td><button aria-pressed="${t === tee}">${teeDot(t)}<span>${esc(teeName(t)).replace(/\//g, '/<wbr>')}</span></button></td><td><b>${yd(sum(t)) || '–'}</b></td><td class="wide len"><i style="width:${100 * sum(t) / max}%"></i></td>${two ? `<td class="wide">${yd(sumOf((t.yards || []).slice(0, 9))) || '–'}</td><td class="wide">${yd(sumOf((t.yards || []).slice(9))) || '–'}</td>` : ''}<td>${t.rating ? t.rating.toFixed(1) : '–'}</td><td>${t.slope || '–'}</td></tr>`).join('')}</tbody></table>
         <p class="note">A higher rating and slope mean a harder course from those tees. Tap a row to pick it.</p></div>` + foot;
     }
     const rated = c.tees.filter(ratingOf);
-    return bar + (c.tees.length > 1 ? `<div class="chips cctees" role="group" aria-label="Your tees"><button data-act="ccTee" data-t="" data-all="1" aria-pressed="${!tee}">All tees</button>${c.tees.map(t => `<button data-act="ccTee" data-t="${esc(t.name)}" aria-pressed="${t === tee}">${teeDot(t)}${esc(teeName(t))}</button>`).join('')}</div>` : '') +
+    return bar + nines + (c.tees.length > 1 ? `<div class="chips cctees" role="group" aria-label="Your tees"><button data-act="ccTee" data-t="" data-all="1" aria-pressed="${!tee}">All tees</button>${c.tees.map(t => `<button data-act="ccTee" data-t="${esc(t.name)}" aria-pressed="${t === tee}">${teeDot(t)}${esc(teeName(t))}</button>`).join('')}</div>` : '') +
       `<div class="card sccard"><div class="scard scA"><div class="schead"><div style="min-width:0"><small>Course scorecard</small><b>${esc(c.name)}</b><span>${esc([placeOf(c), 'Par ' + par, tee ? info(tee) : c.tees.length + ' tees'].filter(Boolean).join(' · '))}</span></div>${tee && tee.name ? `<span class="teechip"><i style="background:${teeFill(tee.name)}"></i>${esc(tee.name)}</span>` : ''}</div>
       ${ccTables(c, tee ? [tee] : c.tees)}${!tee && rated.length ? `<div class="ccrate">${rated.map(t => `<div>${teeDot(t)}<b>${esc(teeName(t))}</b><span>${ratingOf(t)}</span></div>`).join('')}</div><p class="note">Rating / slope for each set of tees</p>` : '<div class="gap"></div>'}</div></div>` + foot;
   }
@@ -1105,20 +1171,19 @@
   // The section for the Scorecard tab, or '' when there are no courses to show. under: a round is shown above it.
   function ccSection(under) {
     const all = cardCourses(); if (!all.length) return '';
-    const sheetNote = under ? '' : ' Your rounds show up here after you play.';
-    return `<section class="cc ${cc.open ? 'open' : ''} ${under ? 'under noprint' : ''}" aria-label="Course scorecards"><h1>Course scorecards</h1><p class="sub">Look up any course, no round needed.${sheetNote}</p>
-      <div class="cctwo"><div class="ccside"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="ccQ" type="search" placeholder="Search ${nCourses(all.length)}" autocomplete="off" enterkeyhint="search" value="${esc(cc.q)}" aria-label="Search course scorecards"></label><div class="list" id="ccList">${ccList(all)}</div></div>
+    const l = ccList(all);
+    return `<section class="cc ${cc.open ? 'open' : ''} ${under ? 'under noprint' : ''}" aria-label="Course scorecards"><h1>Course scorecards</h1><p class="sub">Look up any course, no round needed.</p>
+      <div class="cctwo"><div class="ccside"><label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="ccQ" type="search" placeholder="Search ${nCourses(clubs(all).length)}" autocomplete="off" enterkeyhint="search" value="${esc(cc.q)}" aria-label="Search course scorecards"></label><div id="ccCtl">${l.ctl}</div><div id="ccList">${l.body}</div></div>
       <div class="ccmain" id="ccMain">${ccMain(ccCourse(all))}</div></div></section>`;
   }
   // Redraw the cards without touching the round above them or the search box.
   function drawCc() {
     const sec = $('#summary .cc'); if (!sec) { if (view === 'summary') renderSummary(); return; }
     const all = cardCourses(); if (!all.length) { renderSummary(); return; }
-    const top = $('#ccList').scrollTop;
-    sec.classList.toggle('open', cc.open); $('#ccList').innerHTML = ccList(all); $('#ccMain').innerHTML = ccMain(ccCourse(all)); $('#ccList').scrollTop = top;
+    sec.classList.toggle('open', cc.open); drawCcList(all); $('#ccMain').innerHTML = ccMain(ccCourse(all));
   }
   const ccTop = () => { const s = $('#summary .cc'); if (s && innerWidth < 900) window.scrollTo(0, Math.max(0, s.getBoundingClientRect().top + scrollY - $('.top').offsetHeight - 10)); };
-  document.addEventListener('input', e => { if (e.target.id === 'ccQ') { cc.q = e.target.value; $('#ccList').innerHTML = ccList(cardCourses()); } });
+  document.addEventListener('input', e => { if (e.target.id === 'ccQ') { cc.q = e.target.value; pick.cc.st.q = 'All'; drawCcList(); $('#ccList').scrollTop = 0; } });
   function renderSummary() {
     const el = $('#summary');
     if (cc.mode === 'print') { const c = ccCourse(cardCourses()); if (c) { el.innerHTML = ccPrintPage(c); return; } cc.mode = 'card'; }
@@ -1525,7 +1590,7 @@
     if ($('#fcList')) drawFind();
     return siteBusy;
   }
-  const listCount = () => new Set(shared.courses.concat(site.courses).map(c => c.id)).size;
+  const listCount = () => clubs([...new Map(shared.courses.concat(site.courses).map(c => [c.id, c])).values()]).length;
   const listLoaded = () => !!shared.fetched && (!SITE_SHEET || !!site.fetched || site.courses.length > 0);
   const listLabel = () => listLoaded() || listCount() ? `${nCourses(listCount())}${!SITE_SHEET && shared.updated ? ', updated ' + fmtDate(shared.updated) : ''}` : 'Not loaded yet';
   function reloadList() {
@@ -1624,58 +1689,52 @@
   const fold = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const fmtMi = d => d == null ? '' : d < 10 ? d.toFixed(1) + ' mi' : Math.round(d) + ' mi';
 
-  /* Find a course: search, and the courses near you (Settings → Near me distance). */
+  /* Find a course: search, and the same list as the Scorecard tab (courseList). */
   // Courses that aren't in the list can be looked up online, only when the player taps the button.
   let ogl = { key: '', busy: false, err: '', rows: null }, oglOpen = null, oglBusy = null;
   const oglData = {};
-  let findQ = '', findNear = true, findPos = null, findErr = null, findWait = false, findThen = null, findOpen = null;
+  let findQ = '', findPos = null, findErr = null, findWait = false, findThen = null, findOpen = null;
   function findSheet(then) {
-    findThen = then || null; findOpen = null; oglOpen = null;
+    findThen = then || null; findOpen = null; oglOpen = null; pick.fc.all = false;
     sheet(`<h2>Find a course</h2>
       <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="fcQ" type="search" placeholder="Search name, city or state" autocomplete="off" enterkeyhint="search" value="${esc(findQ)}" aria-label="Search courses"></label>
-      <div class="chips findmode" role="group" aria-label="Which courses"><button data-act="findNear" data-v="1" aria-pressed="${findNear}">Near me · ${radius()} mi</button><button data-act="findNear" data-v="0" aria-pressed="${!findNear}">All courses</button></div>
       <div id="fcList" class="findlist"></div>
       <p class="note listinfo">Course list: <span id="fcInfo">${listLabel()}</span> · <button class="inlink" data-act="reloadCourses">Reload</button></p>
       ${SITE_SHEET ? `<p class="note oglcredit">Course locations: <a href="${GC.OGL.site}" target="_blank" rel="noopener">${GC.OGL.credit}</a></p>` : ''}
       ${sheetBar()}
       <div class="row end"><button class="btn" data-act="newCourseFromFind">+ Add by hand</button><button class="btn pri" data-act="close">Done</button></div>`);
-    $('#fcQ').addEventListener('input', e => { findQ = e.target.value; findOpen = null; oglOpen = null; drawFind(); });
+    $('#fcQ').addEventListener('input', e => { findQ = e.target.value; pick.fc.st.q = 'All'; findOpen = null; oglOpen = null; drawFind(); });
     drawFind();
-    if (findNear) locate();
+    if (pick.fc.near) locate();
     if (mySheet && Date.now() - mySheet.fetched > 6e4) loadSheet().catch(() => {});   // no signal: the saved copy is used
     if (siteStale(36e5)) loadSite().catch(() => {});
     if (Date.now() - shared.fetched > 36e5) loadList().then(() => { if ($('#fcList')) drawFind(); }, () => {});
   }
   function locate() {
     if (findPos && Date.now() - findPos.t < 5 * 6e4) return;
-    if (!navigator.geolocation) { findErr = 'This browser can\'t share your location, so here is every course.'; drawFind(); return; }
-    findErr = null; findWait = true; drawFind();
-    navigator.geolocation.getCurrentPosition(p => { findWait = false; findPos = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; drawFind(); },
-      e => { findWait = false; findErr = e.code === 1 ? 'Location is off for this site, so here is every course. ' + locationHow() : 'Couldn\'t find where you are, so here is every course.'; drawFind(); },
+    if (!navigator.geolocation) { findErr = 'This browser can\'t share your location, so here is every course.'; drawLists(); return; }
+    findErr = null; findWait = true; drawLists();
+    navigator.geolocation.getCurrentPosition(p => { findWait = false; findPos = { lat: p.coords.latitude, lon: p.coords.longitude, t: Date.now() }; drawLists(); },
+      e => { findWait = false; findErr = e.code === 1 ? 'Location is off for this site, so here is every course. ' + locationHow() : 'Couldn\'t find where you are, so here is every course.'; drawLists(); },
       { enableHighAccuracy: false, timeout: 15000, maximumAge: 300000 });
-  }
-  function findResults() {
-    const words = fold(findQ).split(/\s+/).filter(Boolean);
-    let rows = listed().map(c => ({ c, d: findPos ? GC.miles(findPos, c) : null }));
-    if (words.length) rows = rows.filter(({ c }) => { const h = fold([c.name, c.city, c.state].join(' ')); return words.every(w => h.includes(w)); });
-    else if (findNear && findPos) rows = rows.filter(r => r.d != null && r.d <= radius());
-    return rows.sort((a, b) => (a.d == null ? 1e9 : a.d) - (b.d == null ? 1e9 : b.d) || a.c.name.localeCompare(b.c.name));
   }
   function drawFind() {
     const el = $('#fcList'); if (!el) return;
     $('#fcInfo') && ($('#fcInfo').textContent = listLabel());
-    const rows = findResults(), q = findQ.trim(), mine = new Set(db.courses.filter(c => c.src).map(c => c.src.id));
-    // Above the list: why it isn't the near ones (if so), then how many courses it has.
-    const note = q || !findNear ? '' : findWait ? 'Finding where you are…' : findErr || '', n = `${rows.length} course${rows.length === 1 ? '' : 's'}`;
-    const count = !listed().length || (note && findWait) ? '' : q ? `${n} found` : findNear && findPos && !findErr ? `${n} within ${radius()} miles` : n;
-    let body;
-    if (!listed().length) body = `<p class="sub">${siteBusy ? 'Loading the course list…' : listLoaded() ? 'The course list has no courses yet.' : siteFailed ? 'The course list didn\'t load.' : 'The course list hasn\'t loaded yet.'} ${siteBusy ? 'Or look online below' : listLoaded() ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
-    else if (!rows.length) body = `<p class="sub">${q ? `No course matches “${esc(q)}”.` : `No courses within ${radius()} miles.`} ${findNear && !q ? 'Search by name, tap All courses, or change the distance in ⋯ → Settings.' : 'Try fewer letters, or add it by hand.'}</p>`;
-    else body = `<div class="list">${rows.slice(0, 60).map(({ c, d }) => `<div class="fitem${findOpen === c.id ? ' open' : ''}"><button class="item" data-act="findPick" data-c="${esc(c.id)}" aria-expanded="${findOpen === c.id}">
-        <span class="t"><b>${esc(c.name)}</b><span>${esc([c.city, c.state].filter(Boolean).join(', '))}${c.city || c.state ? ' · ' : ''}${c.holes} holes · par ${c.par.reduce((a, b) => a + b, 0)}</span>${teeDots(c.tees)}</span>
-        ${inSheet(c.id) ? '<span class="badge ed">SHEET</span>' : ''}${mine.has(c.id) ? '<span class="badge in">ADDED</span>' : ''}${d != null ? `<span class="dist">${fmtMi(d)}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>
-        ${findOpen === c.id ? `<div class="teepick" role="group" aria-label="Which tees"><span class="label">Which tees do you play?</span>${c.tees.map(t => { const y = t.yards.reduce((a, b) => a + (b || 0), 0); return `<button data-act="findTee" data-c="${esc(c.id)}" data-t="${esc(t.name)}"><i style="background:${teeColor(t.name)}"></i><b>${esc(t.name)}</b><span>${[y && y.toLocaleString() + ' yds', t.rating && t.slope && t.rating + ' / ' + t.slope].filter(Boolean).join(' · ')}</span></button>`; }).join('')}</div>` : ''}</div>`).join('')}</div>${rows.length > 60 ? `<p class="note">Showing the first 60. Type more of the name to narrow it down.</p>` : ''}`;
-    el.innerHTML = (note ? `<p class="note findhead">${esc(note)}</p>` : '') + (count ? `<p class="findhead findcount">${esc(count)}</p>` : '') + body + oglPanel();
+    const q = findQ.trim(), mine = new Set(db.courses.filter(c => c.src).map(c => c.src.id));
+    const tees = c => `<span class="label">Which tees do you play?</span>${c.tees.map(t => { const y = t.yards.reduce((a, b) => a + (b || 0), 0); return `<button data-act="findTee" data-c="${esc(c.id)}" data-t="${esc(t.name)}"><i style="background:${teeColor(t.name)}"></i><b>${esc(t.name)}</b><span>${[y && y.toLocaleString() + ' yds', t.rating && t.slope && t.rating + ' / ' + t.slope].filter(Boolean).join(' · ')}</span></button>`; }).join('')}`;
+    let html;
+    if (!listed().length) html = `<p class="sub">${siteBusy ? 'Loading the course list…' : listLoaded() ? 'The course list has no courses yet.' : siteFailed ? 'The course list didn\'t load.' : 'The course list hasn\'t loaded yet.'} ${siteBusy ? 'Or look online below' : listLoaded() ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
+    else {
+      const l = courseList('fc', listed(), findQ, (g, c) => {
+        const open = g.all.find(x => x.id === findOpen);
+        return { act: 'findPick', c: (open || c).id, on: !!open, attr: `aria-expanded="${!!open}"`,
+          badges: (g.all.some(x => inSheet(x.id)) ? '<span class="badge ed">SHEET</span>' : '') + (g.all.some(x => mine.has(x.id)) ? '<span class="badge in">ADDED</span>' : ''),
+          open: open ? `<div class="teepick" role="group" aria-label="Which tees">${g.nines ? `<span class="label">Which nines?</span><div class="chips">${g.all.map(x => `<button data-act="findNines" data-c="${esc(x.id)}" aria-pressed="${x === open}">${esc(nineOf(x).nines)}</button>`).join('')}</div>` : ''}${tees(open)}</div>` : '' };
+      }, `<p class="sub">No course matches “${esc(q)}”. Try fewer letters, or add it by hand.</p>`);
+      html = l.ctl + l.body;
+    }
+    el.innerHTML = html + oglPanel();
   }
   /* Online search (OpenGolfAPI): the button, its results, and "check before you save". */
   const oglCredit = () => `<p class="note oglcredit"><a href="${GC.OGL.site}" target="_blank" rel="noopener">${GC.OGL.credit}</a></p>`;
@@ -1683,12 +1742,12 @@
   function oglWant() {
     const q = findQ.trim();
     if (q) return q.length >= 3 ? { key: 'q:' + fold(q), q, pos: findPos, radius: radius() } : null;
-    return findNear && findPos ? { key: `near:${findPos.t}:${radius()}`, pos: findPos, radius: radius() } : null;
+    return pick.fc.near && findPos ? { key: `near:${findPos.t}:${radius()}`, pos: findPos, radius: radius() } : null;
   }
   function oglPanel() {
     const w = oglWant(), q = findQ.trim(), mine = new Set(db.courses.map(c => c.og).filter(Boolean));
     let h = '<div class="ogl"><span class="label">Search online</span>';
-    if (!w) return h + `<p class="sub">${q ? 'Type at least 3 letters of the name.' : findNear && findWait ? 'Finding where you are…' : 'Type part of the course name above to look it up online.'}</p></div>`;
+    if (!w) return h + `<p class="sub">${q ? 'Type at least 3 letters of the name.' : pick.fc.near && findWait ? 'Finding where you are…' : 'Type part of the course name above to look it up online.'}</p></div>`;
     if (ogl.key !== w.key || ogl.err) h += `<button class="btn wide" data-act="oglSearch" ${ogl.busy ? 'disabled' : ''}>${ogl.busy ? 'Looking…' : w.q ? `Search online for “${esc(w.q)}”` : `Look online near me · ${radius()} mi`}</button>
       ${ogl.err && ogl.key === w.key ? `<p class="warn">${esc(ogl.err)}</p>` : ''}
       <p class="note">Asks OpenGolfAPI, a free course database. ${w.q ? 'It gets what you typed, not your location.' : 'It gets your rough location (rounded to about a mile).'}</p>`;
@@ -2298,6 +2357,7 @@
       case 'findFromRound': findSheet(id => newRound(id)); break;
       case 'findCourse': findSheet(); break;
       case 'ccPick': if (cc.id !== b.dataset.c) cc.tee = null; cc.id = b.dataset.c; cc.open = true; drawCc(); ccTop(); break;
+      case 'ccNines': cc.id = b.dataset.c; drawCc(); break;
       case 'ccBack': cc.open = false; drawCc(); ccTop(); break;
       case 'ccTee': cc.tee = b.dataset.all ? null : b.dataset.t; drawCc(); break;
       case 'ccMode': { const was = cc.mode; cc.mode = b.dataset.v; if (was === 'print') { renderSummary(); ccTop(); } else drawCc(); break; }
@@ -2310,12 +2370,18 @@
         let id = c.local;
         if (!id) { const lc = GC.toLocal(c, t.name); id = lc.id; if (!course(id)) { db.courses.push({ ...lc, updated: Date.now() }); save(); } }
         newRound(id); break; }
-      case 'findNear': findNear = b.dataset.v === '1'; $$('[data-act="findNear"]').forEach(x => x.setAttribute('aria-pressed', x === b)); if (findNear) locate(); drawFind(); break;
+case 'listNear': { const p = pick[b.dataset.w]; p.near = b.dataset.v === '1'; p.st.near = 'All'; p.all = false; if (p.near) locate(); drawLists(); break; }
+      case 'listState': { const w = b.dataset.w, p = pick[w], v = b.dataset.v, q = (w === 'cc' ? cc.q : findQ).trim();
+        if (q) p.st.q = v; else if (p.near && findPos && !findErr) p.st.near = v; else { settings.courseState = v; saveSettings(); }
+        if (w === 'cc') $('#ccList').scrollTop = 0; drawLists(); break; }
+      case 'listMore': pick.fc.all = true; drawFind(); break;
+      case 'fav': { const k = b.dataset.k, f = favs(); settings.favs = f.includes(k) ? f.filter(x => x !== k) : [...f, k]; saveSettings(); drawLists(); break; }
       case 'oglSearch': oglRun(); break;
       case 'oglPick': oglPick(b.dataset.c); break;
       case 'oglTee': oglReview(b.dataset.c, +b.dataset.i); break;
       case 'findPick': { const sc = listed().find(c => c.id === b.dataset.c); if (!sc) break;
-        if (sc.tees.length <= 1) addFromList(sc.id, sc.tees[0] && sc.tees[0].name); else { findOpen = findOpen === sc.id ? null : sc.id; drawFind(); } break; }
+        if (sc.tees.length <= 1 && !clubs(listed()).some(g => g.nines && g.all.includes(sc))) addFromList(sc.id, sc.tees[0] && sc.tees[0].name); else { findOpen = findOpen === sc.id ? null : sc.id; drawFind(); } break; }
+      case 'findNines': findOpen = b.dataset.c; drawLists(); break;
       case 'findTee': addFromList(b.dataset.c, b.dataset.t); break;
       case 'newCourseFromFind': { const then = findThen; findThen = null; courseEditor(null, c => { if (then) then(c.id); else renderCourses(); }); break; }
       case 'reloadCourses': if (b.closest('.mmenu')) closeSheet(); reloadList(); break;

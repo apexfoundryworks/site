@@ -103,7 +103,7 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 ```
 
 - **Loading:** the app fetches `courses.json?t=<now>` with `cache: 'no-store'` at start when its copy is over 6 hours old, when Find a course opens and the copy is over an hour old, and on **⋯ → Reload course list**. The copy lives in `localStorage` `clsGolf.v1.courseList` for offline use. The service worker skips this file. A fetched file with an older `version` than the copy is ignored (the website can serve the old file for a minute after a publish).
-- **Near me:** the browser's location (`getCurrentPosition`, 5-minute cache) and the haversine distance to each course's `lat`/`lon` (the clubhouse). Courses within `settings.radius` miles (5/10/25/50/100, default 10), nearest first. Typing in search ignores the radius and matches every word against name, city and state (accents ignored).
+- **Near me:** the browser's location (`getCurrentPosition`, 5-minute cache) and the haversine distance to each course's `lat`/`lon` (the clubhouse). Nearest first; Find a course shows 20, then **Show all**. `settings.radius` (5/10/25/50/100 miles, default 10) is only for the online search. Typing in search matches every word against name, city and state (accents ignored).
 - **Picking a course** copies one set of tees into the player's own courses with `GolfCourses.toLocal()`: id `cl-<course id>-<tee>` (the same on every device, so sync doesn't duplicate it) and `src: { id, tee }`. When a newer list loads, copies with `src` are refreshed (`useList()` in `golf.js`); rounds keep their own copy of the course, so old scorecards don't change. Saving a course in the course editor drops `src`: an edited copy is the player's own.
 - **Tee names:** the standard list is `TEES` in `golf.js` (Black, Blue, Gold, Copper, White, Red, Silver, Bronze, Green). The admin's tee dropdown has **+ Custom tee…**: a new name waits in `clsGolf.v1.admin` `customTees` until the next publish, which writes every non-standard tee name (old `customTees`, new ones and any used by a course) to `courses.json` `customTees`. Every device then offers them (`allTees()`), in the admin editor and in the player's own course editor.
 - **Not in the list?** Find a course can also search online (next section).
@@ -140,7 +140,15 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 
 ### Course scorecards (Scorecard tab)
 
-`ccSection()` and the other `cc…` functions in `golf.js`. They show every course in `listed()` plus courses added by hand, alone before the first round and under the round after that. Under 900 px the list and the card take turns. **Start a round** copies the course into `db.courses` like Find a course does, then opens the normal form. Nothing else is saved: the picks live in `cc` until the page reloads. The blank card is its own screen (`cc.mode === 'print'`), so the browser's own Print command prints it too.
+`ccSection()` and the other `cc…` functions in `golf.js`. They show every course in `listed()` plus courses added by hand, alone before the first round and under the round after that. Under 900 px the list and the card take turns. **Start a round** copies the course into `db.courses` like Find a course does, then opens the normal form. The picks live in `cc` until the page reloads. The blank card is its own screen (`cc.mode === 'print'`), so the browser's own Print command prints it too.
+
+### The list itself
+
+`courseList()` in `golf.js` draws the list on the Scorecard tab and in Find a course.
+
+- **States** come from the courses, so a new state gets a button by itself. The one picked for A to Z is kept in `settings.courseState`. Near me and a search start from every state (`pick`), so a saved state never hides a match.
+- **Stars** are `settings.favs`, keys made from the name, city and state. Like the other settings they stay on the device: not in backups or sync. Recently played comes from the last rounds.
+- **27-hole clubs:** courses named `<club> (27 holes): <nine> + <nine>` in the same city become one row (`clubs()`), and the nines are picked after opening it. The courses themselves don't change. Counts on screen are rows, not cards.
 
 ### Two nines as one round
 
