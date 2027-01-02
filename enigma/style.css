@@ -6,8 +6,9 @@ h1 { margin: 0; font: 600 1.15rem/1.2 var(--heading); white-space: nowrap; }
 .bar nav, #extra { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 .bar button, .bar .button { min-height: 38px; padding: 5px 12px; font-size: .9rem; }
 .bar [aria-pressed=true] { background: #6b4f22; border-color: #a87c33; }
+#switches:empty, #open-help .mark { display: none; }
 .a2hs-btn { border-radius: 9px !important; }
-#more, .bar nav svg, .bar .short { display: none; }
+.bar nav svg, .bar .short { display: none; }
 
 main { position: relative; flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; overflow: hidden; }
 #machine { position: relative; flex: none; overflow: hidden; }
@@ -39,11 +40,25 @@ main { position: relative; flex: 1; min-height: 0; display: flex; align-items: c
 #help dt { font-weight: 650; }
 #help dd { margin: 0; }
 
-@media (max-width: 1420px) {
-  #more { display: inline-flex; }
-  #extra { display: none; position: absolute; top: calc(100% + 4px); right: 10px; flex-direction: column; justify-content: stretch; width: 210px; padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: #2a221c; box-shadow: 0 14px 40px rgba(0, 0, 0, .7); }
-  #extra.open { display: flex; }
-  #extra > * { min-height: 44px; justify-content: flex-start; }
+#extra { display: none; position: absolute; top: calc(100% + 4px); right: 10px; flex-direction: column; justify-content: stretch; width: 210px; padding: 8px; border: 1px solid var(--line); border-radius: 13px; background: #2a221c; box-shadow: 0 14px 40px rgba(0, 0, 0, .7); }
+#extra.open { display: flex; }
+#extra > * { min-height: 44px; justify-content: flex-start; }
+/* Solid, bold buttons like the Mahjong page's, in the brown of the case. Phones have their own row of icons below. */
+@media (min-width: 621px) {
+  .bar button, .bar .button { background: #57402c; border-color: #76593d; border-radius: 10px; color: #fff6e2; font-weight: 700; }
+  .bar button:hover, .bar .button:hover { background: #694e36; }
+  .bar [aria-pressed=true], .bar [aria-pressed=true]:hover { background: #f1e4c6; border-color: #f1e4c6; color: #211a10; }
+}
+@media (min-width: 1280px) {
+  .bar nav { align-items: center; gap: 8px; }
+  .bar nav > button { min-height: 44px; padding: 0 16px; font-size: .98rem; }
+  #switches { display: flex; margin: 0 8px; padding: 3px; border-radius: 12px; background: var(--desk); }
+  #switches button { min-height: 38px; padding: 0 16px; border: 0; border-radius: 9px; font-size: .98rem; }
+  #switches [aria-pressed=false] { background: none; }
+  #switches [aria-pressed=false]:hover { background: #3a2c20; }
+  #open-help { width: 44px; padding: 0; border-radius: 50%; background: var(--desk); font-size: 1.2rem; }
+  #open-help .mark { display: inline; }
+  #open-help .word { display: none; }
 }
 /* Upright screens: the machine fills the width, with the message slip below it. */
 .tall body { height: auto; min-height: 100dvh; overflow: visible; }
