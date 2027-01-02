@@ -398,6 +398,16 @@ table.sc.scmini .sv{min-width:21px;height:21px;font-size:12px}
 @media (max-width:420px){.card.cccmp{padding:16px 12px}.cccmp th{font-size:11px;letter-spacing:0;padding:8px 3px}.cccmp td{font-size:15px;padding:0 3px}.cccmp td button span{overflow-wrap:anywhere;line-height:1.15}}
 @media (max-width:700px){.cccmp .wide{display:none}.ccbar .chips{order:3;flex-basis:100%}
   .cc .scA table.sc tr.tee th[scope=row]{white-space:normal;overflow-wrap:anywhere;line-height:1.1;font-size:9.5px;letter-spacing:0}}
+/* Course layouts: the whole course, one hole, and the strip on the Play screen */
+.card.laycard,.card.layhole{padding:0;overflow:hidden}.laymap,.holemap{display:block;width:100%;height:auto}
+.laymap [data-act]{cursor:pointer}.laymap [data-act]:focus{outline:none}.laymap [data-act]:focus-visible circle:last-of-type{stroke:var(--gold);stroke-width:4}
+.laytip,.laynote{margin:0;padding:11px 16px;font-size:14.5px}.laynote{padding-bottom:0;color:var(--muted)}.laycredit{font-size:12.5px;color:var(--muted);margin:8px 4px 0}
+.layyd{text-align:right;flex:none}.schead .layyd b{font-size:28px;line-height:1}.layyd span{white-space:nowrap}
+.laykey{display:flex;gap:6px 14px;flex-wrap:wrap;padding:10px 14px 0;font-size:12.5px;color:var(--muted)}.laykey i{display:inline-block;width:16px;height:10px;border-radius:5px;border:1px solid #a9b8ae;margin-right:5px;background:#fff}.laykey .bk{background:#fff6d8}
+.laynav{display:flex;gap:8px;padding:12px 14px 14px}.laynav .btn{flex:1;min-height:48px;padding:0 6px;white-space:nowrap;font-size:15px}
+.laytwo{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}.laytwo .card{margin:0}
+.playmap{position:relative;display:block;width:100%;padding:0;border:2px solid var(--line);border-radius:14px;overflow:hidden;background:none;margin:10px 0 2px}.playmap span{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);background:#fff;border-radius:99px;padding:2px 10px;font-size:12.5px;font-weight:700;color:var(--green)}
+.laysheet{max-width:440px;margin:0 auto}.laysheet .layhole{border-radius:16px;overflow:hidden;border:1px solid var(--line);padding-bottom:12px}.laysheet .holemap{max-height:56vh}.laysheet .btn{margin-top:12px}
 /* The blank card, as it prints */
 .paperbox{overflow-x:auto}
 .paper{min-width:620px;background:#fff;color:#111;border:1px solid var(--line);padding:26px 24px}
@@ -803,6 +813,7 @@ details.quick textarea{display:block;width:100%;min-width:0;box-sizing:border-bo
 <!-- "‹ Apex homepage" bar at the top ("‹ Apex apps" when opened from the homepage app folder) -->
 <script src="../assets/back-to-apps.js" defer></script>
 <script src="courselist.js"></script>
+<script src="layouts.js"></script>
 <script src="golf.js"></script>
 </body>
 </html>

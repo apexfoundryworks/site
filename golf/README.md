@@ -18,6 +18,7 @@ A free, phone-first golf stat tracker. Pick your course from a shared course lis
 - [Shared course list](#shared-course-list)
   - [Online search (OpenGolfAPI)](#online-search-opengolfapi)
   - [A player's own Google Sheet](#a-players-own-google-sheet)
+  - [Course layouts](#course-layouts)
   - [Two nines as one round](#two-nines-as-one-round)
   - [Admin editor and publish](#admin-editor-and-publish)
 - [Playing partners, skins and Nassau](#playing-partners-skins-and-nassau)
@@ -40,6 +41,8 @@ A free, phone-first golf stat tracker. Pick your course from a shared course lis
 | `index.html` | The page: markup and all CSS (soft greens, rounded cards, big tap targets) |
 | `golf.js` | All app logic in one plain script (no build, no libraries); it loads `gistsync.js` with a dynamic `import()` |
 | `courselist.js` | Shared course list logic with no page access (`window.GolfCourses`): scorecard paste with a row per tee, map-link coordinates, haversine miles, checks, diff, and the GitHub publish. Loaded before `golf.js` |
+| `layouts.js` | Draws course layouts as SVG from a map file (`window.GolfLayouts`), no page access. Loaded before `golf.js`, and in `APP_FILES` |
+| `layouts/` | One map file per course and `index.json`. ODbL data, see `layouts/README.md` |
 | `sheet-script.js` | The Apps Script a player pastes into their own Google Sheet (read only, two tabs). The app shows it under **Connect a Google Sheet** |
 | `courses.json` | The shared course list players pick from. Edited in the app by the admin (see below), not by hand |
 | `backups/` | Created by the first publish: `courses-YYYYMMDD-HHMMSS.json`, the list as it was before each publish (newest 20 kept) |
@@ -141,6 +144,17 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 ### Course scorecards (Scorecard tab)
 
 `ccSection()` and the other `cc…` functions in `golf.js`. They show every course in `listed()` plus courses added by hand, alone before the first round and under the round after that. Under 900 px the list and the card take turns. **Start a round** copies the course into `db.courses` like Find a course does, then opens Start a round with the course and tees picked. The picks live in `cc` until the page reloads. The blank card is its own screen (`cc.mode === 'print'`), so the browser's own Print command prints it too.
+
+### Course layouts
+
+The **Layout** button on the Scorecard tab and the hole strip on the Play screen: `lay…` functions and `playMap…` in `golf.js`, drawn by `layouts.js`.
+
+- **Files:** `layouts/<course id>.json`, the id being the one `readSheet()` makes from the course's name in the site owner's sheet. Renaming a course there loses its map until the file is renamed. `index.json` lists the ids: 1 when the holes are numbered, 0 for shapes only. The format is at the top of `layouts.js`. Coordinates are whole yards from one point, so files are 10 to 76 KB, about a third of that compressed.
+- **Loading:** `index.json` when the Scorecard tab or a hole is first drawn, a map the first time its course is opened. The service worker keeps maps in their own cache (`golf-stats-maps`), so an app update doesn't drop them.
+- **Colorado only, for now.** The owner agreed to have these courses' files here (January 2027). That doesn't cover other states: ask first.
+- **Shapes** are OpenStreetMap data, read from Overture Maps' public files. The credit line (`layCredit()`) must stay wherever a map shows.
+- **Hole numbers:** `n: 'map'` means the map's own numbers on the greens or tees. `n: 'card'` means they were worked out: the numbering whose tee-to-green distances best fit every tee's yards on the scorecard, with short walks from green to tee. It is only used when no other numbering comes close, every line follows its fairway and no fairway is left over. Tried on courses whose numbers are known, the five at or near those limits had every green right; courses further outside had mistakes. The rest show shapes only.
+- **Tee spots** are where the distance along the hole fits the card, inside a tee on the map. A hole without such a spot for a set of tees uses the line from the back tee and says so.
 
 ### The list itself
 

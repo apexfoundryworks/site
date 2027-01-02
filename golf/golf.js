@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.35';
+  const VERSION = '1.36';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -166,9 +166,9 @@
 
   /* ---------- Navigation ---------- */
   let view = 'play', viewRound = null;
-  // Course scorecards on the Scorecard tab. mode: card, compare or print. open: a course was tapped (phones show the
+  // Course scorecards on the Scorecard tab. mode: card, layout, compare or print. hole: the hole open on the layout. open: a course was tapped (phones show the
   // list or the card, not both). tee: the tees picked on the card. pTees and lines: what the blank card prints.
-  const cc = { id: null, tee: null, mode: 'card', open: false, q: '', pTees: [], lines: 4 };
+  const cc = { id: null, tee: null, mode: 'card', open: false, q: '', pTees: [], lines: 4, hole: 0 };
   function go(v, opts) {
     view = v;
     if (v !== 'play') gpsStop();
@@ -242,7 +242,7 @@
     const nextLabel = last ? 'Finish ✓' : '<span class="long">Next hole</span><span class="short">Next</span> →';
     const phoneBack = step === 2 ? 'step1' : r.cur > 0 ? 'prev' : '';
     el.dataset.step = step;
-    pinTop(); gpsStart();
+    pinTop(); gpsStart(); layIndex();
     el.innerHTML = `
       <div class="pinned">
         <div class="roundnav">
@@ -260,6 +260,7 @@
           <div class="meta"><span class="cname">${esc(r.course.name)}${r.course.tees ? ' · ' + esc(r.course.tees) : ''}</span>
             <span>${[h.yards && h.yards + ' yds', h.hcp && 'Handicap ' + h.hcp].filter(Boolean).join(' · ')}</span>
             ${holeEditBtn(r)}</div>
+          <div id="playMap">${playMapHtml(r)}</div>
           <span class="label" id="lblScore">Your score</span>
           <div class="stepper" role="group" aria-labelledby="lblScore">
             <button data-act="strokes" data-d="-1" aria-label="One less stroke">−</button>
@@ -1140,14 +1141,68 @@
     drawOpen();
     const again = at && $$(`#${at.id} [data-act="${d.act}"]`).find(x => x.dataset.v === d.v && x.dataset.k === d.k && x.dataset.c === d.c); if (again) again.focus({ preventScroll: true });
   }
+  /* ---------- Course layouts ----------
+     Maps of the course and its holes, drawn by layouts.js from layouts/<course id>.json. index.json says which courses
+     have one. A file is fetched the first time its course is opened; the service worker keeps it for the course. */
+  const GL = window.GolfLayouts, lay = { idx: null, files: {} };
+  const layRedraw = () => { if (view === 'summary' && $('#summary .cc') && cc.mode !== 'print') drawCc(); else if (view === 'play' && activeRound()) drawPlayMap(); };
+  function layIndex() {
+    if (!GL || lay.idx || !/^https?:$/.test(location.protocol)) return; lay.idx = {};
+    fetch('layouts/index.json').then(r => r.ok ? r.json() : {}).then(x => { lay.idx = x || {}; layRedraw(); }).catch(() => { lay.idx = null; });
+  }
+  const layHas = id => !!GL && !!lay.idx && Object.hasOwn(lay.idx, id);
+  // The course's map, or null while it loads, or false when it can't be had.
+  function layOf(id) {
+    if (!layHas(id)) return false;
+    if (id in lay.files) return lay.files[id];
+    lay.files[id] = null;
+    fetch(`layouts/${encodeURIComponent(id)}.json`).then(r => r.ok ? r.json() : null).catch(() => null).then(L => {
+      lay.files[id] = GL.good(L) ? L : false; layRedraw();
+      if (!lay.files[id]) setTimeout(() => { delete lay.files[id]; }, 10000);   // no signal: another try later
+    });
+    return null;
+  }
+  const layColor = name => teeColor(String(name || '').split('/')[0]), layColors = tees => Object.fromEntries(tees.map(t => [t.name, layColor(t.name)]));
+  // The tees to draw: the ones picked on the card, or the middle set.
+  const layTee = c => c.tees.find(t => t.name === cc.tee) || c.tees[Math.floor(c.tees.length / 2)];
+  const layCredit = L => `<p class="laycredit">${L.n === 'card' ? 'Hole numbers were worked out from the scorecard. ' : ''}${L.h ? 'Distances are estimates. ' : ''}Map shapes © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">OpenStreetMap contributors</a></p>`;
+  // One hole with its yards. x: { name, n, par, hcp, yards, tee, tees, w, h }
+  const layHole = (L, x) => `<div class="schead"><div><small>${esc(x.name)}</small><b>Hole ${x.n} · Par ${x.par}</b><span>${x.hcp ? 'Handicap ' + x.hcp : ''}</span></div>${x.yards ? `<div class="layyd"><b>${x.yards}</b><span>yards${x.tee ? ' · ' + esc(x.tee) : ''}</span></div>` : ''}</div>
+    ${GL.hole(L, { w: x.w, h: x.h, n: x.n, par: x.par, tee: x.tee, colors: layColors(x.tees) })}
+    ${x.par > 3 ? `<div class="laykey"><span><i></i>Yards left to the green</span>${GL.bunkers(L, L.h[x.n - 1], x.tee).length ? '<span><i class="bk"></i>Bunkers, yards from the tee</span>' : ''}</div>` : ''}${x.tee && !GL.ownTee(L, x.n, x.tee) ? `<p class="laynote">The map doesn't show the ${esc(x.tee)} tee on this hole.</p>` : ''}`;
+  function layPage(c) {
+    const L = layOf(c.id); if (!L) return `<p class="sub">${L === null ? 'Loading the map…' : 'The map didn\'t load. Check your connection, then open it again.'}</p>`;
+    const wide = innerWidth >= 900, t = layTee(c), n = c.par.length, sel = L.h ? Math.min(n, cc.hole || (wide ? 1 : 0)) : 0;
+    const map = `<div class="card laycard"><div class="schead"><div><small>Course layout</small><b>${esc(c.name)}</b><span>${esc([placeOf(c), n + ' holes', 'Par ' + sumOf(c.par)].filter(Boolean).join(' · '))}</span></div></div>
+      ${GL.course(L, { w: wide ? 430 : 358, h: wide ? 560 : 452, tee: t && t.name, color: layColor(t && t.name), sel, name: c.name, act: 'layHole' })}<p class="laytip">${L.h ? 'Tap a hole to see it up close.' : 'This map shows the tees, fairways and greens, but not which hole is which.'}${L.m ? ' The club\'s other holes are on it too.' : ''}</p></div>`;
+    const to = (k, label) => `<button class="btn" data-act="layHole" data-n="${k}" aria-label="${k ? 'Hole ' + k : 'Whole course'}">${label}</button>`, prev = sel > 1 ? sel - 1 : n, next = sel < n ? sel + 1 : 1;
+    const one = sel ? `<div class="card layhole">${layHole(L, { name: c.name, n: sel, par: c.par[sel - 1], hcp: c.hcp[sel - 1], yards: t && (t.yards || [])[sel - 1], tee: t && t.name, tees: c.tees, w: wide ? 330 : 358, h: wide ? 470 : 452 })}<div class="laynav">${to(prev, '‹ ' + prev)}${wide ? '' : to(0, 'Whole course')}${to(next, next + ' ›')}</div></div>` : '';
+    const tees = L.h && c.tees.length > 1 ? `<div class="chips cctees" role="group" aria-label="Your tees">${c.tees.map(x => `<button data-act="ccTee" data-t="${esc(x.name)}" aria-pressed="${x === t}">${teeDot(x)}${esc(teeName(x))}</button>`).join('')}</div>` : '';
+    return tees + (wide && one ? `<div class="laytwo">${map}${one}</div>` : one || map) + layCredit(L);
+  }
+  // The hole you're playing, as a strip above the score. Only when the round is on one course of the list with numbered holes.
+  function playMap(r) {
+    const c = course(r.courseId), id = c && c.src && c.src.id, h = r.holes[r.cur]; if (!id || !layHas(id) || !lay.idx[id]) return null;
+    const L = layOf(id); return L && L.h && L.h[h.n - 1] ? { L, h, r, tees: (listed().find(x => x.id === id) || { tees: [{ name: r.course.tees || '' }] }).tees } : null;
+  }
+  function playMapHtml(r) {
+    const x = playMap(r); return x ? `<button class="playmap" data-act="playMap" aria-label="Map of hole ${x.h.n}">${GL.hole(x.L, { w: 354, h: 104, n: x.h.n, par: x.h.par, tee: r.course.tees, colors: layColors(x.tees), side: true })}<span>Hole map ›</span></button>` : '';
+  }
+  function drawPlayMap() { const el = $('#playMap'), r = activeRound(); if (el && r) el.innerHTML = playMapHtml(r); }
+  function playMapSheet() {
+    const r = activeRound(), x = r && playMap(r); if (!x) return;
+    sheet(`<div class="laysheet"><div class="layhole">${layHole(x.L, { name: r.course.name, n: x.h.n, par: x.h.par, hcp: x.h.hcp, yards: x.h.yards, tee: r.course.tees, tees: x.tees, w: 358, h: 452 })}</div>${layCredit(x.L)}<button class="btn pri wide" data-act="close">Back to the hole</button></div>`);
+  }
   function ccMain(c) {
+    const has = layHas(c.id), mode = cc.mode === 'layout' && !has ? 'card' : cc.mode;
     const tee = c.tees.find(t => t.name === cc.tee) || (c.tees.length === 1 ? c.tees[0] : null), par = sumOf(c.par);
     const info = t => [sumOf(t.yards || []) && yd(sumOf(t.yards)) + ' yards', t.rating && 'Rating ' + t.rating.toFixed(1), t.slope && 'Slope ' + t.slope].filter(Boolean).join(' · ');
-    const bar = `<div class="ccbar"><button class="btn small ccback" data-act="ccBack">‹ All courses</button><div class="chips" role="group" aria-label="Show">${[['card', 'Full card'], ['compare', 'Compare tees']].map(([k, n]) => `<button data-act="ccMode" data-v="${k}" aria-pressed="${cc.mode === k}">${n}</button>`).join('')}</div><button class="btn small ccprintbtn" data-act="ccPrint">Print blank card</button></div>`;
+    const bar = `<div class="ccbar"><button class="btn small ccback" data-act="ccBack">‹ All courses</button><div class="chips" role="group" aria-label="Show">${[['card', 'Full card'], ...(has ? [['layout', 'Layout']] : []), ['compare', 'Compare tees']].map(([k, n]) => `<button data-act="ccMode" data-v="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div><button class="btn small ccprintbtn" data-act="ccPrint">Print blank card</button></div>`;
     const foot = `<div class="ccfoot"><div>${tee ? `<b>${esc(teeName(tee))}${tee.name ? ' tees' : ''}, ${c.par.length} holes</b><span>${info(tee) || 'Par ' + par}</span>` : '<b>Ready to play?</b><span>Pick your tees above to start a round.</span>'}</div>${tee ? '<button class="btn pri" data-act="ccStart">Start a round</button>' : ''}</div>`;
     const club = clubs(cardCourses()).find(g => g.nines && g.all.some(x => x.id === c.id));
     const nines = club ? `<div class="ccnines"><span class="label">Nines</span><div class="chips" role="group" aria-label="Nines">${club.all.map(x => `<button data-act="ccNines" data-c="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(nineOf(x).nines)}</button>`).join('')}</div></div>` : '';
-    if (cc.mode === 'compare') {
+    if (mode === 'layout') return bar + nines + layPage(c) + foot;
+    if (mode === 'compare') {
       const sum = t => sumOf(t.yards || []), max = Math.max(1, ...c.tees.map(sum)), two = c.par.length > 9;
       return bar + nines + `<div class="card cccmp"><h2>${esc(c.name)}</h2><table><thead><tr><th>Tees</th><th>Yards</th><th class="wide"></th>${two ? '<th class="wide">Front</th><th class="wide">Back</th>' : ''}<th>Rating</th><th>Slope</th></tr></thead><tbody>
         ${c.tees.map(t => `<tr data-act="ccTee" data-t="${esc(t.name)}" class="${t === tee ? 'on' : ''}"><td><button aria-pressed="${t === tee}">${teeDot(t)}<span>${esc(teeName(t)).replace(/\//g, '/<wbr>')}</span></button></td><td><b>${yd(sum(t)) || '–'}</b></td><td class="wide len"><i style="width:${100 * sum(t) / max}%"></i></td>${two ? `<td class="wide">${yd(sumOf((t.yards || []).slice(0, 9))) || '–'}</td><td class="wide">${yd(sumOf((t.yards || []).slice(9))) || '–'}</td>` : ''}<td>${t.rating ? t.rating.toFixed(1) : '–'}</td><td>${t.slope || '–'}</td></tr>`).join('')}</tbody></table>
@@ -1170,6 +1225,7 @@
   }
   // The section for the Scorecard tab, or '' when there are no courses to show. under: a round is shown above it.
   function ccSection(under) {
+    layIndex();
     const all = cardCourses(); if (!all.length) return '';
     const l = ccList(all);
     return `<section class="cc ${cc.open ? 'open' : ''} ${under ? 'under noprint' : ''}" aria-label="Course scorecards"><h1>Course scorecards</h1><p class="sub">Look up any course, no round needed.</p>
@@ -1182,6 +1238,8 @@
     const all = cardCourses(); if (!all.length) { renderSummary(); return; }
     sec.classList.toggle('open', cc.open); drawCcList(all); $('#ccMain').innerHTML = ccMain(ccCourse(all));
   }
+  // On phones, bring the map to the top when it swaps between the course and a hole.
+  const layTop = () => { const x = $('#ccMain .laycard, #ccMain .layhole'); if (x) window.scrollTo(0, Math.max(0, x.getBoundingClientRect().top + scrollY - $('.top').offsetHeight - 64)); };
   const ccTop = () => { const s = $('#summary .cc'); if (s && innerWidth < 900) window.scrollTo(0, Math.max(0, s.getBoundingClientRect().top + scrollY - $('.top').offsetHeight - 10)); };
   document.addEventListener('input', e => { if (e.target.id === 'ccQ') { cc.q = e.target.value; pick.cc.st.q = 'All'; drawCcList(); $('#ccList').scrollTop = 0; } });
   function renderSummary() {
@@ -2315,6 +2373,8 @@
   // sits on top; Back pops it and closes the sheet. Closed another way (✕, a tap outside,
   // Escape), the entry comes off again so the next Back leaves as before.
   let backGuard = false, backSkip = 0;
+  // Screens open at the top; without this, closing a sheet puts back the scroll of the screen it was opened from.
+  try { history.scrollRestoration = 'manual'; } catch (e) {}
   function backSync() {
     const open = !!$('#sheet');
     if (open && !backGuard) { try { history.pushState({ ...(history.state || {}), clsBack: 1 }, ''); backGuard = true; } catch (e) {} }
@@ -2499,9 +2559,11 @@
       case 'newCourseFromRound': courseEditor(null, c => newRound(c.id)); break;
       case 'findFromRound': findQ = sr ? sr.q : ''; findSheet(id => newRound(id)); break;
       case 'findCourse': findSheet(); break;
-      case 'ccPick': if (cc.id !== b.dataset.c) cc.tee = null; cc.id = b.dataset.c; cc.open = true; drawCc(); ccTop(); break;
+      case 'ccPick': if (cc.id !== b.dataset.c) { cc.tee = null; cc.hole = 0; } cc.id = b.dataset.c; cc.open = true; drawCc(); ccTop(); break;
       case 'ccNines': cc.id = b.dataset.c; drawCc(); break;
       case 'ccBack': cc.open = false; drawCc(); ccTop(); break;
+      case 'layHole': cc.hole = +b.dataset.n; drawCc(); { const x = $(`#ccMain [data-act=layHole][data-n="${b.dataset.n}"]`) || $('#ccMain [data-act=layHole]'); if (x) x.focus({ preventScroll: true }); } if (innerWidth < 900) layTop(); break;
+      case 'playMap': playMapSheet(); break;
       case 'ccTee': cc.tee = b.dataset.all ? null : b.dataset.t; drawCc(); break;
       case 'ccMode': { const was = cc.mode; cc.mode = b.dataset.v; if (was === 'print') { renderSummary(); ccTop(); } else drawCc(); break; }
       case 'ccPrint': { const c = ccCourse(cardCourses()); if (!c) break; cc.id = c.id; cc.open = true; cc.mode = 'print';

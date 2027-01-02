@@ -193,9 +193,21 @@ Before your first round, **Scorecard** shows **Course scorecards**. After that t
 - **Clubs with 27 holes** show once. Open the club, then pick the **Nines** above the card.
 - **See a card:** search or tap a course. **Full card** shows par, hole handicap and every set of tees, with each one's rating and slope.
 - **Start from the card:** tap your tees above the card, then **Start a round**. If the course isn't in **Courses** yet, it's added there.
+- **Layout:** a map of the course, for courses that have one. So far that's most of the Colorado courses. See below.
 - **Compare tees:** total yards, rating and slope for every set of tees in one table. A Mac also shows front and back nine yards. Tap a row to pick those tees.
 - **Print blank card:** a paper backup. Pick which tees to print and 1 to 4 lines for players, then tap **Print / PDF**.
 - On a phone or iPad, **‹ All courses** goes back to the list.
+
+### Course layouts
+
+Courses with a map have a **Layout** button between **Full card** and **Compare tees**. It shows the tees, fairways, greens, bunkers and water.
+
+- **Tap a hole** to see it up close, with the tee at the bottom and the green at the top. On a phone, **Whole course** goes back to the map. A Mac shows both side by side.
+- **Yards:** the dotted circles are 100, 150 and 200 yards from the green. The yellow labels are bunkers near the line, in yards from your tee (near edge to far edge). Pick other tees above the map and they change.
+- **While you play,** a strip above your score shows the hole you're on. Tap it for the big map. It needs a course with numbered holes, picked from the course list.
+- **No hole numbers?** Some maps show the shapes, but not which hole is which. Those have no hole view and no strip.
+- **The maps and distances are estimates.** The shapes come from OpenStreetMap, which volunteers draw. On some courses the app worked out the hole numbers and tee spots from the scorecard; the line under the map says when it did. Trust the course's own markers first.
+- **Without signal:** a map you've opened before stays on your device.
 
 ## 5. Stats over time
 
