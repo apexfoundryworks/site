@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.37';
+  const VERSION = '1.38';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1057,6 +1057,7 @@
       par: c.holes.map(h => h.par), hcp: c.holes.map(h => h.hcp), tees: [{ name: c.tees || '', rating: c.rating, slope: c.slope, yards: c.holes.map(h => h.yards) }] }));
     return all.concat(mine).sort((a, b) => a.name.localeCompare(b.name));
   }
+  const teeYards = t => t.yards ? sumOf(t.yards) : t.yds || 0;   // a course whose card isn't here yet only has the total
   const teeName = t => t.name || 'Tees', teeDot = t => `<i class="tdot" style="background:${teeFill(t.name)}" aria-hidden="true"></i>`;
   const ratingOf = t => t.rating && t.slope ? `${t.rating.toFixed(1)} / ${t.slope}` : t.rating ? t.rating.toFixed(1) : t.slope ? 'Slope ' + t.slope : '';
   const placeOf = c => [c.city, c.state].filter(Boolean).join(', ');
@@ -1193,14 +1194,18 @@
     const r = activeRound(), x = r && playMap(r); if (!x) return;
     sheet(`<div class="laysheet"><div class="layhole">${layHole(x.L, { name: r.course.name, n: x.h.n, par: x.h.par, hcp: x.h.hcp, yards: x.h.yards, tee: r.course.tees, tees: x.tees, w: 358, h: 452 })}</div>${layCredit(x.L)}<button class="btn pri wide" data-act="close">Back to the hole</button></div>`);
   }
+  // Shown in place of a card that is still on its way, or that didn't load.
+  const cardWait = c => c.failed ? `<p class="sub" role="status">This scorecard didn't load. Check your connection, then try again.</p><button class="btn" data-act="cardRetry" data-c="${esc(c.id)}">Try again</button>` : '<p class="sub" role="status">Loading the scorecard…</p>';
   function ccMain(c) {
+    if (cc.open || innerWidth >= 900) wantCards([c]);
     const has = layHas(c.id), mode = cc.mode === 'layout' && !has ? 'card' : cc.mode;
     const tee = c.tees.find(t => t.name === cc.tee) || (c.tees.length === 1 ? c.tees[0] : null), par = sumOf(c.par);
     const info = t => [sumOf(t.yards || []) && yd(sumOf(t.yards)) + ' yards', t.rating && 'Rating ' + t.rating.toFixed(1), t.slope && 'Slope ' + t.slope].filter(Boolean).join(' · ');
-    const bar = `<div class="ccbar"><button class="btn small ccback" data-act="ccBack">‹ All courses</button><div class="chips" role="group" aria-label="Show">${[['card', 'Full card'], ...(has ? [['layout', 'Layout']] : []), ['compare', 'Compare tees']].map(([k, n]) => `<button data-act="ccMode" data-v="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div><button class="btn small ccprintbtn" data-act="ccPrint">Print blank card</button></div>`;
+    const bar = `<div class="ccbar"><button class="btn small ccback" data-act="ccBack">‹ All courses</button><div class="chips" role="group" aria-label="Show">${[['card', 'Full card'], ...(has ? [['layout', 'Layout']] : []), ['compare', 'Compare tees']].map(([k, n]) => `<button data-act="ccMode" data-v="${k}" aria-pressed="${mode === k}">${n}</button>`).join('')}</div><button class="btn small ccprintbtn" data-act="ccPrint"${c.slim ? ' disabled' : ''}>Print blank card</button></div>`;
     const foot = `<div class="ccfoot"><div>${tee ? `<b>${esc(teeName(tee))}${tee.name ? ' tees' : ''}, ${c.par.length} holes</b><span>${info(tee) || 'Par ' + par}</span>` : '<b>Ready to play?</b><span>Pick your tees above to start a round.</span>'}</div>${tee ? '<button class="btn pri" data-act="ccStart">Start a round</button>' : ''}</div>`;
     const club = clubs(cardCourses()).find(g => g.nines && g.all.some(x => x.id === c.id));
     const nines = club ? `<div class="ccnines"><span class="label">Nines</span><div class="chips" role="group" aria-label="Nines">${club.all.map(x => `<button data-act="ccNines" data-c="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(nineOf(x).nines)}</button>`).join('')}</div></div>` : '';
+    if (c.slim) return bar + nines + `<div class="card"><h2>${esc(c.name)}</h2>${cardWait(c)}</div>`;
     if (mode === 'layout') return bar + nines + layPage(c) + foot;
     if (mode === 'compare') {
       const sum = t => sumOf(t.yards || []), max = Math.max(1, ...c.tees.map(sum)), two = c.par.length > 9;
@@ -1546,7 +1551,6 @@
   const AT_COURSE = 1;        // miles from the clubhouse that count as being at the course
   const srWide = () => innerWidth >= 900;
   const teeId = (c, t) => t.local || GC.toLocal(c, t.name).id;
-  const teeYards = t => sumOf(t.yards || []);
   // The list, plus courses only in db.courses (added by hand or edited), with their sets of tees together.
   function srCourses() {
     const all = listed(), ids = new Set(all.map(c => c.id)), by = new Map();
@@ -1623,6 +1627,7 @@
     const c = !tee && last && g.nines ? last.c : g.all.find(x => x.id === id);
     sr.c = c.id; sr.which = 'all'; sr.tee = tee || null; sr.step = 'tees';
     if (!tee) srTees(c, last && last.c === c ? last.tee : null);
+    wantCards([c]);
     if (last && sr.tee === last.tee && /^with:/.test(whichOf(last.r)) && course(whichOf(last.r).slice(5))) sr.which = whichOf(last.r);
   }
   function srTees(c, want) {
@@ -1675,7 +1680,7 @@
       ${g.nines ? `<span class="label">Which nines?</span><div class="chips srnines" role="group" aria-label="Which nines">${g.all.map(x => `<button data-act="srNines" data-c="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(nineOf(x).nines)}</button>`).join('')}</div>` : ''}
       <span class="label">Which tees?</span>${sug ? `<p class="note srhint">You usually play about ${yd(u)} yards${nine ? ' over 18 holes' : ''}.</p>` : ''}<div class="srtees" role="group" aria-label="Which tees">${tees}</div>${holes}`;
     const s = $('#nrHoles'); if (s) { s.value = sr.which; if (s.selectedIndex < 0) { sr.which = 'all'; s.value = 'all'; } s.addEventListener('change', () => { sr.which = s.value; }); }
-    $('#srFoot').innerHTML = `<button class="btn pri wide" data-act="startRound" ${t ? '' : 'disabled'}>${t ? `Tee off${t.name ? ' from ' + esc(t.name) : ''} →` : 'Pick your tees'}</button>`;
+    $('#srFoot').innerHTML = `${sr.bare === c.id && c.slim ? '<p class="note" role="status">The scorecard didn\'t load, so this round starts with par only. Yards and handicaps fill in when you have a signal.</p>' : ''}<button class="btn pri wide" data-act="startRound" ${t ? '' : 'disabled'}>${t ? `Tee off${t.name ? ' from ' + esc(t.name) : ''} →` : 'Pick your tees'}</button>`;
     sr.redo();
   }
   function drawStart() { if (!sr || !$('#srList')) return; drawSrPick(); drawSrList(); }
@@ -1690,9 +1695,17 @@
   }
   function srStart() {
     const { c, t } = srNow(); if (!t) return;
+    // The card is still on its way: tee off when it's here. Without a signal, a second tap starts with par only.
+    if (c.slim && !course(teeId(c, t)) && !(sr.bare === c.id)) {
+      const me = sr, same = () => { const n = sr === me && srNow(); return !!n && !!n.c && n.c.id === c.id && n.t && n.t.name === t.name && !!$('#srFoot'); }, b = $('#srFoot button'); b.disabled = true; b.textContent = 'Getting the scorecard…';
+      wantCards([c], true).then(() => { if (!same()) return; if (srNow().c.slim) { sr.bare = c.id; drawSrPick(); } else srStart(); });
+      return;
+    }
     const id = teeId(c, t);
     if (!course(id)) db.courses.push({ ...GC.toLocal(c, t.name), updated: Date.now() });
+    const bare = c.slim && !course(id).holes.some(h => h.yards);
     startRound(id, $('#nrDate').value, sr.which); sr = null;
+    if (bare) { activeRound().bare = id; save(); }
   }
   // Everything on screen that shows the course list, after a new list came in.
   function drawOpen() { drawFind(); drawStart(); }
@@ -1747,18 +1760,76 @@
     return followLists();
   }
   // Courses picked from the course list or from your sheet follow changes made there.
-  function followLists() {
-    let n = 0; const all = listed();
+  function followLists(again) {
+    let n = 0; const all = listed(), need = [];
     db.courses.forEach((c, i) => {
       if (!c.src) return;
       const sc = all.find(x => x.id === c.src.id);
-      if (!sc || !sc.tees.some(t => t.name === c.src.tee)) return;
+      if (sc && (sc.slim || sc.old)) need.push(sc);
+      if (!sc || sc.slim || !sc.tees.some(t => t.name === c.src.tee)) return;
       const nc = GC.toLocal(sc, c.src.tee);
       if (GC.localKey(nc) !== GC.localKey(c)) { db.courses[i] = { ...c, ...nc, id: c.id, updated: Date.now() }; n++; }
+      // A round that started before the card came in gets its yards and handicaps now.
+      for (const r of db.rounds) if (r.bare === c.id) {
+        r.holes.forEach(h => { const x = nc.holes[h.n - 1]; if (x) { h.yards = h.yards || x.yards; if (r.courseId === c.id) h.hcp = h.hcp || x.hcp; } });
+        delete r.bare; r.updated = Date.now(); if (r.id === db.active && view === 'play' && !$('#sheet')) renderPlay();
+      }
     });
+    // The cards worth having without a signal: picked courses and starred ones.
+    const stars = favs(); if (stars.length) for (const g of clubs(all)) if (stars.includes(g.key)) need.push(...g.all);
+    wantCards(need, again);
     if (n) save();
     if (view === 'courses') renderCourses(); else if (view === 'summary' && cc.mode !== 'print') drawCc();
     return n;
+  }
+  /* ---------- Short lists and cards ----------
+     A sheet whose script is version 2 (sheet-script.js) sends a short list: every course, without yards by hole or hole
+     handicaps (slim: true). A card is read when its course is opened, and ahead of time for picked and starred courses,
+     so those work with no signal. Cards read are saved apart from the lists, the newest CARDS_KEPT of them. A list from
+     an older script has every card in it, and none of this applies. */
+  const CKEY = KEY + '.cards', CARDS_KEPT = 300;
+  let cards = (() => { try { const d = JSON.parse(localStorage.getItem(CKEY)); if (d && typeof d === 'object' && !Array.isArray(d)) return d; } catch (e) {} return {}; })();
+  function saveCards() {
+    const all = Object.entries(cards);
+    if (all.length > CARDS_KEPT) cards = Object.fromEntries(all.sort((a, b) => b[1].at - a[1].at).slice(0, CARDS_KEPT));
+    try { localStorage.setItem(CKEY, JSON.stringify(cards)); } catch (e) {}
+  }
+  const cardKey = (id, c) => id + '|' + c.name;
+  // Put the saved cards into a list. A card that has changed in the sheet since is used until the new one is here (old).
+  function putCards(src) { src.courses.forEach(c => { const x = (c.slim || c.old) && cards[cardKey(src.id, c)]; if (x) Object.assign(c, x.card, { slim: false, old: x.stamp !== c.stamp }); }); }
+  const toSave = ({ courses, ...d }) => d.raw ? d : { ...d, courses };
+  const listSig = d => JSON.stringify(d.raw || d.courses);
+  // A saved list, made ready to use. False when it isn't one.
+  function openSaved(d) { if (d && d.raw) { d.courses = GC.readShort(d.raw.list, d.raw.places).courses; putCards(d); } return GC.validList(d); }
+  // Two reads of one sheet at a time are one: a player can have the course list's own sheet connected too.
+  const reading = {};
+  function readOnce(id, fresh) {
+    const k = id + !!fresh; if (reading[k]) return reading[k].then(d => ({ ...d, courses: d.courses.map(c => ({ ...c })) }));
+    return reading[k] = GC.fetchSheet(id, fresh).finally(() => { delete reading[k]; });
+  }
+  const cardBusy = {};
+  // Read the cards of these courses that aren't here or have changed. Resolves when that's done, also if it failed (c.failed).
+  // A card that failed is only asked for again when again is set.
+  function wantCards(cs, again) {
+    const wait = [], by = new Map();
+    for (const c of new Set(cs)) {
+      if (!c.slim && !c.old || c.failed && !again) continue;
+      const src = mySheet && mySheet.courses.includes(c) ? mySheet : site.courses.includes(c) ? site : null; if (!src) continue;
+      const k = cardKey(src.id, c); if (cardBusy[k]) { wait.push(cardBusy[k]); continue; }
+      delete c.failed; if (!by.has(src.id)) by.set(src.id, []); by.get(src.id).push({ c, k });
+    }
+    by.forEach((xs, id) => {
+      const job = GC.fetchCards(id, xs.map(x => x.c)).catch(() => new Map()).then(got => {
+        xs.forEach(({ c, k }) => { delete cardBusy[k]; const card = got.get(c.name); if (card) cards[k] = { stamp: c.stamp, at: Date.now(), card }; });
+        if (got.size) saveCards();
+        // The lists may have been read again meanwhile, so look the courses up in them now.
+        for (const s of [mySheet, site]) if (s && s.id === id) { putCards(s); xs.forEach(({ c, k }) => { if (!got.get(c.name)) s.courses.forEach(x => { if (cardKey(id, x) === k) x.failed = true; }); }); }
+        if (got.size) followLists(); else if (view === 'summary' && cc.mode !== 'print') drawCc();
+        drawOpen();
+      });
+      xs.forEach(({ k }) => { cardBusy[k] = job; }); wait.push(job);
+    });
+    return Promise.all(wait);
   }
   /* The course list's Google Sheet. Everyone gets its courses, added to the ones in courses.json, with nothing to
      connect. It's the site owner's sheet, read through the same script as a player's own one. This is the id in the
@@ -1766,16 +1837,16 @@
      and nothing waits for the sheet, so the app works when Google is slow, down or over the script's daily limits. */
   const SITE_SHEET = 'AKfycbwnaULN3rg3W0YyCC3h4HzNXwcd8PoLfJmC2TcWbJMPrGLKGi4NG19tQRqNJF3yas8dvQ';
   const SKEYL = KEY + '.siteSheet';
-  let site = (() => { try { const d = JSON.parse(localStorage.getItem(SKEYL)); if (SITE_SHEET && GC.validList(d)) return d.id === SITE_SHEET ? d : { ...d, id: SITE_SHEET, fetched: 0 }; } catch (e) {} return { id: SITE_SHEET, courses: [], fetched: 0 }; })();
+  let site = (() => { try { const d = JSON.parse(localStorage.getItem(SKEYL)); if (SITE_SHEET && openSaved(d)) return d.id === SITE_SHEET ? d : { ...d, id: SITE_SHEET, fetched: 0 }; } catch (e) {} return { id: SITE_SHEET, courses: [], fetched: 0 }; })();
   let siteBusy = null, siteFailed = false;
   const siteStale = ms => !!SITE_SHEET && Date.now() - site.fetched > ms;
-  function loadSite() {
+  function loadSite(fresh) {
     if (!SITE_SHEET || !/^https?:$/.test(location.protocol)) return Promise.resolve(false);
     if (siteBusy) return siteBusy;
-    siteBusy = GC.fetchSheet(SITE_SHEET).then(d => {
-      const changed = JSON.stringify(d.courses) !== JSON.stringify(site.courses);
-      site = { id: SITE_SHEET, courses: d.courses, fetched: Date.now() }; siteFailed = false;
-      try { localStorage.setItem(SKEYL, JSON.stringify(site)); } catch (e) {}
+    siteBusy = readOnce(SITE_SHEET, fresh).then(d => {
+      const changed = listSig(d) !== listSig(site);
+      site = { id: SITE_SHEET, courses: d.courses, raw: d.raw, fetched: Date.now() }; siteFailed = false; putCards(site);
+      try { localStorage.setItem(SKEYL, JSON.stringify(toSave(site))); } catch (e) {}
       followLists(); return changed;
     }, e => { siteFailed = true; throw e; }).finally(() => { siteBusy = null; drawOpen(); });
     drawOpen();
@@ -1786,8 +1857,8 @@
   const listLabel = () => listLoaded() || listCount() ? `${nCourses(listCount())}${!SITE_SHEET && shared.updated ? ', updated ' + fmtDate(shared.updated) : ''}` : 'Not loaded yet';
   function reloadList() {
     toast('Checking for a new course list…');
-    if (mySheet) loadSheet().catch(e => { const m = sheetFail(e); toast(m.length > 120 ? 'Couldn\'t read your Google Sheet. To see why, tap Courses, Add or update, then Read it again.' : m); });
-    return Promise.allSettled([loadList(), loadSite()]).then(all => {
+    if (mySheet) loadSheet(mySheet.id, true).catch(e => { const m = sheetFail(e); toast(m.length > 120 ? 'Couldn\'t read your Google Sheet. To see why, tap Courses, Add or update, then Read it again.' : m); });
+    return Promise.allSettled([loadList(), loadSite(true)]).then(all => {
       drawOpen();
       if (all.some(x => x.status === 'rejected')) { toast(listCount() ? 'Couldn\'t reach the course list. Using the copy saved on this device.' : 'Couldn\'t reach the course list. Try again in a few minutes.'); return; }
       const ch = all.some(x => x.value); toast(ch ? `Course list updated: ${listLabel()}.` : `Course list is up to date (${listLabel()}).`);
@@ -1796,8 +1867,8 @@
   /* Your own Google Sheet of scorecards. Its courses show in Find a course with the shared list. The last
      copy read stays on the device for when there's no signal. The link is never in a backup or in sync. */
   const MYKEY = KEY + '.sheet';
-  let mySheet = (() => { try { const d = JSON.parse(localStorage.getItem(MYKEY)); if (d && d.id && GC.validList(d)) return d; } catch (e) {} return null; })();
-  const saveMySheet = () => { try { if (mySheet) localStorage.setItem(MYKEY, JSON.stringify(mySheet)); else localStorage.removeItem(MYKEY); } catch (e) { toast('Could not save on this device.'); } };
+  let mySheet = (() => { try { const d = JSON.parse(localStorage.getItem(MYKEY)); if (d && d.id && openSaved(d)) return d; } catch (e) {} return null; })();
+  const saveMySheet = () => { try { if (mySheet) localStorage.setItem(MYKEY, JSON.stringify(toSave(mySheet))); else localStorage.removeItem(MYKEY); } catch (e) { toast('Could not save on this device.'); } };
   // Every course to pick from, each once: courses.json, your own sheet, then the course list's sheet. Ids come from the
   // names, so a course in both sheets (or the same sheet connected by hand) shows as yours.
   const listed = () => { const own = mySheet ? shared.courses.concat(mySheet.courses) : shared.courses, have = new Set(own.map(c => c.id)); return own.concat(site.courses.filter(c => !have.has(c.id))); };
@@ -1805,14 +1876,14 @@
   const inSheet = id => fromAnySheet(id) && (!!mySheet && mySheet.courses.some(c => c.id === id) || !site.courses.some(c => c.id === id));
   const nCourses = n => `${n} course${n === 1 ? '' : 's'}`;
   let sheetBusy = null, sheetScript = '';
-  function loadSheet(id = mySheet && mySheet.id) {
+  function loadSheet(id = mySheet && mySheet.id, fresh) {
     if (!id) return Promise.resolve(false);
     if (sheetBusy) return sheetBusy;
-    sheetBusy = GC.fetchSheet(id).then(d => {
-      const before = mySheet && mySheet.id === id ? JSON.stringify(mySheet.courses) : '';
-      mySheet = { id, title: d.title, courses: d.courses, skipped: d.skipped, fetched: Date.now() }; saveMySheet();
+    sheetBusy = readOnce(id, fresh).then(d => {
+      const before = mySheet && mySheet.id === id ? listSig(mySheet) : '';
+      mySheet = { id, title: d.title, courses: d.courses, raw: d.raw, skipped: d.skipped, fetched: Date.now() }; putCards(mySheet); saveMySheet();
       followLists(); drawOpen();
-      return JSON.stringify(d.courses) !== before;
+      return listSig(d) !== before;
     }).finally(() => { sheetBusy = null; });
     return sheetBusy;
   }
@@ -1820,11 +1891,15 @@
   const sheetAge = () => { const m = Math.round((Date.now() - mySheet.fetched) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : 'on ' + new Date(mySheet.fetched).toLocaleDateString(); };
   const sheetBar = () => `<div class="sheetbar"><span class="t"><b>${mySheet ? esc(mySheet.title) : 'Your own course sheet'}</b><span>${mySheet ? `Google Sheet · ${nCourses(mySheet.courses.length)} · read ${sheetAge()}` : 'Keep scorecards in a Google Sheet and pick from it here.'}</span></span><button class="btn small" data-act="mySheet">${mySheet ? 'Add or update' : 'Connect a Google Sheet'}</button></div>`;
   function sheetSheet() {
+    if (!sheetScript) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => { sheetScript = t; }).catch(() => {});
     if (mySheet) {
       sheet(`<h2>Your course sheet</h2>
-        <p class="sub"><b>${esc(mySheet.title)}</b> · ${nCourses(mySheet.courses.length)}, read ${sheetAge()}. They show in Find a course, and stay on this device for when there's no signal.</p>
+        <p class="sub"><b>${esc(mySheet.title)}</b> · ${nCourses(mySheet.courses.length)}, read ${sheetAge()}. They show in Find a course. ${mySheet.raw ? 'The list stays on this device. Scorecards you open, pick or star stay too, for when there\'s no signal.' : 'They stay on this device for when there\'s no signal.'}</p>
         ${mySheet.skipped && mySheet.skipped.length ? `<div class="checknotes" role="note"><b>${nCourses(mySheet.skipped.length)} left out. Fix in the sheet, then tap Read it again:</b><ul>${mySheet.skipped.slice(0, 8).map(s => `<li>${esc(s.name)}: ${esc(s.why)}</li>`).join('')}</ul></div>` : ''}
         <button class="btn wide" data-act="sheetRead">Read it again</button>
+        ${mySheet.raw ? '' : `<details class="more"><summary>Make it load faster</summary><p class="sub">Your sheet has an older script, which sends every scorecard each time. The new one sends a short list first. Your link stays the same.</p>
+          <div class="row"><button class="btn small" data-act="sheetScript">Copy the new script</button></div>
+          <ol class="steps"><li>In the sheet, open <b>Extensions</b>, then <b>Apps Script</b>.</li><li>Delete what's there, paste the new script and save.</li><li>Click <b>Deploy</b>, then <b>Manage deployments</b>. Click the pencil.</li><li>Under <b>Version</b>, choose <b>New version</b>, then click <b>Deploy</b>.</li><li>Come back here and tap <b>Read it again</b>.</li></ol></details>`}
         <p class="note" id="msMsg" role="status"></p>
         <h3>Add courses to the sheet</h3>
         <label class="field"><span>1. Which courses? Add the city and state.</span><textarea id="msNames" rows="3" placeholder="Papago, Phoenix AZ&#10;Pole Creek, Tabernash CO"></textarea></label>
@@ -1833,7 +1908,6 @@
         <div class="row" style="margin-top:18px"><button class="btn danger" data-act="sheetOff">Disconnect</button><span class="spacer"></span><button class="btn pri" data-act="close">Done</button></div>`);
       return;
     }
-    if (!sheetScript) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => { sheetScript = t; }).catch(() => {});
     sheet(`<h2>Connect a Google Sheet</h2>
       <p class="sub">Keep your courses in one sheet, add to it any time, and every course in it shows in Find a course. Setting up takes about 5 minutes on a computer, once. The sheet itself stays private.</p>
       <h3>1. The sheet</h3>
@@ -1853,7 +1927,7 @@
     const say = (m, bad) => { const p = $('#msMsg'); if (p) { p.textContent = m; p.classList.toggle('warn', !!bad); if (bad) p.scrollIntoView({ block: 'nearest' }); } };
     b.disabled = true; say('Reading the sheet…');
     const first = !mySheet;
-    return loadSheet(id).then(ch => { if ($('#msMsg')) sheetSheet(); if (view === 'courses') renderCourses();
+    return loadSheet(id || undefined, true).then(ch => { if ($('#msMsg')) sheetSheet(); if (view === 'courses') renderCourses();
       toast(first ? `Connected. ${nCourses(mySheet.courses.length)} ready in Find a course.` : ch ? `Updated: ${nCourses(mySheet.courses.length)}.` : `No changes (${nCourses(mySheet.courses.length)}).`); },
     e => { b.disabled = false; say(sheetFail(e), true); });
   }
@@ -1913,7 +1987,7 @@
     const el = $('#fcList'); if (!el) return;
     $('#fcInfo') && ($('#fcInfo').textContent = listLabel());
     const q = findQ.trim(), mine = new Set(db.courses.filter(c => c.src).map(c => c.src.id));
-    const tees = c => `<span class="label">Which tees do you play?</span>${c.tees.map(t => { const y = t.yards.reduce((a, b) => a + (b || 0), 0); return `<button data-act="findTee" data-c="${esc(c.id)}" data-t="${esc(t.name)}"><i style="background:${teeColor(t.name)}"></i><b>${esc(t.name)}</b><span>${[y && y.toLocaleString() + ' yds', t.rating && t.slope && t.rating + ' / ' + t.slope].filter(Boolean).join(' · ')}</span></button>`; }).join('')}`;
+    const tees = c => `<span class="label">Which tees do you play?</span>${c.tees.map(t => { const y = teeYards(t); return `<button data-act="findTee" data-c="${esc(c.id)}" data-t="${esc(t.name)}"><i style="background:${teeColor(t.name)}"></i><b>${esc(t.name)}</b><span>${[y && y.toLocaleString() + ' yds', t.rating && t.slope && t.rating + ' / ' + t.slope].filter(Boolean).join(' · ')}</span></button>`; }).join('')}`;
     let html;
     if (!listed().length) html = `<p class="sub">${siteBusy ? 'Loading the course list…' : listLoaded() ? 'The course list has no courses yet.' : siteFailed ? 'The course list didn\'t load.' : 'The course list hasn\'t loaded yet.'} ${siteBusy ? 'Or look online below' : listLoaded() ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
     else {
@@ -1980,6 +2054,11 @@
   }
   function addFromList(id, tee) {
     const sc = listed().find(c => c.id === id); if (!sc) return;
+    if (sc.slim) {
+      const at = $('#fcList'); toast('Getting the scorecard…');
+      wantCards([sc], true).then(() => { if ($('#fcList') !== at) return; const c = listed().find(x => x.id === id); if (c && !c.slim) addFromList(id, tee); else toast('Couldn\'t get that scorecard. Check your connection, then try again.'); });
+      return;
+    }
     const lc = GC.toLocal(sc, tee);
     if (!course(lc.id)) { db.courses.push({ ...lc, updated: Date.now() }); save(); }
     closeSheet();
@@ -2559,7 +2638,7 @@
       case 'newCourseFromRound': courseEditor(null, c => newRound(c.id)); break;
       case 'findFromRound': findQ = sr ? sr.q : ''; findSheet(id => newRound(id)); break;
       case 'findCourse': findSheet(); break;
-      case 'ccPick': if (cc.id !== b.dataset.c) { cc.tee = null; cc.hole = 0; } cc.id = b.dataset.c; cc.open = true; drawCc(); ccTop(); break;
+      case 'ccPick': listed().forEach(c => { if (c.id === b.dataset.c) delete c.failed; }); if (cc.id !== b.dataset.c) { cc.tee = null; cc.hole = 0; } cc.id = b.dataset.c; cc.open = true; drawCc(); ccTop(); break;
       case 'ccNines': cc.id = b.dataset.c; drawCc(); break;
       case 'ccBack': cc.open = false; drawCc(); ccTop(); break;
       case 'layHole': cc.hole = +b.dataset.n; drawCc(); { const x = $(`#ccMain [data-act=layHole][data-n="${b.dataset.n}"]`) || $('#ccMain [data-act=layHole]'); if (x) x.focus({ preventScroll: true }); } if (innerWidth < 900) layTop(); break;
@@ -2571,6 +2650,7 @@
       case 'ccPTee': { const t = b.dataset.t, y = scrollY; cc.pTees = cc.pTees.includes(t) ? cc.pTees.filter(x => x !== t) : cc.pTees.concat(t); renderSummary(); window.scrollTo(0, y); break; }
       case 'ccLines': { const y = scrollY; cc.lines = +b.dataset.v; renderSummary(); window.scrollTo(0, y); break; }
       case 'ccPrintNow': window.print(); break;
+      case 'cardRetry': { const c = listed().find(x => x.id === b.dataset.c); if (c) { wantCards([c], true); drawCc(); } break; }
       case 'ccStart': { const c = ccCourse(cardCourses()), t = c && (c.tees.find(x => x.name === cc.tee) || c.tees[0]); if (!t) break;
         let id = c.local;
         if (!id) { const lc = GC.toLocal(c, t.name); id = lc.id; if (!course(id)) { db.courses.push({ ...lc, updated: Date.now() }); save(); } }
@@ -2580,7 +2660,7 @@ case 'listNear': { const p = pick[b.dataset.w]; p.near = b.dataset.v === '1'; p.
         if (q) p.st.q = v; else if (p.near && findPos && !findErr) p.st.near = v; else { settings.courseState = v; saveSettings(); }
         if (w === 'cc') $('#ccList').scrollTop = 0; drawLists(); break; }
       case 'listMore': pick.fc.all = true; drawFind(); break;
-      case 'fav': { const k = b.dataset.k, f = favs(); settings.favs = f.includes(k) ? f.filter(x => x !== k) : [...f, k]; saveSettings(); drawLists(); break; }
+      case 'fav': { const k = b.dataset.k, f = favs(); settings.favs = f.includes(k) ? f.filter(x => x !== k) : [...f, k]; saveSettings(); drawLists(); if (!f.includes(k)) { const g = clubs(listed()).find(x => x.key === k); if (g) wantCards(g.all, true); } break; }
       case 'oglSearch': oglRun(); break;
       case 'oglPick': oglPick(b.dataset.c); break;
       case 'oglTee': oglReview(b.dataset.c, +b.dataset.i); break;
@@ -2743,7 +2823,7 @@ case 'listNear': { const p = pick[b.dataset.w]; p.near = b.dataset.v === '1'; p.
   }
 
   // Test and console hooks.
-  window.golf = { get db() { return db; }, get sync() { return sync; }, settings, strokesGained, goalResults, yardsBetween, clubStats, parseScorecard, get shared() { return shared; }, get mySheet() { return mySheet; }, get site() { return site; }, get admin() { return adm; }, loadList, skins, nassau, settle, gameStrokes, allot, shareCanvas, stats, differential, handicapIndex, girOf, reset() { db = blank(); save(); render(); }, askTop: q => getHelpChat().then(c => c.top(q)) };
+  window.golf = { get db() { return db; }, get sync() { return sync; }, settings, strokesGained, goalResults, yardsBetween, clubStats, parseScorecard, get shared() { return shared; }, get mySheet() { return mySheet; }, get site() { return site; }, get admin() { return adm; }, loadList, reloadList, skins, nassau, settle, gameStrokes, allot, shareCanvas, stats, differential, handicapIndex, girOf, reset() { db = blank(); save(); render(); }, askTop: q => getHelpChat().then(c => c.top(q)) };
 
   // The sync engine is an ES module shared with the other apps; load it once the app is up.
   // (Browsers won't load modules from a file:// page, so there sync just stays unavailable.)
@@ -2756,6 +2836,10 @@ case 'listNear': { const p = pick[b.dataset.w]; p.near = b.dataset.v === '1'; p.
   // A first visit has no copy to fall back on, so it gets a second try.
   if (siteStale(6 * 36e5)) loadSite().catch(() => { if (!site.courses.length) setTimeout(() => loadSite().catch(() => {}), 20000); });
   if (mySheet && Date.now() - mySheet.fetched > 6 * 36e5) loadSheet().catch(() => {});
+  // Cards still missing for picked and starred courses, now and when a signal comes back.
+  followLists();
+  window.addEventListener('online', () => followLists(true));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && db.rounds.some(r => r.bare)) followLists(true); });
   go(activeRound() ? 'play' : 'play');
   justUpdated();
 })();

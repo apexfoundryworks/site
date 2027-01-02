@@ -385,13 +385,28 @@
     return rows.slice(at + 1).map(r => (...names) => { for (const n of names) { const i = heads.indexOf(n); if (i >= 0) return r[i] == null ? '' : r[i]; } return ''; })
       .filter(get => String(get('course')).trim());
   }
+  const txt = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim(), low = v => txt(v).toLowerCase().replace(/’/g, '\'');
+  const whole = (v, lo, hi) => { const n = num(v); return n != null && n >= lo && n <= hi ? Math.round(n) : null; };
+  const okRating = (r, n) => r >= (n === 9 ? 25 : 50) && r <= (n === 9 ? 45 : 85) ? r : null;
+  // Cards, { name, card, par, tees, n, ... }, as courses with ids, and why the rest were left out. rest(c, n) gives the fields that differ.
+  function asCourses(cards, places, rest) {
+    const info = new Map(sheetTable(places).map(g => [low(g('course')), g])), courses = [], skipped = [], ids = new Set();
+    for (const c of cards) {
+      const name = c.card ? `${c.name}: ${c.card}` : c.name, skip = why => skipped.push({ name, why });
+      if (!c.par) { skip('it has no Par line'); continue; }
+      if (!c.tees.length) { skip('it has no tees'); continue; }
+      const n = c.n, gap = c.par.slice(0, n).findIndex(v => v == null);
+      if (gap >= 0) { skip(`par is missing on hole ${gap + 1}`); continue; }
+      let id = 'gs-' + (slug(name) || 'course'), k = 2; while (ids.has(id)) id = `gs-${slug(name) || 'course'}-${k++}`; ids.add(id);
+      const g = info.get(low(c.name)), lat = g ? num(g('latitude', 'lat')) : null, lon = g ? num(g('longitude', 'lon', 'lng')) : null, spot = lat != null && lon != null && okLatLon(lat, lon);
+      courses.push({ id, name, city: g ? txt(g('city')) : '', state: g ? txt(g('state')) : '', lat: spot ? lat : null, lon: spot ? lon : null, holes: n, par: c.par.slice(0, n), ...rest(c, n) });
+    }
+    return { courses: courses.sort(byName), skipped };
+  }
   // { courses, skipped: [{ name, why }] }. Courses are in the shared list's shape, with ids that start with "gs-".
   function readSheet(tabs) {
-    const tab = n => { const k = Object.keys(tabs || {}).find(x => x.trim().toLowerCase() === n); return k ? sheetTable(tabs[k]) : []; };
-    const txt = v => String(v == null ? '' : v).replace(/\s+/g, ' ').trim(), low = v => txt(v).toLowerCase().replace(/’/g, '\'');
-    const whole = (v, lo, hi) => { const n = num(v); return n != null && n >= lo && n <= hi ? Math.round(n) : null; };
-    const info = new Map(tab('courses').map(g => [low(g('course')), g])), cards = new Map();
-    for (const g of tab('scorecards')) {
+    const tab = n => { const k = Object.keys(tabs || {}).find(x => x.trim().toLowerCase() === n); return k ? tabs[k] : []; }, cards = new Map();
+    for (const g of sheetTable(tab('scorecards'))) {
       const name = txt(g('course')), card = txt(g('card')), row = txt(g('row', 'tee')), what = low(row).replace(/^men's /, '');
       if (!row) continue;
       const key = low(name) + '|' + low(card);
@@ -403,29 +418,25 @@
       else if (c.tees.some(t => low(t.name) === low(row))) continue;
       else c.tees.push({ name: row, rating: num(g('rating')), slope: whole(g('slope'), 55, 155), yards: cells.map(v => whole(v, 30, 800)) });
     }
-    const courses = [], skipped = [], ids = new Set();
-    for (const c of cards.values()) {
-      const name = c.card ? `${c.name}: ${c.card}` : c.name, skip = why => skipped.push({ name, why });
-      if (!c.par) { skip('it has no Par line'); continue; }
-      if (!c.tees.length) { skip('it has no tees'); continue; }
-      const n = [c.par, ...c.tees.map(t => t.yards)].every(a => a.slice(9).every(v => v == null)) ? 9 : 18;
-      const gap = c.par.slice(0, n).findIndex(v => v == null);
-      if (gap >= 0) { skip(`par is missing on hole ${gap + 1}`); continue; }
-      let id = 'gs-' + (slug(name) || 'course'), k = 2; while (ids.has(id)) id = `gs-${slug(name) || 'course'}-${k++}`; ids.add(id);
-      const g = info.get(low(c.name)), lat = g ? num(g('latitude', 'lat')) : null, lon = g ? num(g('longitude', 'lon', 'lng')) : null, spot = lat != null && lon != null && okLatLon(lat, lon);
-      courses.push({ id, name, city: g ? txt(g('city')) : '', state: g ? txt(g('state')) : '', lat: spot ? lat : null, lon: spot ? lon : null, holes: n,
-        par: c.par.slice(0, n), hcp: (c.hcp || Array(18).fill(null)).slice(0, n),
-        tees: c.tees.map(t => ({ ...t, rating: t.rating >= (n === 9 ? 25 : 50) && t.rating <= (n === 9 ? 45 : 85) ? t.rating : null, yards: t.yards.slice(0, n) })) });
-    }
-    return { courses: courses.sort(byName), skipped };
+    for (const c of cards.values()) c.n = [c.par || [], ...c.tees.map(t => t.yards)].every(a => a.slice(9).every(v => v == null)) ? 9 : 18;
+    return asCourses(cards.values(), tab('courses'), (c, n) => ({ hcp: (c.hcp || Array(18).fill(null)).slice(0, n),
+      tees: c.tees.map(t => ({ ...t, rating: okRating(t.rating, n), yards: t.yards.slice(0, n) })) }));
+  }
+  /* The short list a version 2 script sends (shortList() in sheet-script.js). Same courses, marked slim: tees have their
+     total yards (yds) but no yards by hole, and hole handicaps are missing until the card is read with fetchCards().
+     sheet is the name to ask for, when the course's own name has the card in it. stamp changes when the card does. */
+  function readShort(list, places) {
+    const cards = (Array.isArray(list) ? list : []).filter(Array.isArray).map(([name, card, par, last, stamp, tees]) => ({ name: txt(name), card: txt(card), par: par && par.map(v => whole(v, 3, 6)), n: last > 9 ? 18 : 9, stamp,
+      tees: (tees || []).map(([t, rating, slope, yds]) => ({ name: txt(t), rating: num(rating), slope: whole(slope, 55, 155), yds })) }));
+    return asCourses(cards, places, (c, n) => ({ hcp: [], tees: c.tees.map(t => ({ ...t, rating: okRating(t.rating, n) })), slim: true, stamp: c.stamp, ...(c.card ? { sheet: c.name } : {}) }));
   }
   // Errors with .told are written for the player; anything else is a connection problem.
   const SHEET_ACCESS = 'In Apps Script, choose Deploy, then Manage deployments, and check that Who has access is Anyone.';
-  async function fetchSheet(id, fetchFn) {
-    const told = m => Object.assign(new Error(m), { told: true });
-    const f = fetchFn || root.fetch.bind(root), ctl = new AbortController(), t = setTimeout(() => ctl.abort(), 30000);
+  const told = m => Object.assign(new Error(m), { told: true });
+    async function askSheet(id, query, ms = 30000) {
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort(), ms);
     let text;
-    try { const res = await f(`https://script.google.com/macros/s/${id}/exec`, { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); text = await res.text(); if (!res.ok) throw told('Google couldn\'t open that link. Check that you copied all of it, and that the script is still deployed.'); }
+    try { const res = await root.fetch(`https://script.google.com/macros/s/${id}/exec?${query}`, { signal: ctl.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); text = await res.text(); if (!res.ok) throw told('Google couldn\'t open that link. Check that you copied all of it, and that the script is still deployed.'); }
     catch (e) {
       if (e.told || (root.navigator && root.navigator.onLine === false)) throw e;
       if (ctl.signal.aborted) throw told('Google took too long to answer. Try again in a minute.');
@@ -434,10 +445,25 @@
     }
     finally { clearTimeout(t); }
     let d; try { d = JSON.parse(text); } catch (e) { throw told(`Google answered, but not with courses. ${SHEET_ACCESS}`); }
-    if (!d || d.app !== 'golf-stats-sheet' || !d.tabs) throw told('That link belongs to a different script. Copy the script from step 2 into your course sheet and use its link.');
-    const r = readSheet(d.tabs);
+    if (!d || d.app !== 'golf-stats-sheet' || !d.tabs && !d.list) throw told('That link belongs to a different script. Copy the script from step 2 into your course sheet and use its link.');
+    return d;
+  }
+  // The sheet's courses. raw: the short list they came in, which is what to save (it's smaller). An older script ignores the question and sends
+  // every card, which works too. fresh skips the list the script keeps.
+  async function fetchSheet(id, fresh) {
+    const d = await askSheet(id, 'list=1' + (fresh ? '&fresh=1' : '')), slim = !!d.list, r = slim ? readShort(d.list, d.places) : readSheet(d.tabs);
     if (!r.courses.length) throw told(r.skipped.length ? `No course could be used. ${r.skipped[0].name}: ${r.skipped[0].why}.` : 'No scorecards found. The sheet needs a tab named Scorecards with the headings from step 1.');
-    return { title: String(d.title || 'Google Sheet'), ...r };
+    return { title: String(d.title || 'Google Sheet'), raw: slim ? { list: d.list, places: d.places } : null, ...r };
+  }
+  // The full cards of some courses in a slim list, by the course's name: a Map of { holes, par, hcp, tees }.
+  const CARDS_AT_ONCE = 20;
+  async function fetchCards(id, courses) {
+    const names = [...new Set(courses.map(c => c.sheet || c.name))], out = new Map();
+    for (let i = 0; i < names.length; i += CARDS_AT_ONCE) {
+      const d = await askSheet(id, 'cards=' + encodeURIComponent(JSON.stringify(names.slice(i, i + CARDS_AT_ONCE))), 12000);
+      for (const { name, holes, par, hcp, tees } of readSheet(d.tabs).courses) out.set(name, { holes, par, hcp, tees });
+    }
+    return out;
   }
   // What to paste into Claude to get new rows for the sheet.
   function sheetRequest(names) {
@@ -479,6 +505,6 @@ Check that each tee's yards add up to the card's total and that the handicaps ar
       holes: a.holes.map((h, i) => hole(h, i, ra, 0)).concat(b.holes.map((h, i) => hole(h, i, rb, 9))) };
   }
 
-  root.GolfCourses = { SHEET_HEADS, sheetId, readSheet, fetchSheet, sheetRequest, OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
+  root.GolfCourses = { SHEET_HEADS, sheetId, readSheet, readShort, fetchSheet, fetchCards, sheetRequest, OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
     toLocal, localKey, validList, applyChanges, diff, same, github, publish, fileText, enc, dec };
 })(typeof window !== 'undefined' ? window : globalThis);

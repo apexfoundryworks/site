@@ -123,21 +123,32 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 
 ### The course list's Google Sheet
 
-`SITE_SHEET` in `golf.js` is the id of a web app on the site owner's **Golf courses** sheet (same layout and script as a player's own sheet, next section). Its courses are added to `courses.json` for everyone. The owner agreed that its courses and this link are public; the rest of their Drive isn't reachable through it. An empty id turns it off.
+`SITE_SHEET` in `golf.js` is the id of a web app on the site owner's **Golf courses** sheet (same layout and script as a player's own sheet, below). Its courses are added to `courses.json` for everyone. The owner agreed that its courses and this link are public; the rest of their Drive isn't reachable through it. An empty id turns it off.
 
-- **Loading:** `loadSite()` reads it at start (copy over 6 hours old), when Find a course opens (over an hour), and on **Reload course list**. The copy lives in `localStorage` `clsGolf.v1.siteSheet`. Nothing waits for it. A failed read keeps the copy; a first visit tries again after 20 seconds.
+- **Loading:** `loadSite()` reads the short list (next section) at start (copy over 6 hours old), when Find a course opens (over an hour), and on **Reload course list**. The copy lives in `localStorage` `clsGolf.v1.siteSheet`. Nothing waits for it. A failed read keeps the copy; a first visit tries again after 20 seconds.
 - **No doubles:** `listed()` shows each id once. `gs-` ids come from course names, so a player who also connected the same sheet sees each course once, as theirs.
 - **Don't copy the sheet's courses into this repo** without asking the owner.
 - **Credit:** most locations in the sheet come from OpenGolfAPI (ODbL), so the credit under the list in Find a course must stay.
 - **Tests** never call it: the test server blanks `SITE_SHEET`, or swaps in a stand-in.
+
+### Short lists and cards
+
+The script (`sheet-script.js`, version 2) answers three ways: `?list=1` gives the short list, `?cards=["Name", …]` gives the full rows of those courses, and a plain GET gives both tabs whole, as version 1 did. The app always asks for the list. A version 1 script ignores the question and sends everything, and the app then works as it did before, so a sheet can be updated at any time.
+
+- **Why:** with 1,083 courses the whole answer was 1.1 MB, and Google took about 4 seconds to make it, far longer than the download. The saved copy was 955,000 characters, and browsers often stop at about 5 MB for everything.
+- **The list** has par, and each tee's name, rating, slope and total yards, so every list and the tee picker work from it. `readShort()` marks its courses `slim: true`: `tees[].yds` instead of `yards`, and no hole handicaps. Use `teeYards(t)` for a total. Never copy a slim course into `db.courses` except through `srStart()`.
+- **A card** is read by `wantCards()` when its course is opened, and ahead of time for picked and starred courses. Cards are in `clsGolf.v1.cards`, the newest 300. The list's `stamp` changes when a card does; the old card shows (`old`) until the new one is read.
+- **No signal:** a card that was never opened says so, with Try again. Start a round can still tee off with par only (`round.bare`), and `followLists()` fills in the yards and handicaps later.
+- **The script keeps the list** in Google's cache for up to 6 hours, because making it is the slow part. New rows and changes typed in the sheet make a new one. A change made to existing rows through an API doesn't, so use **Reload course list** after one (`fresh=1`).
+- **Tests** run the real `sheet-script.js` with stand-ins for Google's services.
 
 ### A player's own Google Sheet
 
 `courselist.js` `readSheet()`, `fetchSheet()` and `sheetRequest()`; the screens are `sheetBar()` and `sheetSheet()` in `golf.js`.
 
 - **Layout:** the Golf Trip Planner's **Scorecards** tab (`../golf-trip/lists.js`), so keep the two in step. An optional **Courses** tab gives City, State, Latitude and Longitude. Women's par and women's handicap lines are skipped. A card without a full par line or without tees goes to `skipped`, with the reason.
-- **Reading it:** the sheet stays private. `sheet-script.js`, deployed as a web app, answers a plain GET with the two tabs, the same way the planner's script does.
-- **On the device:** `clsGolf.v1.sheet` holds `{ id, title, courses, skipped, fetched }`. It is not in backups or sync. It is read again when Find a course opens (if over a minute old), at start (over 6 hours), and on **Reload**. A failed read keeps the last copy.
+- **Reading it:** the sheet stays private. `sheet-script.js`, deployed as a web app, answers with the list, or the cards asked for (see Short lists and cards).
+- **On the device:** `clsGolf.v1.sheet` holds `{ id, title, raw, skipped, fetched }`, where `raw` is the short list as it came (`courses` instead, with an older script). It is not in backups or sync. It is read again when Find a course opens (if over a minute old), at start (over 6 hours), and on **Reload**. A failed read keeps the last copy.
 - **Ids** start with `gs-` and come from the course and card names, so picked courses (`src`) follow the sheet on every device. Renaming a course in the sheet makes it a new course.
 - **Never publish a player's sheet** or copy its courses into `courses.json`.
 
