@@ -1811,16 +1811,22 @@
     return reading[k] = GC.fetchSheet(id, fresh).finally(() => { delete reading[k]; });
   }
   /* Every card of a slim list, read in the background after it, so they open at once and work with no signal. They're
-     in the browser's cache storage, which has far more room than localStorage. */
-  const ALL_CARDS = 'golf-cards', allCards = {}, filling = {};   // not "golf-stats-…": sw.js clears old caches with that name
-  const allUrl = id => new URL('all-cards/' + id, location.href).href;
+     in IndexedDB, which has far more room than localStorage. (Safari's engine lost cache storage on a reload in its test and
+     private modes.) */
+  const allCards = {}, filling = {};
+  // Read a sheet's cards from the 'golf-cards' database, or save them when there are some to save.
+  const cardsDb = (id, save) => new Promise((ok, no) => {
+    const o = indexedDB.open('golf-cards', 1); o.onupgradeneeded = () => o.result.createObjectStore('cards'); o.onerror = () => no(o.error);
+    o.onsuccess = () => { const t = o.result.transaction('cards', save ? 'readwrite' : 'readonly'), s = t.objectStore('cards'), q = save ? s.put(save, id) : s.get(id);
+      t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { o.result.close(); no(t.error); }; };
+  });
   const missing = src => src.courses.filter(c => c.slim || c.old);
   function fillCards(src, again) {
     if (!src || !src.raw || src.noFill > Date.now() - 6e4 && !again   // it just failed: a new list, a signal or a minute later tries again
-       || !window.caches || filling[src.id] || !missing(src).length) return;
+       || !window.indexedDB || filling[src.id] || !missing(src).length) return;
     const id = src.id, now = () => [mySheet, site].filter(s => s && s.id === id);
     const take = got => { Object.assign(allCards, got); now().forEach(putCards); };
-    const readSaved = filling[id + ' read'] ? Promise.resolve() : caches.open(ALL_CARDS).then(c => c.match(allUrl(id))).then(r => r && r.json()).then(d => { if (d) take(d); }).catch(() => {});
+    const readSaved = filling[id + ' read'] ? Promise.resolve() : cardsDb(id).then(d => { if (d) take(d); }).catch(() => {});
     filling[id + ' read'] = true;
     filling[id] = readSaved.then(async () => {
       const s = now()[0], need = s ? missing(s) : []; if (!need.length) return;
@@ -1828,7 +1834,7 @@
       for (const c of s.courses) if (got.has(c.name)) fresh[cardKey(id, c)] = { stamp: c.stamp, card: got.get(c.name) };
       take(fresh);
       const keep = {}; for (const c of s.courses) { const k = cardKey(id, c); if (allCards[k]) keep[k] = allCards[k]; }
-      await (await caches.open(ALL_CARDS)).put(allUrl(id), new Response(JSON.stringify(keep), { headers: { 'content-type': 'application/json' } }));
+      await cardsDb(id, keep);
     }).catch(() => { now().forEach(s => { s.noFill = Date.now(); }); }).then(() => { delete filling[id]; followLists(false, true); if (view === 'summary' && cc.mode !== 'print') drawCc(); drawOpen(); });
   }
   const cardBusy = {};

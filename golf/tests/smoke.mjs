@@ -1424,7 +1424,7 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
     });
     await test(D, 'short list: the other cards come in the background, and stay for no signal', async () => {
       hold = false; await page.evaluate(() => golf.reloadList()); await page.waitForFunction(() => !golf.site.courses.some(c => c.slim)); ok(asked.includes('all'), 'all at once');
-      await page.waitForFunction(async () => !!(await (await caches.open('golf-cards')).keys()).length);
+      await page.waitForFunction(() => new Promise(ok => { const o = indexedDB.open('golf-cards', 1); o.onerror = () => ok(false); o.onsuccess = () => { const q = o.result.transaction('cards').objectStore('cards').count(); q.onsuccess = () => { o.result.close(); ok(q.result > 0); }; }; }));
       const n = asked.length; await page.reload(); await page.waitForFunction(() => window.golf && !golf.site.courses.some(c => c.slim)); ok(asked.length === n, 'not read again: ' + asked.slice(n));
       tabs.Scorecards.find(r => r[0] === 'Zebra 9' && r[2] === 'Blue')[3] = 365; await page.evaluate(() => golf.reloadList()); await page.waitForFunction(() => golf.site.courses.find(c => c.name === 'Zebra 9').tees[0].yards[0] === 365);
       ok(asked.slice(n).join() === 'fresh,Zebra 9', 'only the changed card: ' + asked.slice(n));
