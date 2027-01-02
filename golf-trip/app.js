@@ -2,7 +2,7 @@ import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
-const VERSION = '1.19'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.20'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -557,6 +557,7 @@ ${S.plan.length ? '<p class="note" style="margin:0">During the trip, the app ope
 <section class="panel"><h2><label for="golfer">Add a golfer</label></h2><form class="link" id="golferform"><input type="text" id="golfer" data-keep="golfer" maxlength="30" required autocomplete="off" placeholder="Name"><button class="btn go">Add</button></form><p class="err" id="golfererr" role="alert"></p></section>
 <section class="panel"><h2>${S.golfers.length} ${S.golfers.length === 1 ? 'golfer' : 'golfers'}</h2><ul class="people">${S.golfers.map(([n, o]) => `<li><div><b>${esc(n)}</b>${o ? ' <span class="soft">Trip owner. Use your link on your other devices.</span>' : ''}</div><div class="acts"><button type="button" class="btn" data-act="link" data-c="${esc(n)}">${phone.matches && navigator.share ? 'Send link' : 'Copy link'}</button><button type="button" class="btn" data-act="renew" data-c="${esc(n)}">New link</button>${o ? '' : `<button type="button" class="btn" data-act="drop" data-c="${esc(n)}">Remove</button>`}</div></li>`).join('')}</ul></section>
 <p class="note" style="margin:0">If a link gets out, choose New link, and the old one stops working. The links are also in the sheet’s Golfers tab, so share the sheet itself only with people you trust.</p>
+<section class="panel"><h2>A guide to send with the link</h2><p>One page on voting and following the plan. It has no names or links in it, so you can print it or attach it to an email.</p><div class="acts"><a class="btn" href="golfer-guide.pdf" target="_blank" rel="noopener">Open the guide (PDF)</a></div></section>
 <div><button type="button" class="btn" data-act="go" data-to="picks">Back to picks</button></div></main>`;
   },
   update() {
@@ -753,11 +754,13 @@ async function openHelp(id) {
       const [{ help }, html] = await Promise.all([import('./help.js?v=' + VERSION), fetch('how-to.html?v=' + VERSION).then(r => r.ok ? r.text() : Promise.reject(r))]);
       const main = new DOMParser().parseFromString(html, 'text/html').querySelector('main.guide'), root = $('#helpin').attachShadow({ mode: 'open' }), css = document.createElement('link');
       main.querySelectorAll('[data-page]').forEach(x => x.remove()); main.classList.add('inapp'); const styled = new Promise(done => { css.onload = css.onerror = done; }); css.rel = 'stylesheet'; css.href = 'style.css'; root.append(css, document.adoptNode(main)); await styled;
-      root.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); showTopic(h, a.hash.slice(1), true); } }); const h = help(root); return h;
+      root.addEventListener('click', e => { const to = e.target.closest('[data-go]')?.dataset.go; if (to) { e.preventDefault(); $('#helpbox').close(); return go(fromHelp(to)); } const a = e.target.closest('a[href^="#"]'); if (a) { e.preventDefault(); showTopic(h, a.hash.slice(1), true); } }); const h = help(root); return h;
     })();
     const h = await helping; h.fresh(); if (!d.open) d.showModal(); d.scrollTop = 0; showTopic(h, id);
   } catch { helping = null; location.href = page; } // no connection, or an old browser: the page itself
 }
+// Connecting a sheet is done once. After that, its button goes to the golfers
+const fromHelp = v => v === 'setup' && S.src.kind === 'sheet' && S.owner ? 'group' : v;
 // A topic that starts near the top stays where it is, under the search box. Any other is scrolled to
 function showTopic(h, id, jump) { const t = h.follow(id), d = $('#helpbox'); if (!t) return; const y = t.getBoundingClientRect().top - d.getBoundingClientRect().top; if (jump || y > d.clientHeight * .6) d.scrollTop += y - $('#helpbox .row').offsetHeight - 8; }
 document.addEventListener('click', e => { const a = e.target.closest('a[href^="how-to.html"]:not([target])'); if (a && !e.metaKey && !e.ctrlKey && !e.shiftKey && !e.altKey) { e.preventDefault(); openHelp(a.hash.slice(1)); } });
@@ -969,5 +972,6 @@ const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || []
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
   const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan', 'today', 'trips', 'newtrip', 'request'].includes(back)) S.view = back; else if (!bad && onTrip()) S.view = 'today'; // back from Help, or reloaded
   S.err = bad; draw(); lookForNew(); history.replaceState({ v: S.view }, '', bad && invited ? location.href : address());
+  try { const to = sessionStorage.getItem('golftrip.go'); sessionStorage.removeItem('golftrip.go'); if (to && !bad) go(fromHelp(to)); } catch { /* private mode */ }
   if (key && !bad) toast(`Welcome, ${S.me}. Votes from this link go under your name.`, 6000);
 })();
