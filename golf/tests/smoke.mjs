@@ -226,6 +226,16 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
     await page.screenshot({ path: path.join(out, `${D}-1-start.png`) });
   });
 
+  await test(D, 'copyright, Terms and Privacy sit at the bottom of every screen, clear of the tab bar', async () => {
+    for (const v of ['summary', 'stats', 'rounds', 'courses', 'play']) {
+      await page.locator(`[data-go=${v}]:visible`).first().click();
+      const x = await page.evaluate(() => { scrollTo(0, document.documentElement.scrollHeight); const f = document.querySelector('.legal'), r = f.getBoundingClientRect(), b = document.querySelector('.bottom').getBoundingClientRect();
+        return { text: f.textContent, links: [...f.querySelectorAll('a')].map(a => a.getAttribute('href')).join(), shown: r.height > 0 && r.bottom <= (b.height ? b.top : innerHeight) }; });
+      ok(x.shown && x.text === '© 2026 Apex Foundry Works. All rights reserved. · Terms · Privacy' && x.links === '../terms/,../terms/#privacy', v + ' ' + JSON.stringify(x));
+    }
+    await page.evaluate(() => scrollTo(0, 0));
+  });
+
   await test(D, '◀ Back (Android back button) closes the ⋯ menu, not the app', async () => {
     const url = page.url(), guarded = () => page.waitForFunction(() => !!(history.state && history.state.clsBack));
     await tap(page, '#menuBtn'); await guarded();
