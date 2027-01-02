@@ -17,6 +17,7 @@ A free, phone-first golf stat tracker. Pick your course from a shared course lis
 - [Kept from the first home](#kept-from-the-first-home)
 - [Shared course list](#shared-course-list)
   - [Online search (OpenGolfAPI)](#online-search-opengolfapi)
+  - [A player's own Google Sheet](#a-players-own-google-sheet)
   - [Two nines as one round](#two-nines-as-one-round)
   - [Admin editor and publish](#admin-editor-and-publish)
 - [Playing partners, skins and Nassau](#playing-partners-skins-and-nassau)
@@ -39,6 +40,7 @@ A free, phone-first golf stat tracker. Pick your course from a shared course lis
 | `index.html` | The page: markup and all CSS (soft greens, rounded cards, big tap targets) |
 | `golf.js` | All app logic in one plain script (no build, no libraries); it loads `gistsync.js` with a dynamic `import()` |
 | `courselist.js` | Shared course list logic with no page access (`window.GolfCourses`): scorecard paste with a row per tee, map-link coordinates, haversine miles, checks, diff, and the GitHub publish. Loaded before `golf.js` |
+| `sheet-script.js` | The Apps Script a player pastes into their own Google Sheet (read only, two tabs). The app shows it under **Connect a Google Sheet** |
 | `courses.json` | The shared course list players pick from. Edited in the app by the admin (see below), not by hand |
 | `backups/` | Created by the first publish: `courses-YYYYMMDD-HHMMSS.json`, the list as it was before each publish (newest 20 kept) |
 | `gistsync.js` | The sync engine (encrypted secret gist). Started as a copy of `shared/gist-sync.js` in centerlinesports/platform; edit it here, and carry over fixes from there by hand |
@@ -115,6 +117,16 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 - **License:** the data is ODbL. The credit line (`oglCredit()`) must stay visible wherever its data shows: the results, the check box and the Courses list.
 - **Mistakes are common,** so nothing is saved until the player has seen the course form. `oglDraft()` returns the notes shown above it: hole totals more than 10 yards off the listed tee total (over 3% says the holes may be wrong), yards that don't fit the par, missing pars, and what was left blank. A hole list that isn't exactly 9 or 18 is not used. Real example: the Ridge nine at Pole Creek (CO) carried the Meadow nine's holes.
 - A course saved this way has `og: <id>` (only for the ADDED badge and the credit line) and no `src`; it is the player's own and doesn't follow anything.
+
+### A player's own Google Sheet
+
+`courselist.js` `readSheet()`, `fetchSheet()` and `sheetRequest()`; the screens are `sheetBar()` and `sheetSheet()` in `golf.js`.
+
+- **Layout:** the Golf Trip Planner's **Scorecards** tab (`../golf-trip/lists.js`), so keep the two in step. An optional **Courses** tab gives City, State, Latitude and Longitude. Women's par and women's handicap lines are skipped. A card without a full par line or without tees goes to `skipped`, with the reason.
+- **Reading it:** the sheet stays private. `sheet-script.js`, deployed as a web app, answers a plain GET with the two tabs, the same way the planner's script does.
+- **On the device:** `clsGolf.v1.sheet` holds `{ id, title, courses, skipped, fetched }`. It is not in backups or sync. It is read again when Find a course opens (if over a minute old), at start (over 6 hours), and on **Reload**. A failed read keeps the last copy.
+- **Ids** start with `gs-` and come from the course and card names, so picked courses (`src`) follow the sheet on every device. Renaming a course in the sheet makes it a new course.
+- **Never publish a player's sheet** or copy its courses into `courses.json`.
 
 ### Two nines as one round
 

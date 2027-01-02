@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.25';
+  const VERSION = '1.26';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1237,9 +1237,10 @@
   function renderCourses() {
     const el = $('#courses');
     el.innerHTML = `<div class="row"><div><div class="eyebrow">Saved on this device</div><h1>Courses</h1></div><span class="spacer"></span><button class="btn" data-act="newCourse">+ Add by hand</button><button class="btn pri" data-act="findCourse">Find a course</button></div>
+      <div style="margin-top:14px">${sheetBar()}</div>
       ${db.courses.length ? `<div class="list" style="margin-top:14px">${db.courses.map(c => { const par = c.holes.reduce((a, h) => a + h.par, 0), yd = c.holes.reduce((a, h) => a + (h.yards || 0), 0), n = db.rounds.filter(r => playedOn(r, c.id)).length; return `<button class="item" data-act="editCourse" data-c="${c.id}">
         <span class="big">${par}<small>par</small></span>
-        <span class="t"><b>${esc(c.name)}</b><span>${[c.tees && esc(c.tees) + ' tees', c.holes.length + ' holes', yd && yd + ' yds', c.rating && c.slope && c.rating + ' / ' + c.slope, n + ' round' + (n === 1 ? '' : 's')].filter(Boolean).join(' · ')}</span>${c.src ? '<small class="fromlist">From the course list</small>' : ''}</span></button>`; }).join('')}</div>${db.courses.some(c => c.og) ? oglCredit() : ''}`
+        <span class="t"><b>${esc(c.name)}</b><span>${[c.tees && esc(c.tees) + ' tees', c.holes.length + ' holes', yd && yd + ' yds', c.rating && c.slope && c.rating + ' / ' + c.slope, n + ' round' + (n === 1 ? '' : 's')].filter(Boolean).join(' · ')}</span>${c.src ? `<small class="fromlist">From ${inSheet(c.src.id) ? 'your Google Sheet' : 'the course list'}</small>` : ''}</span></button>`; }).join('')}</div>${db.courses.some(c => c.og) ? oglCredit() : ''}`
         : emptyState('No courses yet', 'Find your course by name or near you, or add it by hand: name, par for each hole, and (if you like) yardage, handicap, rating and slope.', '<div class="row" style="justify-content:center"><button class="btn" data-act="newCourse">Add by hand</button><button class="btn pri" data-act="findCourse">Find a course</button></div>')}`;
   }
   let draft = null, afterCourse = null, draftNotes = null;   // draftNotes: what to check on a course filled in from the online search
@@ -1394,10 +1395,14 @@
   }
   function useList(d) {
     shared = { version: d.version || null, updated: d.updated || null, customTees: Array.isArray(d.customTees) ? d.customTees : [], courses: d.courses, fetched: Date.now() }; saveShared();
-    let n = 0;
+    return followLists();
+  }
+  // Courses picked from the shared list or from your sheet follow changes made there.
+  function followLists() {
+    let n = 0; const all = listed();
     db.courses.forEach((c, i) => {
       if (!c.src) return;
-      const sc = shared.courses.find(x => x.id === c.src.id);
+      const sc = all.find(x => x.id === c.src.id);
       if (!sc || !sc.tees.some(t => t.name === c.src.tee)) return;
       const nc = GC.toLocal(sc, c.src.tee);
       if (GC.localKey(nc) !== GC.localKey(c)) { db.courses[i] = { ...c, ...nc, id: c.id, updated: Date.now() }; n++; }
@@ -1409,9 +1414,76 @@
   const listLabel = () => shared.fetched ? `${shared.courses.length} course${shared.courses.length === 1 ? '' : 's'}${shared.updated ? ', updated ' + fmtDate(shared.updated) : ''}` : 'Not loaded yet';
   function reloadList() {
     toast('Checking for a new course list…');
+    if (mySheet) loadSheet().catch(e => toast(sheetFail(e)));
     return loadList().then(ch => { toast(ch ? `Course list updated: ${listLabel()}.` : `Course list is up to date (${listLabel()}).`); if ($('#fcList')) drawFind(); },
       () => toast('Couldn\'t reach the course list. Using the copy saved on this device.'));
   }
+  /* Your own Google Sheet of scorecards. Its courses show in Find a course with the shared list. The last
+     copy read stays on the device for when there's no signal. The link is never in a backup or in sync. */
+  const MYKEY = KEY + '.sheet';
+  let mySheet = (() => { try { const d = JSON.parse(localStorage.getItem(MYKEY)); if (d && d.id && GC.validList(d)) return d; } catch (e) {} return null; })();
+  const saveMySheet = () => { try { if (mySheet) localStorage.setItem(MYKEY, JSON.stringify(mySheet)); else localStorage.removeItem(MYKEY); } catch (e) { toast('Could not save on this device.'); } };
+  const listed = () => mySheet ? shared.courses.concat(mySheet.courses) : shared.courses;
+  const inSheet = id => /^gs-/.test(id || '');
+  const nCourses = n => `${n} course${n === 1 ? '' : 's'}`;
+  let sheetBusy = null, sheetScript = '';
+  function loadSheet(id = mySheet && mySheet.id) {
+    if (!id) return Promise.resolve(false);
+    if (sheetBusy) return sheetBusy;
+    sheetBusy = GC.fetchSheet(id).then(d => {
+      const before = mySheet && mySheet.id === id ? JSON.stringify(mySheet.courses) : '';
+      mySheet = { id, title: d.title, courses: d.courses, skipped: d.skipped, fetched: Date.now() }; saveMySheet();
+      followLists(); if ($('#fcList')) drawFind();
+      return JSON.stringify(d.courses) !== before;
+    }).finally(() => { sheetBusy = null; });
+    return sheetBusy;
+  }
+  const sheetFail = e => e && e.told ? e.message : 'Couldn\'t reach your Google Sheet. Check your connection.';
+  const sheetAge = () => { const m = Math.round((Date.now() - mySheet.fetched) / 6e4); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' hr ago' : 'on ' + new Date(mySheet.fetched).toLocaleDateString(); };
+  const sheetBar = () => `<div class="sheetbar"><span class="t"><b>${mySheet ? esc(mySheet.title) : 'Your own course sheet'}</b><span>${mySheet ? `Google Sheet · ${nCourses(mySheet.courses.length)} · read ${sheetAge()}` : 'Keep scorecards in a Google Sheet and pick from it here.'}</span></span><button class="btn small" data-act="mySheet">${mySheet ? 'Add or update' : 'Connect a Google Sheet'}</button></div>`;
+  function sheetSheet() {
+    if (mySheet) {
+      sheet(`<h2>Your course sheet</h2>
+        <p class="sub"><b>${esc(mySheet.title)}</b> · ${nCourses(mySheet.courses.length)}, read ${sheetAge()}. They show in Find a course, and stay on this device for when there's no signal.</p>
+        ${mySheet.skipped && mySheet.skipped.length ? `<div class="checknotes" role="note"><b>${nCourses(mySheet.skipped.length)} left out. Fix in the sheet, then tap Read it again:</b><ul>${mySheet.skipped.slice(0, 8).map(s => `<li>${esc(s.name)}: ${esc(s.why)}</li>`).join('')}</ul></div>` : ''}
+        <button class="btn wide" data-act="sheetRead">Read it again</button>
+        <p class="note" id="msMsg" role="status"></p>
+        <h3>Add courses to the sheet</h3>
+        <label class="field"><span>1. Which courses? Add the city and state.</span><textarea id="msNames" rows="3" placeholder="Papago, Phoenix AZ&#10;Pole Creek, Tabernash CO"></textarea></label>
+        <div class="row"><button class="btn pri" data-act="sheetAsk">Copy the request</button><a class="btn" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a></div>
+        <p class="note">2. Paste the request into Claude. It finds the scorecards and gives you rows to copy.<br>3. Paste the rows at the bottom of the Scorecards and Courses tabs. Check them against the real card.<br>4. Come back here and tap <b>Read it again</b>.</p>
+        <div class="row" style="margin-top:18px"><button class="btn danger" data-act="sheetOff">Disconnect</button><span class="spacer"></span><button class="btn pri" data-act="close">Done</button></div>`);
+      return;
+    }
+    if (!sheetScript) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => { sheetScript = t; }).catch(() => {});
+    sheet(`<h2>Connect a Google Sheet</h2>
+      <p class="sub">Keep your courses in one sheet, add to it any time, and every course in it shows in Find a course. Setting up takes about 5 minutes on a computer, once. The sheet itself stays private.</p>
+      <h3>1. The sheet</h3>
+      <p>In Google Sheets, name one tab <b>Scorecards</b> and another <b>Courses</b>. Paste the headings into row 1 of each. A Golf Trip Planner sheet already has both.</p>
+      <div class="row"><button class="btn small" data-act="sheetHeads" data-v="cards">Copy Scorecards headings</button><button class="btn small" data-act="sheetHeads" data-v="courses">Copy Courses headings</button></div>
+      <p class="note">Each course gets a line for Par, a line for Handicap and a line for each tee, with the course's name on every line.</p>
+      <h3>2. The script</h3>
+      <div class="row"><button class="btn small" data-act="sheetScript">Copy the script</button></div>
+      <ol class="steps"><li>In the sheet, open <b>Extensions</b>, then <b>Apps Script</b>.</li><li>Delete what's there, paste the script and save.</li><li>Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear and choose <b>Web app</b>.</li><li>Set <b>Execute as</b> to <b>Me</b> and <b>Who has access</b> to <b>Anyone</b>.</li><li>Click <b>Deploy</b> and allow access. Google warns that it hasn't checked the app, because the script is your own copy. Choose <b>Advanced</b>, then continue.</li><li>Copy the <b>Web app</b> link.</li></ol>
+      <p class="note">If the sheet already has a script, such as a Golf Trip Planner one, don't replace it. Make a copy of the sheet for your courses.</p>
+      <h3>3. The link</h3>
+      <label class="field"><span>Web app link</span><input id="msLink" type="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://script.google.com/macros/s/…/exec"></label>
+      <p class="note" id="msMsg" role="status">Use the same link on your other devices. Anyone who has it can read these two tabs, but can't change them.</p>
+      <div class="row end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="sheetConnect">Connect</button></div>`);
+  }
+  function sheetRead(b, id) {
+    const say = (m, bad) => { const p = $('#msMsg'); if (p) { p.textContent = m; p.classList.toggle('warn', !!bad); } };
+    b.disabled = true; say('Reading the sheet…');
+    const first = !mySheet;
+    return loadSheet(id).then(ch => { if ($('#msMsg')) sheetSheet(); if (view === 'courses') renderCourses();
+      toast(first ? `Connected. ${nCourses(mySheet.courses.length)} ready in Find a course.` : ch ? `Updated: ${nCourses(mySheet.courses.length)}.` : `No changes (${nCourses(mySheet.courses.length)}).`); },
+    e => { b.disabled = false; say(sheetFail(e), true); });
+  }
+  const copyText = (text, done) => (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(() => toast(done), () => {
+    const t = document.createElement('textarea'); t.value = text; ($('#sheet .panel') || document.body).appendChild(t); t.select();
+    const worked = document.execCommand('copy'); t.remove(); toast(worked ? done : 'This browser didn\'t allow copying.');
+  });
+
   // Tee names: the standard ones, plus custom tees the admin added to the course list
   // (published in courses.json as customTees, so they show on every device), plus any
   // custom tee added on this admin device and not published yet.
@@ -1442,10 +1514,12 @@
       <div class="chips findmode" role="group" aria-label="Which courses"><button data-act="findNear" data-v="1" aria-pressed="${findNear}">Near me · ${radius()} mi</button><button data-act="findNear" data-v="0" aria-pressed="${!findNear}">All courses</button></div>
       <div id="fcList" class="findlist"></div>
       <p class="note listinfo">Course list: <span id="fcInfo">${listLabel()}</span> · <button class="inlink" data-act="reloadCourses">Reload</button></p>
+      ${sheetBar()}
       <div class="row end"><button class="btn" data-act="newCourseFromFind">+ Add by hand</button><button class="btn pri" data-act="close">Done</button></div>`);
     $('#fcQ').addEventListener('input', e => { findQ = e.target.value; findOpen = null; oglOpen = null; drawFind(); });
     drawFind();
     if (findNear) locate();
+    if (mySheet && Date.now() - mySheet.fetched > 6e4) loadSheet().catch(() => {});   // no signal: the saved copy is used
     if (Date.now() - shared.fetched > 36e5) loadList().then(() => { if ($('#fcList')) drawFind(); }, () => {});
   }
   function locate() {
@@ -1458,7 +1532,7 @@
   }
   function findResults() {
     const words = fold(findQ).split(/\s+/).filter(Boolean);
-    let rows = shared.courses.map(c => ({ c, d: findPos ? GC.miles(findPos, c) : null }));
+    let rows = listed().map(c => ({ c, d: findPos ? GC.miles(findPos, c) : null }));
     if (words.length) rows = rows.filter(({ c }) => { const h = fold([c.name, c.city, c.state].join(' ')); return words.every(w => h.includes(w)); });
     else if (findNear && findPos) rows = rows.filter(r => r.d != null && r.d <= radius());
     return rows.sort((a, b) => (a.d == null ? 1e9 : a.d) - (b.d == null ? 1e9 : b.d) || a.c.name.localeCompare(b.c.name));
@@ -1471,13 +1545,13 @@
     if (!q && findNear) head = findWait ? 'Finding where you are…' : findErr ? findErr : findPos ? `${rows.length} course${rows.length === 1 ? '' : 's'} within ${radius()} miles` : '';
     else if (q) head = `${rows.length} match${rows.length === 1 ? '' : 'es'}`;
     let body;
-    if (!shared.courses.length) body = `<p class="sub">${shared.fetched ? 'The course list has no courses yet.' : 'The course list hasn\'t loaded yet.'} ${shared.fetched ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
+    if (!listed().length) body = `<p class="sub">${shared.fetched ? 'The course list has no courses yet.' : 'The course list hasn\'t loaded yet.'} ${shared.fetched ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
     else if (!rows.length) body = `<p class="sub">${q ? `No course matches “${esc(q)}”.` : `No courses within ${radius()} miles.`} ${findNear && !q ? 'Search by name, tap All courses, or change the distance in ⋯ → Settings.' : 'Try fewer letters, or add it by hand.'}</p>`;
     else body = `<div class="list">${rows.slice(0, 60).map(({ c, d }) => `<div class="fitem${findOpen === c.id ? ' open' : ''}"><button class="item" data-act="findPick" data-c="${esc(c.id)}" aria-expanded="${findOpen === c.id}">
         <span class="t"><b>${esc(c.name)}</b><span>${esc([c.city, c.state].filter(Boolean).join(', '))}${c.city || c.state ? ' · ' : ''}${c.holes} holes · par ${c.par.reduce((a, b) => a + b, 0)}</span>${teeDots(c.tees)}</span>
-        ${mine.has(c.id) ? '<span class="badge in">ADDED</span>' : ''}${d != null ? `<span class="dist">${fmtMi(d)}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>
+        ${inSheet(c.id) ? '<span class="badge ed">SHEET</span>' : ''}${mine.has(c.id) ? '<span class="badge in">ADDED</span>' : ''}${d != null ? `<span class="dist">${fmtMi(d)}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>
         ${findOpen === c.id ? `<div class="teepick" role="group" aria-label="Which tees"><span class="label">Which tees do you play?</span>${c.tees.map(t => { const y = t.yards.reduce((a, b) => a + (b || 0), 0); return `<button data-act="findTee" data-c="${esc(c.id)}" data-t="${esc(t.name)}"><i style="background:${teeColor(t.name)}"></i><b>${esc(t.name)}</b><span>${[y && y.toLocaleString() + ' yds', t.rating && t.slope && t.rating + ' / ' + t.slope].filter(Boolean).join(' · ')}</span></button>`; }).join('')}</div>` : ''}</div>`).join('')}</div>${rows.length > 60 ? `<p class="note">Showing the first 60. Type more of the name to narrow it down.</p>` : ''}`;
-    el.innerHTML = (head && shared.courses.length || findWait || (findErr && !q && findNear) ? `<p class="note findhead">${esc(head)}</p>` : '') + body + oglPanel();
+    el.innerHTML = (head && listed().length || findWait || (findErr && !q && findNear) ? `<p class="note findhead">${esc(head)}</p>` : '') + body + oglPanel();
   }
   /* Online search (OpenGolfAPI): the button, its results, and "check before you save". */
   const oglCredit = () => `<p class="note oglcredit"><a href="${GC.OGL.site}" target="_blank" rel="noopener">${GC.OGL.credit}</a></p>`;
@@ -1531,7 +1605,7 @@
       ${draftNotes.length ? `<ul>${draftNotes.map(n => `<li class="${n.k}">${esc(n.m)}</li>`).join('')}</ul>` : ''}${oglCredit()}</div>`;
   }
   function addFromList(id, tee) {
-    const sc = shared.courses.find(c => c.id === id); if (!sc) return;
+    const sc = listed().find(c => c.id === id); if (!sc) return;
     const lc = GC.toLocal(sc, tee);
     if (!course(lc.id)) { db.courses.push({ ...lc, updated: Date.now() }); save(); }
     closeSheet();
@@ -1553,7 +1627,8 @@
   const fromList = r => { const { c } = holeCourse(r, r.holes[r.cur]); return c && c.src ? c : null; };
   function holeEditBtn(r) {
     if (!fromList(r)) return '<button class="btn small" data-act="editHole">Edit par</button>';
-    return `<span class="lockpar" title="Par comes from the shared course list">🔒 From the course list</span>${isAdmin()
+    const own = inSheet(fromList(r).src.id);
+    return `<span class="lockpar" title="Par comes from ${own ? 'your Google Sheet' : 'the shared course list'}">🔒 From ${own ? 'your sheet' : 'the course list'}</span>${isAdmin() && !own
       ? '<button class="btn small" data-act="editInList">Edit in course list</button>'
       : '<button class="btn small" data-act="editHole">Fix this round</button>'}`;
   }
@@ -2082,7 +2157,7 @@
       case 'editHole': if (r) { const h = r.holes[r.cur];
         sheet(`<h2>Hole ${h.n}${fromList(r) ? ' · this round' : ''}</h2><span class="label">Par</span><div class="parpick" style="gap:10px">${[3, 4, 5].map(p => `<button data-act="setPar" data-v="${p}" aria-pressed="${h.par === p}" style="width:56px;height:56px;font-size:20px">${p}</button>`).join('')}</div>
           <div class="fields2" style="margin-top:14px"><label class="field"><span>Yards</span><input id="ehY" inputmode="numeric" value="${h.yards ?? ''}"></label><label class="field"><span>Handicap</span><input id="ehH" inputmode="numeric" value="${h.hcp ?? ''}"></label></div>
-          <p class="note">${fromList(r) ? '🔒 This course comes from the shared course list. Your fix changes <b>this round only</b>, so the course keeps getting course list updates.' : holeCourse(r, h).two ? 'Par and yards are saved to this round and to the course. Handicap is for this round only.' : 'Changes are saved to this round and to the course.'}</p><div class="row end"><button class="btn pri" data-act="saveHole">Done</button></div>`); }
+          <p class="note">${fromList(r) ? (inSheet(fromList(r).src.id) ? '🔒 This course comes from your Google Sheet. Your fix changes <b>this round only</b>. To fix it for good, change the sheet.' : '🔒 This course comes from the shared course list. Your fix changes <b>this round only</b>, so the course keeps getting course list updates.') : holeCourse(r, h).two ? 'Par and yards are saved to this round and to the course. Handicap is for this round only.' : 'Changes are saved to this round and to the course.'}</p><div class="row end"><button class="btn pri" data-act="saveHole">Done</button></div>`); }
         break;
       case 'editInList': if (r) editInList(r); break;
       case 'setPar': $$('[data-act="setPar"]').forEach(x => x.setAttribute('aria-pressed', x === b)); break;
@@ -2102,12 +2177,20 @@
       case 'oglSearch': oglRun(); break;
       case 'oglPick': oglPick(b.dataset.c); break;
       case 'oglTee': oglReview(b.dataset.c, +b.dataset.i); break;
-      case 'findPick': { const sc = shared.courses.find(c => c.id === b.dataset.c); if (!sc) break;
+      case 'findPick': { const sc = listed().find(c => c.id === b.dataset.c); if (!sc) break;
         if (sc.tees.length <= 1) addFromList(sc.id, sc.tees[0] && sc.tees[0].name); else { findOpen = findOpen === sc.id ? null : sc.id; drawFind(); } break; }
       case 'findTee': addFromList(b.dataset.c, b.dataset.t); break;
       case 'newCourseFromFind': { const then = findThen; findThen = null; courseEditor(null, c => { if (then) then(c.id); else renderCourses(); }); break; }
       case 'reloadCourses': if (b.closest('.mmenu')) closeSheet(); reloadList(); break;
       case 'radius': settings.radius = +b.dataset.v; saveSettings(); $$('[data-act="radius"]').forEach(x => { x.setAttribute('aria-checked', x === b); x.setAttribute('aria-pressed', x === b); }); break;
+      case 'mySheet': sheetSheet(); break;
+      case 'sheetHeads': copyText((b.dataset.v === 'cards' ? GC.SHEET_HEADS : ['Course', 'City', 'State', 'Latitude', 'Longitude']).join('\t'), 'Headings copied. Click cell A1 in the sheet and paste.'); break;
+      case 'sheetScript': if (sheetScript) copyText(sheetScript, 'Script copied.'); else toast('The script hasn\'t loaded. Check your connection, then open this again.'); break;
+      case 'sheetConnect': { const t = $('#msLink').value, id = GC.sheetId(t); if (id) { sheetRead(b, id); break; }
+        const p = $('#msMsg'); p.classList.add('warn'); p.textContent = /docs\.google\.com/.test(t) ? 'That\'s the link to the sheet itself. Use the Web app link from step 2, which starts with script.google.com.' : 'That isn\'t a Web app link. It starts with https://script.google.com/macros/s/ and ends with /exec.'; break; }
+      case 'sheetRead': sheetRead(b); break;
+      case 'sheetAsk': { const n = $('#msNames').value.trim(); if (!n) { toast('Type a course name first.'); $('#msNames').focus(); break; } copyText(GC.sheetRequest(n), 'Request copied. Paste it into Claude.'); break; }
+      case 'sheetOff': confirmSheet('Disconnect your Google Sheet?', 'The sheet isn\'t changed. Courses you already added here stay, but stop following it.', 'Disconnect', () => { mySheet = null; saveMySheet(); if (view === 'courses') renderCourses(); toast('Sheet disconnected on this device.'); }); break;
       case 'goAdmin': closeSheet(); go('admin'); break;
       case 'admSaveTok': admSaveTok(); break;
       case 'admForget': confirmSheet('Forget the GitHub token on this device?', Object.keys(adm.changes).length ? 'Your unpublished course list changes on this device are dropped too.' : 'You can paste it again any time.', 'Forget token', () => { adm = { token: '', changes: {}, base: null }; admSel = null; admEd = null; saveAdm(); updateAdminTab(); if (view === 'admin') go('play'); toast('Token removed from this device.'); }); break;
@@ -2252,7 +2335,7 @@
   }
 
   // Test and console hooks.
-  window.golf = { get db() { return db; }, get sync() { return sync; }, settings, strokesGained, goalResults, yardsBetween, clubStats, parseScorecard, get shared() { return shared; }, get admin() { return adm; }, loadList, skins, nassau, settle, gameStrokes, allot, shareCanvas, stats, differential, handicapIndex, girOf, reset() { db = blank(); save(); render(); }, askTop: q => getHelpChat().then(c => c.top(q)) };
+  window.golf = { get db() { return db; }, get sync() { return sync; }, settings, strokesGained, goalResults, yardsBetween, clubStats, parseScorecard, get shared() { return shared; }, get mySheet() { return mySheet; }, get admin() { return adm; }, loadList, skins, nassau, settle, gameStrokes, allot, shareCanvas, stats, differential, handicapIndex, girOf, reset() { db = blank(); save(); render(); }, askTop: q => getHelpChat().then(c => c.top(q)) };
 
   // The sync engine is an ES module shared with the other apps; load it once the app is up.
   // (Browsers won't load modules from a file:// page, so there sync just stays unavailable.)
@@ -2261,6 +2344,7 @@
   updateAdminTab();
   // The shared course list: check for a new one a few times a day (⋯ → Reload course list any time).
   if (Date.now() - shared.fetched > 6 * 36e5) loadList().catch(() => {});
+  if (mySheet && Date.now() - mySheet.fetched > 6 * 36e5) loadSheet().catch(() => {});
   go(activeRound() ? 'play' : 'play');
   justUpdated();
 })();
