@@ -42,6 +42,7 @@ A free, phone-first golf stat tracker. Pick your course from a shared course lis
 | `golf.js` | All app logic in one plain script (no build, no libraries); it loads `gistsync.js` with a dynamic `import()` |
 | `courselist.js` | Shared course list logic with no page access (`window.GolfCourses`): scorecard paste with a row per tee, map-link coordinates, haversine miles, checks, diff, and the GitHub publish. Loaded before `golf.js` |
 | `layouts.js` | Draws course layouts as SVG from a map file (`window.GolfLayouts`), no page access. Loaded before `golf.js`, and in `APP_FILES` |
+| `states.js` | State outlines for the Scorecard tab's map (`window.GolfStates`), from the U.S. Census Bureau's public domain boundaries. Loaded before `golf.js`, and in `APP_FILES` |
 | `layouts/` | One map file per course and `index.json`. ODbL data, see `layouts/README.md` |
 | `sheet-script.js` | The Apps Script a player pastes into their own Google Sheet (read only, two tabs). The app shows it under **Connect a Google Sheet** |
 | `courses.json` | The shared course list players pick from. Edited in the app by the admin (see below), not by hand |
@@ -171,11 +172,21 @@ The **Layout** button on the Scorecard tab and the hole strip on the Play screen
 
 ### The list itself
 
-`courseList()` in `golf.js` draws the list on the Scorecard tab, in Find a course and in Start a round.
+`courseList()` in `golf.js` draws the list in Find a course and in Start a round. The Scorecard tab has its own four views, see below.
 
 - **States** come from the courses, so a new state gets a button by itself. The one picked for A to Z is kept in `settings.courseState`. Near me and a search start from every state (`pick`), so a saved state never hides a match.
 - **Stars** are `settings.favs`, keys made from the name, city and state. Like the other settings they stay on the device: not in backups or sync. Recently played comes from the last rounds.
-- **27-hole clubs:** courses named `<club> (27 holes): <nine> + <nine>` in the same city become one row (`clubs()`), and the nines are picked after opening it. The courses themselves don't change. Counts on screen are rows, not cards.
+- **27-hole clubs:** courses named `<club> (27 holes): <nine> + <nine>` in the same city become one row (`clubs()`, `nineOf()`). With the number of holes in the name, the part after it can be anything (`A / B`, or one nine), and the nines are picked after opening it. The courses themselves don't change. Counts on screen are rows, not cards.
+
+### The Scorecard tab's four views
+
+`ccList()` draws List, Areas, Map or Table, picked with radio buttons (`ccViews()`) and kept in `settings.courseView` on the device (Areas at first). `ccRows()` works out what matches for all four, so the search, state, order, area and open course carry over.
+
+- **Areas:** `GolfCourses.areas()` groups a state's courses from their coordinates: the town with the most courses takes everything within 30 miles, then the next one; fewer than 3 go to "Everywhere else". New courses need no setup. `AREA_NAMES` gives some areas a better known name than their busiest town, so add to it when a new state brings an odd one.
+- **Resorts:** in Areas and Map, courses named `<resort> – <course>` share a row (`resorts()`).
+- **Map:** SVG from `states.js` and the area points, with no map service and no signal needed. `mapState()` moves close circles apart and leaves out a name that has no room. Alaska and Hawaii aren't on the map of all states; pick them from the menu.
+- **Table:** numbers come from the longest tees. Under 900 px it shows only yards, rating and slope.
+- **The card follows the state** (`ccState()`, `ccCourse()`): a new state opens its first course, unless the open course is in it.
 
 ### Start a round
 

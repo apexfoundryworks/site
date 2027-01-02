@@ -1316,13 +1316,13 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
   await page.waitForFunction(() => window.golf.shared.courses.length === 36);
   const names = at => page.locator(`${at} .clpick b`).allTextContents(), heads = at => page.locator(`${at} .clhead`).allTextContents().then(a => a.join('|'));
   const fits = () => page.evaluate(() => { const p = document.querySelector('#sheet .panel'); return document.documentElement.scrollWidth <= innerWidth && (!p || p.scrollWidth <= p.clientWidth + 1); });
-  const card = () => page.click('[data-go=summary] >> visible=true');
-  await test(D, 'course list: state buttons count clubs, and the pick is remembered', async () => {
-    await card(); ok(await page.getAttribute('#ccQ', 'placeholder') === 'Search 34 courses', 'a 27-hole club counts once');
-    ok((await page.locator('#ccCtl .clstates button').allTextContents()).join('|') === 'All 34|AZ 2|CA 1|CO 31', (await page.locator('#ccCtl .clstates button').allTextContents()).join('|'));
-    await page.click('#ccCtl [data-act=listState][data-v=AZ]');
+  const card = () => page.click('[data-go=summary] >> visible=true'), view = v => page.check(`[name=ccView][value=${v}]`);
+  await test(D, 'course list: states count clubs, and the pick is remembered', async () => {
+    await card(); ok(await page.isChecked('[name=ccView][value=areas]'), 'starts on Areas'); await view('list'); ok(await page.getAttribute('#ccQ', 'placeholder') === 'Search 34 courses', 'a 27-hole club counts once');
+    ok((await page.locator('#ccState option').allTextContents()).join('|') === 'All states (34)|Arizona (2)|California (1)|Colorado (31)', (await page.locator('#ccState option').allTextContents()).join('|'));
+    await page.selectOption('#ccState', 'AZ');
     ok((await names('#ccList')).join() === 'Agave,Zia Mesa' && await heads('#ccList') === 'Arizona', (await names('#ccList')).join());
-    ok(await page.evaluate(() => document.activeElement.dataset.v) === 'AZ', 'the button keeps the focus');
+    ok(await page.evaluate(() => document.activeElement.id) === 'ccState', 'the menu keeps the focus');
     await page.reload(); await page.waitForFunction(() => window.golf && golf.shared.courses.length === 36); await card();
     ok((await names('#ccList')).join() === 'Agave,Zia Mesa', 'remembered');
     await page.fill('#ccQ', 'dune'); ok((await names('#ccList')).join() === 'Dune Club', 'search looks in every state');
@@ -1334,7 +1334,7 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
     ok(await page.evaluate(() => golf.settings.favs.length === 1 && document.activeElement.matches('.clstar[aria-pressed=true]')), 'saved, and the star keeps the focus');
     await page.evaluate(() => { const c = golf.shared.courses.find(x => x.name === 'Agave'), lc = { id: 'cl-agave-blue', name: 'Agave', tees: 'Blue', holes: c.par.map(p => ({ par: p })), src: { id: c.id, tee: 'Blue' } };
       golf.db.courses.push(lc); golf.db.rounds.push({ id: 'r1', courseId: lc.id, course: { name: 'Agave' }, date: '2026-12-01', holes: [], updated: 1, finished: true }); });
-    await page.click('#ccCtl [data-act=listState][data-v=All]');
+    await page.selectOption('#ccState', 'All');
     ok((await names('#ccList')).slice(0, 3).join() === 'Zia Mesa,Agave,Dune Club' && /Played recently/.test(await page.locator('#ccList .clpick').nth(1).textContent()), (await names('#ccList')).slice(0, 3).join());
     await page.screenshot({ path: path.join(out, `${D}-course-list.png`) });
     await page.click('#ccList .clstar[aria-pressed=true]'); ok(await page.evaluate(() => golf.settings.favs.length === 0), 'a second tap takes the star off');
@@ -1348,6 +1348,34 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
     await page.click('.ccmain [data-act=ccTee][data-t=Blue]'); await page.click('.ccnines button >> nth=1');
     ok(/Fox \+ Owl/.test(await page.locator('.schead').textContent()) && /Blue tees/.test(await page.locator('.ccfoot').textContent()), 'other nines, same tees'); ok(await fits(), 'fits');
     await page.screenshot({ path: path.join(out, `${D}-nines.png`) });
+  });
+  await test(D, 'course views: areas, map and table, and the card follows the state', async () => {
+    const wide = vp.viewport.width >= 900, back = async () => { if (await page.locator('.ccback').isVisible()) await page.click('.ccback'); }, title = () => page.locator('#ccMain .schead b').first().textContent();
+    await back(); await page.click('#ccCtl [data-act=listNear][data-v="0"]');
+    await view('areas'); await page.selectOption('#ccState', 'All');
+    ok((await page.locator('#ccList .ccarea b').allTextContents()).join() === 'Arizona,California,Colorado', 'states to pick from'); await page.click('#ccList .ccarea >> nth=2');
+    ok(await page.inputValue('#ccState') === 'CO' && (await names('#ccList')).length === 31, 'one area shows its courses at once');
+    const areas = await page.evaluate(() => GolfCourses.areas([['Carson City', 39.16, -119.77], ['Carson City', 39.17, -119.75], ['Reno', 39.5, -119.8], ['Ely', 39.2, -114.9], ['Elko', null, null]].map(([city, lat, lon]) => ({ city, lat, lon })), 'NV').map(a => a.name + ' ' + a.items.length));
+    ok(areas.join() === 'Reno & Tahoe 3,Everywhere else 2', areas.join());
+    await page.evaluate(() => { const c = golf.shared.courses; window.keep = c.slice(); const mk = (name, city, lat, lon) => c.push({ ...c[0], id: name.toLowerCase().replace(/[^a-z]+/g, '-'), name, city, state: 'NV', lat, lon });
+      mk('Palm Park – East', 'Las Vegas', 36.17, -115.2); mk('Palm Park – West', 'Las Vegas', 36.18, -115.2); mk('Ace', 'Henderson', 36.04, -115); mk('Two Nines (27 holes): Red / Blue', 'Las Vegas', 36.1, -115.1); mk('Two Nines (27 holes): Blue / Gold', 'Las Vegas', 36.1, -115.1); mk('Lonely', 'Ely', 39.2, -114.9); });
+    await view('list'); await view('areas'); await page.selectOption('#ccState', 'NV');
+    ok((await page.locator('#ccList .ccarea').allTextContents()).join() === 'Las Vegas area4›,Everywhere else1›', (await page.locator('#ccList .ccarea').allTextContents()).join());
+    ok(await title() === 'Ace', 'the card follows the state: ' + await title());
+    await page.click('#ccList .ccarea >> nth=0'); ok((await names('#ccList')).join() === 'Ace,Two Nines' && await page.locator('.ccres button').count() === 2, 'one row for a 27-hole club and for a resort');
+    await page.click('.ccres button >> nth=1'); ok(await title() === 'Palm Park – West' && await fits(), 'a resort course opens');
+    await page.click('#ccMain .clstar'); ok(await page.evaluate(() => golf.settings.favs.join() === 'palm park – west|las vegas|nv'), 'star above the card'); await page.click('#ccMain .clstar'); await back();
+    await view('map'); ok(await title() === 'Palm Park – West' && await page.locator('.ccmap .ar').count() === 1, 'the open course stays'); ok(/Las Vegas area · 4 courses/.test(await heads('#ccList')), await heads('#ccList'));
+    await page.screenshot({ path: path.join(out, `${D}-course-map.png`) });
+    await page.focus('.ccmap g >> nth=0'); await page.keyboard.press('Enter'); ok((await names('#ccList')).join() === 'Lonely', 'a dot opens the others, from the keyboard too');
+    await page.selectOption('#ccState', 'All'); await cc(page, '.ccmap g[data-v=AZ]'); ok(await page.inputValue('#ccState') === 'AZ' && await title() === 'Agave', 'a state on the map'); ok(await fits(), 'fits');
+    await view('table'); await page.selectOption('#ccState', 'NV'); const rows = () => page.locator('.cctable td.c-name').allTextContents().then(a => a.map(x => x.trim()).join());
+    ok(await rows() === 'Ace,Lonely,Palm Park – East,Palm Park – West,Two Nines', await rows()); await page.click('.cctable th.c-name button'); ok((await rows()).startsWith('Two Nines') && await page.getAttribute('.cctable th.c-name', 'aria-sort') === 'descending', 'sorts');
+    if (wide) { await page.selectOption('#ccHoles', '27'); ok(await rows() === 'Two Nines', 'holes'); await page.selectOption('#ccHoles', ''); await page.selectOption('#ccArea', 'Las Vegas'); ok((await rows()).split(',').length === 4, 'area'); }
+    ok(!await page.locator('#ccMain').isVisible() && await fits(), 'the table has the page'); await page.screenshot({ path: path.join(out, `${D}-course-table.png`) });
+    await page.click('.cctable td.c-name button >> nth=1'); ok(await title() === 'Palm Park – West' && !await page.locator('#ccList').isVisible() && await fits(), 'a course opens its card'); await back(); ok(await page.locator('.cctable').isVisible(), 'and back');
+    await page.evaluate(() => { const c = golf.shared.courses; c.splice(0, c.length, ...window.keep); });
+    await page.reload(); await page.waitForFunction(() => window.golf && golf.shared.courses.length === 36); await card(); ok(await page.isChecked('[name=ccView][value=table]'), 'the view is remembered');
   });
   await test(D, 'course list: Find a course has the same list, nearest 20 first', async () => {
     await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=findCourse]'); await page.waitForSelector('#fcList .dist');
@@ -1464,7 +1492,7 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
       ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'no sideways scrolling'); await page.screenshot({ path: path.join(out, `${D}-site-sheet.png`) });
       await page.click('[data-c=gs-juniper-run]'); if (await page.locator('[data-act=findTee]').count()) await page.click('[data-act=findTee]');
       await page.waitForFunction(() => window.golf.db.courses.length === 1); ok(/From the course list/.test(await page.locator('#courses .fromlist').textContent()), 'picked from the course list');
-      await page.click('[data-go=summary] >> visible=true'); ok(/Elk Bend/.test(await page.locator('#summary .cc').textContent()), 'its cards show on the Scorecard tab');
+      await page.click('[data-go=summary] >> visible=true'); await page.check('[name=ccView][value=list]'); ok(/Elk Bend/.test(await page.locator('#summary .cc').textContent()), 'its cards show on the Scorecard tab');
     });
     await test(D, 'course list sheet: changes reach picked courses, and the copy works when the sheet is down', async () => {
       names = ['Juniper Run', 'Elk Bend', 'New Course']; slope = 131; await find(); await cc(page, '[data-act=reloadCourses]');

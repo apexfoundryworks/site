@@ -394,6 +394,38 @@ table.sc.scmini .sv{min-width:21px;height:21px;font-size:12px}
   .cc .scA table.sc th:first-child{width:118px}
   .ccprint{display:grid;grid-template-columns:320px minmax(0,1fr);gap:22px;align-items:start}
 }
+/* Four ways to show the courses: list, areas, map and table */
+.ccviews{display:flex;align-items:center;gap:8px;margin:12px 0 16px}.ccviews>span{color:var(--muted);font-size:15px;margin-right:4px}
+.ccviews label{display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;margin:0;padding:0 16px 0 12px;border:2px solid var(--line);background:#fff;border-radius:12px;font-size:15px;font-weight:650;color:var(--ink);cursor:pointer}
+.ccviews input{width:18px;height:18px;margin:0;flex:none;accent-color:var(--green)}.ccviews label:has(input:checked){border-color:var(--green);background:var(--soft)}.ccviews label:has(input:focus-visible){outline:3px solid #0b57d0;outline-offset:2px}.ccviews input:focus-visible{outline:0}
+.ccbarl{display:flex;gap:8px;flex-wrap:wrap}.ccbarl .clsort{flex:1 0 156px;min-height:44px}
+.ccsel{flex:1 1 140px;min-width:0;min-height:44px;margin:0;border:2px solid var(--line);border-radius:12px;padding:0 30px 0 12px;font:inherit;font-size:16px;font-weight:650;color:var(--ink);text-overflow:ellipsis;-webkit-appearance:none;appearance:none;background:#fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%2324603f' stroke-width='2'/%3E%3C/svg%3E") no-repeat right 11px center}
+.ccone .clpick{display:flex;align-items:center;gap:10px;min-height:44px}.ccone .clpick b{flex:1;min-width:0;white-space:normal;overflow-wrap:anywhere;line-height:1.2}.ccone .clpick span{flex:none;max-width:45%;text-align:right;white-space:normal}
+.ccarea{display:flex;align-items:center;gap:8px;width:100%;min-height:46px;padding:0 14px;border:0;border-top:1px solid var(--line);background:#f1f6ef;color:var(--ink);text-align:left;font-size:15px}.ccarea:first-child{border-top:0}.ccarea b{flex:1}.ccarea span{color:var(--muted);font-size:14px}.ccarea i{font-style:normal;font-weight:700;color:var(--green);width:14px;text-align:center}
+.ccarea:focus-visible{outline-offset:-3px}
+.ccres{border-top:1px solid var(--line);padding:7px 10px 9px 13px}.ccres:first-child{border-top:0}.ccres>div:first-child{display:flex;align-items:baseline;gap:8px;font-size:15px}.ccres span{font-size:12.5px;color:var(--muted);white-space:nowrap}.ccres>div+div{display:flex;flex-wrap:wrap;gap:6px;margin-top:5px}
+.ccres button{min-height:40px;padding:0 13px;border:2px solid var(--line);border-radius:99px;background:#fff;font-size:14px;font-weight:600;color:var(--ink)}.ccres button i{font-style:normal;color:#c9972b;margin-right:4px}.ccres button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fff}
+.ccmap{background:#fff;border:2px solid var(--line);border-radius:16px;margin-top:10px;overflow:hidden}.ccmap svg{display:block;width:100%;height:auto}.ccmap .sub{padding:0 14px}
+.ccmap .st{fill:#e3eddf;stroke:#9db8a5;stroke-width:1.5;stroke-linejoin:round}.ccmap .no{fill:#f1f4f0;stroke:#d5dfd6;stroke-width:.7}.ccmap .yes{fill:#24603f;stroke:#fff;stroke-width:.9}.ccmap g{cursor:pointer}.ccmap .hit{fill:#fff;fill-opacity:0}
+.ccmap .dot{fill:#24603f;stroke:#fff;stroke-width:1.5}.ccmap .ar{fill:#24603f;stroke:#fff;stroke-width:2}.ccmap g[aria-pressed=true] .ar{fill:var(--ink);stroke:#c9972b;stroke-width:3.5}.ccmap g[aria-pressed=true] .dot{fill:#c9972b;stroke:var(--ink)}
+.ccmap text{text-anchor:middle;font-weight:700;pointer-events:none}.ccmap .n{font-size:12.5px;fill:#fff}.ccmap .lb{font-size:12.5px;fill:var(--ink);stroke:#fff;stroke-width:3px;paint-order:stroke;stroke-linejoin:round}.ccmap .us{font-size:9px;fill:#fff}
+.ccmap g:focus{outline:0}.ccmap g:focus-visible .ar,.ccmap g:focus-visible .yes,.ccmap g:focus-visible .dot{stroke:#0b57d0;stroke-width:3}
+.cctable{width:100%;border-collapse:collapse;font-size:14.5px}.cctable th{background:#f1f6ef;text-align:left;padding:0;font-size:12.5px;color:var(--muted);white-space:nowrap}.cctable th button{border:0;background:none;font:inherit;color:inherit;font-weight:700;min-height:42px;padding:0 8px;width:100%;text-align:inherit}
+.cctable td{border-top:1px solid var(--line);padding:0 8px;height:40px}.cctable tbody tr{cursor:pointer}.cctable tr.on td{background:var(--soft)}.cctable td button:not(.clstar){border:0;background:none;padding:6px 0;min-height:40px;font:inherit;font-weight:700;color:var(--ink);text-align:left;line-height:1.2}
+.cctable th.c-name button,.cctable td.c-name{padding-left:16px}.cctable .c-town,.cctable .c-area{color:var(--muted)}.cctable .c-par,.cctable .c-yards,.cctable .c-rating,.cctable .c-slope{text-align:right;font-variant-numeric:tabular-nums}.cctable .c-tees{padding-left:22px;white-space:nowrap}.cctable .c-tees .tdot{margin-right:3px}.cctable .c-star{width:44px;padding:0}.cctable .dist{font-size:13px;font-weight:650;color:var(--green);white-space:nowrap}
+.cctable .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.cctnote{margin:8px 4px 0}
+.ccdo{display:flex;align-items:center;gap:2px}
+.cc[data-view=table]:not(.open) .ccmain,.cc[data-view=table].open .ccside{display:none}
+@media (min-width:900px){
+  .ccside .ccone .clpick{min-height:37px}.ccside .ccone .clstar{min-height:36px}.ccres button{min-height:32px}
+  .cctwo{grid-template-columns:360px minmax(0,1fr)}.cc[data-view=table] .cctwo{display:block}.cc[data-view=table] .ccback{display:inline-flex}
+  .cc[data-view=table] .ccside{display:grid;grid-template-columns:minmax(220px,2fr) 5fr;gap:0 10px}.cc[data-view=table].open .ccside{display:none}.cc[data-view=table] #ccList{grid-column:1/-1}.cc[data-view=table] .ccbarl{flex-wrap:nowrap}.cc[data-view=table] .ccsel,.cc[data-view=table] .ccbarl .clsort{min-height:48px}
+  .cctable .clstar{min-height:36px}.cctable td{height:37px}.cctable td button:not(.clstar){min-height:36px;padding:3px 0}
+  .cctable thead th{position:sticky;top:0;z-index:1}.cc[data-view=table] .clbox{overflow:clip}
+  #ccList{max-height:max(420px,calc(100vh - 350px))}
+}
+@media (max-width:899px){.cc.open .ccviews,.cctable .c-town,.cctable .c-area,.cctable .c-par,.cctable .c-tees,#ccArea,#ccHoles{display:none}.cctable td{height:44px}.cc[data-view=table] #ccList{margin-top:10px}.ccviews>span{display:none}.ccviews label{flex:1 1 auto}}
+@media (max-width:420px){.ccviews{gap:5px}.ccviews label{padding:0 4px;gap:5px;font-size:14.5px}.ccviews input{width:16px;height:16px}.cctable th button,.cctable td{padding-left:4px;padding-right:4px}.cctable th.c-name button,.cctable td.c-name{padding-left:12px}}
 @media (max-width:899px){.cc:not(.open) .ccmain,.cc.open .ccside{display:none}.paperbox{margin-top:16px}}
 @media (max-width:420px){.card.cccmp{padding:16px 12px}.cccmp th{font-size:11px;letter-spacing:0;padding:8px 3px}.cccmp td{font-size:15px;padding:0 3px}.cccmp td button span{overflow-wrap:anywhere;line-height:1.15}}
 @media (max-width:700px){.cccmp .wide{display:none}.ccbar .chips{order:3;flex-basis:100%}
@@ -814,6 +846,7 @@ details.quick textarea{display:block;width:100%;min-width:0;box-sizing:border-bo
 <script src="../assets/back-to-apps.js" defer></script>
 <script src="courselist.js"></script>
 <script src="layouts.js"></script>
+<script src="states.js"></script>
 <script src="golf.js"></script>
 </body>
 </html>

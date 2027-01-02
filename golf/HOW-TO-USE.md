@@ -189,8 +189,13 @@ Tap **Scorecard** (**Card** on iPhone) to see the round:
 
 Before your first round, **Scorecard** shows **Course scorecards**. After that they sit below your round. You can look up any course without starting a round: the ones in the course list, in your Google Sheet, and the ones you added by hand.
 
-- **Shorten the list:** tap a state to see only its courses. The app remembers the state you picked. **Near me** puts the closest courses first, and **A to Z** goes back to names. Search always looks in every state.
-- **Favorites:** tap the star beside a course to keep it at the top, with the last three courses you played. Tap it again to take it off. Stars are saved on this device only. **Find a course** has the same list and the same stars.
+- **Pick how the courses show** with the buttons at the top. Each device remembers the view you used last, and your state, search and open course stay the same when you switch.
+  - **List:** every course by name, one line each.
+  - **Areas:** pick a state, then a golf area such as Las Vegas or Palm Springs. A resort with several courses is one row with a button for each course. **Everywhere else** has the courses that aren't near others.
+  - **Map:** tap a state, then a circle. The number is how many courses are in that area, and they're listed below the map. Small dots are single courses.
+  - **Table:** par, yards, rating and slope side by side, from each course's longest tees. Tap a heading to sort, and tap it again to turn the order around. A Mac also has menus for area and number of holes. Tap a course to open its card, then **‹ All courses** to go back.
+- **Shorten the list:** pick a state from the menu. The app remembers it, and the card on a Mac follows it. **Near me** puts the closest courses first, and **A to Z** goes back to names. Search always looks in every state.
+- **Favorites:** tap the star beside a course, or above its card, to keep it at the top of **List** and **Areas**, with the last three courses you played. Tap it again to take it off. Stars are saved on this device only. **Find a course** has the same stars.
 - **Clubs with 27 holes** show once. Open the club, then pick the **Nines** above the card.
 - **See a card:** search or tap a course. **Full card** shows par, hole handicap and every set of tees, with each one's rating and slope.
 - **Start from the card:** tap your tees above the card, then **Start a round**. If the course isn't in **Courses** yet, it's added there.
