@@ -118,6 +118,16 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 - **Mistakes are common,** so nothing is saved until the player has seen the course form. `oglDraft()` returns the notes shown above it: hole totals more than 10 yards off the listed tee total (over 3% says the holes may be wrong), yards that don't fit the par, missing pars, and what was left blank. A hole list that isn't exactly 9 or 18 is not used. Real example: the Ridge nine at Pole Creek (CO) carried the Meadow nine's holes.
 - A course saved this way has `og: <id>` (only for the ADDED badge and the credit line) and no `src`; it is the player's own and doesn't follow anything.
 
+### The course list's Google Sheet
+
+`SITE_SHEET` in `golf.js` is the id of a web app on the site owner's **Golf courses** sheet (same layout and script as a player's own sheet, next section). Its courses are added to `courses.json` for everyone. The owner agreed that its courses and this link are public; the rest of their Drive isn't reachable through it. An empty id turns it off.
+
+- **Loading:** `loadSite()` reads it at start (copy over 6 hours old), when Find a course opens (over an hour), and on **Reload course list**. The copy lives in `localStorage` `clsGolf.v1.siteSheet`. Nothing waits for it. A failed read keeps the copy; a first visit tries again after 20 seconds.
+- **No doubles:** `listed()` shows each id once. `gs-` ids come from course names, so a player who also connected the same sheet sees each course once, as theirs.
+- **Don't copy the sheet's courses into this repo** without asking the owner.
+- **Credit:** most locations in the sheet come from OpenGolfAPI (ODbL), so the credit under the list in Find a course must stay.
+- **Tests** never call it: the test server blanks `SITE_SHEET`, or swaps in a stand-in.
+
 ### A player's own Google Sheet
 
 `courselist.js` `readSheet()`, `fetchSheet()` and `sheetRequest()`; the screens are `sheetBar()` and `sheetSheet()` in `golf.js`.
