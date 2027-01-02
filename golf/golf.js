@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.31';
+  const VERSION = '1.32';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1652,9 +1652,9 @@
     const el = $('#fcList'); if (!el) return;
     $('#fcInfo') && ($('#fcInfo').textContent = listLabel());
     const rows = findResults(), q = findQ.trim(), mine = new Set(db.courses.filter(c => c.src).map(c => c.src.id));
-    let head = '';
-    if (!q && findNear) head = findWait ? 'Finding where you are…' : findErr ? findErr : findPos ? `${rows.length} course${rows.length === 1 ? '' : 's'} within ${radius()} miles` : '';
-    else if (q) head = `${rows.length} match${rows.length === 1 ? '' : 'es'}`;
+    // Above the list: why it isn't the near ones (if so), then how many courses it has.
+    const note = q || !findNear ? '' : findWait ? 'Finding where you are…' : findErr || '', n = `${rows.length} course${rows.length === 1 ? '' : 's'}`;
+    const count = !listed().length || (note && findWait) ? '' : q ? `${n} found` : findNear && findPos && !findErr ? `${n} within ${radius()} miles` : n;
     let body;
     if (!listed().length) body = `<p class="sub">${siteBusy ? 'Loading the course list…' : listLoaded() ? 'The course list has no courses yet.' : siteFailed ? 'The course list didn\'t load.' : 'The course list hasn\'t loaded yet.'} ${siteBusy ? 'Or look online below' : listLoaded() ? 'Look online below' : 'Tap Reload, look online below'}, or add your course by hand.</p>`;
     else if (!rows.length) body = `<p class="sub">${q ? `No course matches “${esc(q)}”.` : `No courses within ${radius()} miles.`} ${findNear && !q ? 'Search by name, tap All courses, or change the distance in ⋯ → Settings.' : 'Try fewer letters, or add it by hand.'}</p>`;
@@ -1662,7 +1662,7 @@
         <span class="t"><b>${esc(c.name)}</b><span>${esc([c.city, c.state].filter(Boolean).join(', '))}${c.city || c.state ? ' · ' : ''}${c.holes} holes · par ${c.par.reduce((a, b) => a + b, 0)}</span>${teeDots(c.tees)}</span>
         ${inSheet(c.id) ? '<span class="badge ed">SHEET</span>' : ''}${mine.has(c.id) ? '<span class="badge in">ADDED</span>' : ''}${d != null ? `<span class="dist">${fmtMi(d)}</span>` : ''}<span class="chev" aria-hidden="true">›</span></button>
         ${findOpen === c.id ? `<div class="teepick" role="group" aria-label="Which tees"><span class="label">Which tees do you play?</span>${c.tees.map(t => { const y = t.yards.reduce((a, b) => a + (b || 0), 0); return `<button data-act="findTee" data-c="${esc(c.id)}" data-t="${esc(t.name)}"><i style="background:${teeColor(t.name)}"></i><b>${esc(t.name)}</b><span>${[y && y.toLocaleString() + ' yds', t.rating && t.slope && t.rating + ' / ' + t.slope].filter(Boolean).join(' · ')}</span></button>`; }).join('')}</div>` : ''}</div>`).join('')}</div>${rows.length > 60 ? `<p class="note">Showing the first 60. Type more of the name to narrow it down.</p>` : ''}`;
-    el.innerHTML = (head && listed().length || findWait || (findErr && !q && findNear) ? `<p class="note findhead">${esc(head)}</p>` : '') + body + oglPanel();
+    el.innerHTML = (note ? `<p class="note findhead">${esc(note)}</p>` : '') + (count ? `<p class="findhead findcount">${esc(count)}</p>` : '') + body + oglPanel();
   }
   /* Online search (OpenGolfAPI): the button, its results, and "check before you save". */
   const oglCredit = () => `<p class="note oglcredit"><a href="${GC.OGL.site}" target="_blank" rel="noopener">${GC.OGL.credit}</a></p>`;
