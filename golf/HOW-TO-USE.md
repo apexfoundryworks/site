@@ -44,7 +44,7 @@ Just playing? **Start a round** has the same list, and adds the course for you (
 3. Tap a state, like **CO**, to see only its courses. Or type in the **search** box: part of the name, the city or the state (for example "pine" or "golden co"). Search looks at every course, near or far. The line above the list says how many courses it found.
 4. Tap the course, then the **tees** you play. At a club with 27 holes, pick the nines first. It's added to your courses (marked **From the course list**) and, if you were starting a round, it's picked for you.
 
-The app keeps a copy of the list so it works with no signal. Each course's full scorecard loads when you open it, and then stays on your device. Courses you pick or **star** are saved ahead of time, so star the ones you'll play where the signal is weak. If a scorecard hasn't loaded, you can still start the round with par only, and the yards and handicaps fill in when you have a signal. It checks for a newer list a few times a day; **⋯ → Reload course list** checks right away. When a course you added is updated in the list (say, a new slope), your copy updates too. Rounds you already played keep what they were played with. If you edit a course you added from the list, it becomes your own and stops following the list.
+The app keeps a copy of the list so it works with no signal. The list comes first, and the scorecards follow in the background a few seconds later, so open the app once with a signal before you leave home. If a scorecard hasn't loaded, you can still start the round with par only, and the yards and handicaps fill in when you have a signal. It checks for a newer list a few times a day; **⋯ → Reload course list** checks right away. When a course you added is updated in the list (say, a new slope), your copy updates too. Rounds you already played keep what they were played with. If you edit a course you added from the list, it becomes your own and stops following the list.
 
 If your course isn't in the list, keep your own Google Sheet of courses, search online or add it by hand:
 
@@ -64,7 +64,7 @@ The course list is already in the app, so you only need this for courses of your
 You can type rows yourself too. In **Scorecards**, each course has a line for **Par**, a line for **Handicap** and a line for each tee, with the course's name on every line. **Courses** is optional: city and state help you search, and latitude and longitude put the course in **Near me**.
 
 - **"Couldn't read your Google Sheet":** in Apps Script, choose **Deploy → Manage deployments** and check that **Who has access** is **Anyone**. Then check that the script is pasted in and saved. If you changed it after deploying, deploy a new version.
-- **No signal:** the app keeps the last list it read on your device, with the scorecards you opened, picked or starred.
+- **No signal:** the app keeps the last list it read on your device, with its scorecards.
 - **Slow to load:** the sheet may have an older script. Tap **Courses → Add or update → Make it load faster** for the steps. Your link stays the same.
 - **Fixes:** change the sheet, and courses you already added follow it. Rounds you already played keep what they were played with. If you edit a course in the app, it stops following the sheet.
 - **Left out:** a course with no Par line, a missing par or no tees is left out. **Add or update** says which one and why.

@@ -1367,7 +1367,7 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
   if (ONLY && !D.startsWith(ONLY)) continue;
   const H = ['Course', 'Card', 'Row', ...Array.from({ length: 18 }, (_, i) => String(i + 1)), 'Rating', 'Slope', 'Source'], all = v => Array(18).fill(v), hcp = all(0).map((_, i) => i + 1);
   const tabs = { Scorecards: [H], Courses: [['Course', 'City', 'State', 'Latitude', 'Longitude']] };
-  for (const n of ['Juniper Run', 'Elk Bend', 'Fox Hill', 'Owl Creek', 'Red Rock']) {
+  for (const n of ['Juniper Run', 'Elk Bend', 'Fox Hill', 'Owl Creek', 'Red Rock', ...Array.from({ length: 25 }, (_, i) => 'Zebra ' + (i + 1))]) {
     tabs.Scorecards.push([n, '', 'Par', ...all(4), '', '', ''], [n, '', 'Handicap', ...hcp, '', '', ''], [n, '', 'Blue', ...all(350), 70.1, 120, ''], [n, '', 'White', ...all(300), 67.2, 110, '']);
     tabs.Courses.push([n, 'Lakeview', 'CO', 39.76, -105.0]);
   }
@@ -1381,21 +1381,21 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
   vm.runInContext(fs.readFileSync(path.join(root, 'sheet-script.js'), 'utf8'), gs);
   siteSheet = 'AKfycbShort_Sheet-0123456789abcd';
   try {
-    const ctx = await browser.newContext({ ...vp, serviceWorkers: 'block' }), asked = []; let down = false;
+    const ctx = await browser.newContext({ ...vp, serviceWorkers: 'block' }), asked = []; let down = false, hold = true;   // hold: the background read of every card fails
     await ctx.route('**/golf/courses.json*', r => r.fulfill({ status: 200, headers: { 'content-type': 'application/json' }, body: JSON.stringify({ version: '1', courses: [] }) }));
-    await ctx.route('https://script.google.com/**', r => { const q = Object.fromEntries(new URL(r.request().url()).searchParams); asked.push(q.cards ? JSON.parse(q.cards).join() : q.fresh ? 'fresh' : q.list ? 'list' : 'all'); if (down) return r.abort();
+    await ctx.route('https://script.google.com/**', r => { const q = Object.fromEntries(new URL(r.request().url()).searchParams); asked.push(q.cards ? JSON.parse(q.cards).join() : q.fresh ? 'fresh' : q.list ? 'list' : 'all'); if (down || hold && !q.cards && !q.list) return r.abort();
       gs.q = q; r.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' }, body: vm.runInContext('doGet({ parameter: q }).text', gs) }); });
     const page = await openApp(ctx); current = page; page.setDefaultTimeout(8000);
     const card = () => page.locator('#ccMain').textContent(), pick = async id => { if (await page.locator('.ccback').isVisible()) await page.click('.ccback'); await cc(page, `#ccList [data-act=ccPick][data-c=${id}]`); };
     const shut = () => page.evaluate(() => { const s = document.querySelector('#sheet'); if (s) s.remove(); });
     await test(D, 'short list: courses come without their cards, and opening one reads only that card', async () => {
-      await page.waitForFunction(() => window.golf.site.courses.length === 7); ok(asked[0] === 'list', 'asked for ' + asked);
+      await page.waitForFunction(() => window.golf.site.courses.length === 32); ok(asked[0] === 'list', 'asked for ' + asked);
       await page.click('[data-go=summary] >> visible=true'); await pick('gs-juniper-run');
       await page.waitForFunction(() => /6,300/.test(document.querySelector('#ccMain').textContent)); ok(asked.includes('Juniper Run') && !asked.includes('Fox Hill'), 'asked for ' + asked);
       ok(await page.evaluate(() => { const c = golf.site.courses.find(x => x.id === 'gs-juniper-run'); return !c.slim && c.hcp[2] === 3 && c.tees[1].yards[0] === 300; }), 'the whole card');
       const n = asked.length; await page.reload(); await page.waitForFunction(() => window.golf); await page.click('[data-go=summary] >> visible=true'); await pick('gs-juniper-run');
       ok(/6,300/.test(await card()) && !asked.slice(n).includes('Juniper Run'), 'saved on the device');
-      await pick('gs-three-nines-north-south'); await page.waitForFunction(() => /5,580/.test(document.querySelector('#ccMain').textContent)); ok(asked.at(-1) === 'Three Nines', 'a card of a club: ' + asked.at(-1));
+      await pick('gs-three-nines-north-south'); await page.waitForFunction(() => /5,580/.test(document.querySelector('#ccMain').textContent)); ok(asked.includes('Three Nines'), 'a card of a club: ' + asked);
     });
     await test(D, 'short list: a changed card is read again, and the old one shows until then', async () => {
       tabs.Scorecards.find(r => r[0] === 'Juniper Run' && r[2] === 'Blue')[3] = 360;
@@ -1409,7 +1409,7 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
     });
     await test(D, 'short list: a starred course is saved for no signal, and picking one waits for its card', async () => {
       if (await page.locator('.ccback').isVisible()) await page.click('.ccback');
-      const n = asked.length; await cc(page, '#ccList .clrow:has([data-c=gs-red-rock]) [data-act=fav]'); await page.waitForFunction(() => !golf.site.courses.find(c => c.id === 'gs-red-rock').slim); ok(asked.slice(n).join() === 'Red Rock', asked.slice(n).join());
+      const n = asked.length; await cc(page, '#ccList .clrow:has([data-c=gs-red-rock]) [data-act=fav]'); await page.waitForFunction(() => !golf.site.courses.find(c => c.id === 'gs-red-rock').slim); ok(asked.slice(n).filter(x => x !== 'all').join() === 'Red Rock', asked.slice(n).join());
       await page.click('[data-go=courses] >> visible=true'); await page.click('#courses [data-act=findCourse]'); await cc(page, '#fcList [data-act=listNear][data-v="0"]');
       await cc(page, '[data-act=findPick][data-c=gs-three-nines-north-south]'); await cc(page, '[data-act=findTee]'); await page.waitForFunction(() => golf.db.courses.length === 1);
       ok(await page.evaluate(() => golf.db.courses[0].holes.every(h => h.yards === 310)), 'yards on every hole');
@@ -1421,6 +1421,14 @@ for (const [D, vp] of [['iPhone 320', { viewport: { width: 320, height: 640 }, i
       await page.screenshot({ path: path.join(out, `${D}-par-only.png`) }); await cc(page, '[data-act=startRound]');
       await page.waitForFunction(() => golf.db.rounds.length === 1); ok(await page.evaluate(() => golf.db.rounds[0].holes.every(h => h.par === 4 && !h.yards)), 'par only');
       down = false; await page.evaluate(() => window.dispatchEvent(new Event('online'))); await page.waitForFunction(() => golf.db.rounds[0].holes.every(h => h.yards === 350 && h.hcp) && !golf.db.rounds[0].bare);
+    });
+    await test(D, 'short list: the other cards come in the background, and stay for no signal', async () => {
+      hold = false; await page.evaluate(() => golf.reloadList()); await page.waitForFunction(() => !golf.site.courses.some(c => c.slim)); ok(asked.includes('all'), 'all at once');
+      await page.waitForFunction(async () => !!(await (await caches.open('golf-cards')).keys()).length);
+      const n = asked.length; await page.reload(); await page.waitForFunction(() => window.golf && !golf.site.courses.some(c => c.slim)); ok(asked.length === n, 'not read again: ' + asked.slice(n));
+      tabs.Scorecards.find(r => r[0] === 'Zebra 9' && r[2] === 'Blue')[3] = 365; await page.evaluate(() => golf.reloadList()); await page.waitForFunction(() => golf.site.courses.find(c => c.name === 'Zebra 9').tees[0].yards[0] === 365);
+      ok(asked.slice(n).join() === 'fresh,Zebra 9', 'only the changed card: ' + asked.slice(n));
+      down = true; await page.reload(); await page.waitForFunction(() => window.golf && !golf.site.courses.some(c => c.slim || c.old)); ok(await page.evaluate(() => golf.site.courses.find(c => c.name === 'Zebra 9').tees[0].yards[0]) === 365, 'works with no signal');
       const errs = page.errors.filter(e => !/Failed to load resource/.test(e)); ok(!errs.length, errs.join('; '));
     });
     await ctx.close();
