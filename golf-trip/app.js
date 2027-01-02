@@ -2,22 +2,23 @@ import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
-const VERSION = '1.27'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
+const VERSION = '1.28'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } }, del(k) { try { localStorage.removeItem('golftrip.' + k); } catch { /* private mode */ } } };
 const FILTERS = { day: 0, time: 0, max: 200, rate: 0, drive: 0, hard: 0, voter: '', votes: '', fit: '', types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
-const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '', sets: [], limits: [], orders: [], todo: { list: [], hide: [] }, adding: false, edit: '', away: '', old: false, got: 0 };
+const GROUP = { golfers: [], owner: false, drives: null, script: 0, many: false, paidBack: [], checks: [], voteBy: '', sets: [], limits: [], orders: [], todo: { list: [], hide: [] }, adding: false, edit: '', away: '', old: false, got: 0 };
 const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, live: false, cal: keep.get('cal', false), q: '', notes: {}, folds: {}, ...GROUP };
 
 // ---- Where the list comes from ----
-const scriptUrl = id => `https://script.google.com/macros/s/${id}/exec`;
+// A trip's id is its script's id. When one script looks after many trips, the trip follows after a dot
+const scriptUrl = (id, ask = '') => { const [at, trip] = id.split('.'), q = [trip && 'trip=' + trip, ask].filter(Boolean).join('&'); return `https://script.google.com/macros/s/${at}/exec${q ? '?' + q : ''}`; };
 const sheetId = t => (String(t).match(/^https:\/\/script\.google\.com\/(?:a\/)?macros\/(?:[\w.-]+\/)?s\/([\w-]{20,200})\/exec/) || [])[1];
 const cells = tabs => Object.fromEntries(Object.entries(tabs).map(([n, rows]) => [n, rows.map(r => r.map(c => Array.isArray(c) ? { v: c[0], url: c[1] } : { v: c }))]));
 async function ask(url, body) {
-  const r = await fetch(url, body ? { method: 'POST', body: JSON.stringify(body), keepalive: true } : undefined); // plain text, so the browser sends it straight to the sheet
+  const r = await fetch(url, body ? { method: 'POST', body: body = JSON.stringify(body), keepalive: body.length < 20000 } : undefined); // plain text, so the browser sends it straight to the sheet
   const d = JSON.parse(await r.text()); if (d.error) throw Object.assign(new Error(d.error), { told: true, code: d.code });
   if (d.v !== 2) throw Object.assign(new Error('This sheet has an older script. The trip owner needs to paste in the new one, then choose Deploy, Manage deployments, the pencil, and New version.'), { told: true });
   return d;
@@ -40,7 +41,7 @@ function openSample() { S.missed = ''; const d = sample(); use(readList(cells(d.
 async function openSheet(id, given) {
   const mine = keep.get('key:' + id, ''), key = given || mine, copy = key === mine ? copyOf(id) : null; if (!key) throw Object.assign(new Error('This link is missing the part that says who you are. Ask the trip owner for your own link.'), { told: true });
   const open = d => use(readList(cells(d.tabs), d.title), { kind: 'sheet', key: 'sheet:' + id, id, pass: key, name: d.title });
-  const net = ask(scriptUrl(id) + '?key=' + key).then(d => { if (!d.tabs) throw new Error('bad answer'); return d; }); let d = null;
+  const net = ask(scriptUrl(id, 'key=' + key)).then(d => { if (!d.tabs) throw new Error('bad answer'); return d; }); let d = null;
   // With a copy on this device, the sheet gets a few seconds to answer. After that the copy shows, and the answer is used when it comes
   try { d = await (copy ? Promise.race([net, pause(navigator.onLine === false ? 0 : 3500)]) : net); } catch (e) { if (e.code === 'key') forget(id); if (!copy || e.told) throw e; }
   if (!d) {
@@ -55,7 +56,7 @@ function openFileList(list, name) { use(list, { kind: 'file', key: 'file:' + nam
 // What the sheet says about the group. The owner also gets everyone's links.
 function take(d, copied) { // copied: it's this device's copy, not news from the sheet
   if (!copied) remember(d);
-  S.me = d.me.name; S.owner = d.me.owner; S.script = d.script || 0; keep.set('role', S.owner ? 'owner' : 'golfer'); S.golfers = d.golfers; if (!paying) S.paidBack = d.paidBack || []; S.checks = d.checks || []; S.voteBy = d.voteBy || ''; takeSets(d); S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
+  S.me = d.me.name; S.owner = d.me.owner; S.script = d.script || 0; S.many = !!d.many; keep.set('role', S.owner ? 'owner' : 'golfer'); S.golfers = d.golfers; if (!paying) S.paidBack = d.paidBack || []; S.checks = d.checks || []; S.voteBy = d.voteBy || ''; takeSets(d); S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
   const mine = (d.golfers.find(g => g[0] === d.me.name)?.[2] || '').match(/&key=(\w+)$/); if (mine && mine[1] !== S.src.pass) { S.src.pass = mine[1]; keep.set('key:' + S.src.id, mine[1]); }
 }
 
@@ -132,7 +133,7 @@ function myTrips() { // a trip opened before this list existed is known by its s
 async function checkTrips() { // the other trips' votes may have changed
   await Promise.all(myTrips().filter(t => t.id !== S.src.id).map(async t => {
     const key = keep.get('key:' + t.id, ''); if (!key) return;
-    try { const d = await ask(scriptUrl(t.id) + '?' + (t.name ? 'votes=1&' : '') + 'key=' + key); if (keep.get('key:' + t.id, '')) noteTrip(t.id, { ...(d.tabs && listOf(readList(cells(d.tabs), d.title), d.title)), ...cardOf(d) }); } catch (e) { if (e.code === 'key') noteTrip(t.id, { gone: true }); }
+    try { const d = await ask(scriptUrl(t.id, (t.name ? 'votes=1&' : '') + 'key=' + key)); if (keep.get('key:' + t.id, '')) noteTrip(t.id, { ...(d.tabs && listOf(readList(cells(d.tabs), d.title), d.title)), ...cardOf(d) }); } catch (e) { if (e.code === 'key') noteTrip(t.id, { gone: true }); }
   }));
   if (S.view === 'trips') typing() ? S.stale = true : draw();
 }
@@ -176,7 +177,7 @@ const typing = () => document.activeElement?.matches?.('#view input:not([type=ch
 function calm() { if (typing()) S.stale = true; else draw(); } // never redraw under someone who is typing
 async function refresh() {
   const src = S.src; if (src?.kind !== 'sheet' || busy || planTimer || document.hidden || asking) return; asking = true;
-  try { const d = await ask(scriptUrl(src.id) + (S.old ? '?' : '?votes=1&') + 'key=' + src.pass), now = () => JSON.stringify([S.votes, S.golfers, S.plan, S.paidBack, S.checks, S.voteBy, S.script, S.sets, S.limits, S.orders, S.todo]); if (S.src !== src || busy || planTimer) return; const was = now(), back = S.away || Date.now() - S.got > VISIT; if (S.old) catchUp(d); else take(d); if (back || now() !== was) calm(); } catch (e) { if (S.src !== src) return; if (e.code === 'key') { forget(src.id); toast(e.message, 9000); } else if (!e.told && (++missed > 1 || S.away || navigator.onLine === false)) { S.away = 'off'; showAway(); showNews(); } /* the next try may work */ } finally { asking = false; }
+  try { const d = await ask(scriptUrl(src.id, (S.old ? '' : 'votes=1&') + 'key=' + src.pass)), now = () => JSON.stringify([S.votes, S.golfers, S.plan, S.paidBack, S.checks, S.voteBy, S.script, S.sets, S.limits, S.orders, S.todo]); if (S.src !== src || busy || planTimer) return; const was = now(), back = S.away || Date.now() - S.got > VISIT; if (S.old) catchUp(d); else take(d); if (back || now() !== was) calm(); } catch (e) { if (S.src !== src) return; if (e.code === 'key') { forget(src.id); toast(e.message, 9000); } else if (!e.told && (++missed > 1 || S.away || navigator.onLine === false)) { S.away = 'off'; showAway(); showNews(); } /* the next try may work */ } finally { asking = false; }
 }
 
 // ---- Numbers and dates ----
@@ -792,7 +793,7 @@ ${S.plan.length ? '<p class="note" style="margin:0">During the trip, the app ope
     if (current()) return '<main class="setup"><div><h2 class="title">Your sheet is up to date</h2><p class="soft">It has the newest script.</p></div><div class="acts"><button type="button" class="btn" data-act="go" data-to="start">Back</button></div></main>';
     return `<main class="setup"><div><h2 class="title">Update your sheet’s script</h2><p class="soft">${S.script >= 1.7 ? 'Saving filters and setting limits needs' : S.script >= 1.6 ? 'Saving filters, limits, confirmation numbers and who’s playing needs' : newer() ? 'Scorecards, saved filters, limits, confirmation numbers and who’s playing need' : 'Scorecards, saved filters, limits, confirmation numbers, adding courses, a vote-by date, price checks and who owes what need'} the newest script in your Google Sheet. It takes about two minutes, on a computer. Your golfers’ links, votes, notes and day plan stay as they are.</p></div>
 <section class="panel"><ol><li>Copy the new script.<div class="acts" style="margin-top:8px"><button type="button" class="btn go" data-act="copyscript">Copy the script</button><a class="btn" href="sheet-script.js" target="_blank" rel="noopener">Read it first</a></div></li>
-<li>Open your sheet in Google Sheets. Choose <b>Extensions</b>, then <b>Apps Script</b>. Google’s script editor opens in a new tab. That’s where you paste it, not in this app.</li>
+<li>${S.many ? 'Open <a href="https://script.google.com/home" target="_blank" rel="noopener">Apps Script</a>, and then the project you set up for your golf trips. Updating it once covers every trip it made.' : 'Open your sheet in Google Sheets. Choose <b>Extensions</b>, then <b>Apps Script</b>. Google’s script editor opens in a new tab. That’s where you paste it, not in this app.'}</li>
 <li>In that tab, replace the old script. Click anywhere in the code, select it all with <b>⌘A</b>, press <b>Delete</b>, then paste with <b>⌘V</b>. On Windows, use Ctrl+A and Ctrl+V. Click the save icon.</li>
 <li>Still in that tab, click <b>Deploy</b>, then <b>Manage deployments</b>. Don’t choose New deployment, because that makes a different link.</li>
 <li>Click the pencil. Under <b>Version</b>, choose <b>New version</b>, then click <b>Deploy</b>.</li>
@@ -827,7 +828,7 @@ ${next.length ? `<section><h3>Coming up</h3><ul>${next.map(card).join('')}</ul><
     return `<main class="setup"><div><h2 class="title">Start a new trip</h2><p class="soft">Your other trips stay in My trips. Each trip has its own courses, golfers and votes.</p></div>
 <section class="panel"><h2>1. Have Claude find the courses</h2><p>Answer a few questions, and the app writes the request for you to paste into Claude.</p><div class="acts"><button type="button" class="btn go" data-act="go" data-to="request">Answer the questions</button></div>
 <p style="margin-top:18px"><b>Or use the starter file.</b> Fill in its first tab. At <a href="https://claude.ai" target="_blank" rel="noopener">claude.ai</a>, attach it to a chat and send: <b>Build the golf trip workbook from this file.</b></p><div class="acts"><a class="btn" href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">Get the starter file</a></div></section>
-<section class="panel"><h2>2. Going with a group?</h2><p>This takes about five minutes on a computer. Everyone then votes from their own link. Use a new sheet for each trip.</p><div class="acts"><button type="button" class="btn" data-act="go" data-to="setup">Connect a Google Sheet</button></div></section>
+${keep.get('planner', null) ? makePanel() : keep.get('practice', false) ? `<section class="panel"><h2>2. Going with a group?</h2><p>Set up Google once, and the app makes the Google Sheet for every new trip. It takes about five minutes on a computer.</p><div class="acts"><button type="button" class="btn go" data-act="go" data-to="once">Set up Google once</button><button type="button" class="link" data-act="go" data-to="setup">Connect one sheet by hand</button></div></section>` : `<section class="panel"><h2>2. Going with a group?</h2><p>This takes about five minutes on a computer. Everyone then votes from their own link. Use a new sheet for each trip.</p><div class="acts"><button type="button" class="btn" data-act="go" data-to="setup">Connect a Google Sheet</button></div></section>`}
 <section class="panel"><h2>On your own? Open the Excel file instead</h2><p>Votes stay on this device. The app keeps one Excel file at a time, so a new one takes the place of the last.</p><div class="acts"><label class="btn" tabindex="0" id="pick">Choose an Excel file<input type="file" id="file" accept=".xlsx" hidden></label></div></section>
 <div class="acts"><button type="button" class="btn" data-act="go" data-to="trips">Back to My trips</button><a class="btn" href="how-to.html#list">Read the directions</a></div></main>`;
   },
@@ -840,6 +841,25 @@ ${next.length ? `<section><h3>Coming up</h3><ul>${next.map(card).join('')}</ul><
 <p class="err" id="askerr" role="alert"></p><div class="acts"><button class="btn go">Copy the request</button><button type="button" class="btn" data-act="clearask">Clear the form</button><button type="button" class="btn" data-act="go" data-to="newtrip">Back</button></div></form>
 ${S.asked ? `<section class="panel" id="asked"><h2>It’s copied. Now give it to Claude</h2><ol><li>Open Claude and start a new chat.<div class="acts" style="margin-top:8px"><a class="btn go" href="https://claude.ai/new" target="_blank" rel="noopener">Open Claude</a></div></li><li>Paste the request and send it. Because it’s long, it may show up as an attachment. That’s fine.</li><li>Claude looks up every course, so give it time. When it’s done, download the Excel file it made.</li><li>Come back here to <button type="button" class="link" data-act="go" data-to="newtrip">Start a new trip</button> and open that file, or put it in a Google Sheet for your group.</li></ol><p class="note">If Claude says it can’t make files or search the web, turn those on in Claude’s settings. If you change an answer above, copy the request again.</p><details><summary>Read the request</summary><pre>${esc(S.asked)}</pre></details></section>` : ''}
 <p class="note" style="margin:0">Your answers are saved only on this device. Claude gets them when you paste the request. You can also use <a href="golf-trip-starter.xlsx" download="Golf Trip Starter.xlsx">the starter file</a>, which asks the same questions.</p></main>`;
+  },
+  once() {
+    const have = keep.get('planner', null);
+    return `<main class="setup"><div><h2 class="title">Set up Google once</h2><p class="soft">Do this one time, in about five minutes, on a computer. After that, the app makes a Google Sheet for each new trip. Trips you already have stay as they are.</p></div>
+${have ? '<section class="panel"><p><b>It’s set up on this device.</b> You can start a trip now.</p><div class="acts"><button type="button" class="btn go" data-act="go" data-to="newtrip">Start a new trip</button></div></section>' : ''}
+<section class="panel"><h2>1. Make the script</h2><ol>
+<li>Sign in to the Google account that will hold your trips. One that has no other private sheets is best, because Google lets this script open any sheet in the account.</li>
+<li>Copy the script.<div class="acts" style="margin-top:8px"><button type="button" class="btn" data-act="copyscript">Copy the script</button><a class="btn" href="trips-script.js" target="_blank" rel="noopener">Read the new part</a></div></li>
+<li>Open a new Apps Script project. Check that the picture at the top right is the account you want.<div class="acts" style="margin-top:8px"><a class="btn" href="https://script.google.com/home/projects/create" target="_blank" rel="noopener">Open a new project</a></div></li>
+<li>In that tab, replace what’s there. Click anywhere in the code, select it all with <b>⌘A</b>, press <b>Delete</b>, then paste with <b>⌘V</b>. On Windows, use Ctrl+A and Ctrl+V.</li>
+<li>Click <b>Untitled project</b> at the top, and name it <b>Golf trips</b>. Click the save icon.</li></ol></section>
+<section class="panel"><h2>2. Turn it on, in the same tab</h2><ol>
+<li>Click <b>Deploy</b>, then <b>New deployment</b>. Click the gear and choose <b>Web app</b>.</li>
+<li>Set <b>Execute as</b> to <b>Me</b>, and <b>Who has access</b> to <b>Anyone</b>.</li>
+<li>Click <b>Deploy</b> and allow access. Google warns that it hasn’t checked the app, because the script is your own copy. Choose <b>Advanced</b>, then continue.</li>
+<li>Google asks to let it see, edit, create and delete all your Google Sheets. It needs that to make a sheet for each trip. The script only opens the sheets it made.</li>
+<li>Copy the <b>Web app</b> link.</li></ol></section>
+<section class="panel"><h2><label for="hub">3. Paste the link here</label></h2><form class="link" id="hubform"><input type="url" id="hub" required autocomplete="off" data-keep="hub" placeholder="https://script.google.com/macros/s/…/exec"><button class="btn go">Connect</button></form><p class="note">The app also makes a sheet named Golf trips in your Google Drive. It lists your trips, and has a private planner link for starting trips from another device.</p><p class="err" id="huberr" role="alert"></p></section>
+<div><button type="button" class="btn" data-act="go" data-to="newtrip">Back</button></div></main>`;
   },
   setup() {
     return `<main class="setup"><div><h2 class="title">Use a Google Sheet</h2><p class="soft">You set this up once, in about five minutes. Your golfers only open a link. Connected it already? Open your own link instead: it’s in the sheet’s Golfers tab.</p></div>
@@ -915,12 +935,12 @@ function more(on) { $('#tools').classList.toggle('open', on); $('#more').setAttr
 document.addEventListener('click', e => e.target.closest('#more') || more(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tools.open')) { more(false); $('#more').focus(); } });
 // The Help topic that fits this screen
-const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', today: 'today', add: newer() ? 'add' : 'update', update: 'update', trips: 'trips', newtrip: 'list', request: 'list' }[S.view] || 'group'; };
+const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', today: 'today', add: newer() ? 'add' : 'update', update: 'update', trips: 'trips', newtrip: 'list', request: 'list', once: 'group' }[S.view] || 'group'; };
 const showDue = () => { const x = $('#due'); if (x) x.innerHTML = S.src?.kind === 'sample' ? `<p><b>These are sample courses${S.missed ? ', not your trip' : ''}.</b> ${S.missed ? `${esc(S.missed)}${S.retry ? ' <button type="button" class="link" data-act="reload">Try again</button>' : ''}` : ICON ? 'Looking for your trip? Paste your own link into the box on Location.' : 'Looking for your trip? Open your own link, from the message it came in.'}</p>` : voteLine(); };
 let questions = null; // the starter file, for the same reason as the script
-let script = ''; // fetched ahead, because Safari only lets a click copy what is already here
+let script = '', trips = ''; // fetched ahead, because Safari only lets a click copy what is already here
 function go(v, push = true) {
-  if (['setup', 'add', 'update'].includes(v) && !script) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => script = t).catch(() => {});
+  if (['setup', 'add', 'update', 'once'].includes(v)) loadScripts(v === 'once');
   if (v === 'trips') checkTrips();
   if (v === 'calendar' || v === 'edit') { S.cal = v === 'calendar'; keep.set('cal', S.cal); v = 'plan'; }
   S.view = views[v] ? v : 'start'; if (v !== 'setup') S.err = ''; draw(); scrollTo(0, 0);
@@ -1085,8 +1105,9 @@ const acts = {
     (async () => { const on = S.src.kind === 'sheet' && S.src.id === d.id; if (on) { sendPlan(); await waiting; openSample(); } keep.set('trips', keep.get('trips', []).filter(x => x.id !== d.id)); keep.del('key:' + d.id); forget(d.id); keep.del('trip:sheet:' + d.id); if (on) history.replaceState({ v: 'trips' }, '', address()); draw(); toast('It’s off your list.'); })();
   },
   sample: () => { openSample(); S.view = 'start'; history.replaceState({ v: 'start' }, '', address()); draw(); scrollTo(0, 0); },
-  copyscript: () => script ? copy(script, 'Script copied. Next, open Apps Script from your Google Sheet and paste it there.') : toast('The script is still loading. Please try again.'),
-  updated: async () => { const src = S.src; toast('Checking…'); try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass); if (S.src !== src) return; take(d); if (current()) { const v = S.view; await openSheet(src.id); S.view = v === 'update' ? 'start' : v; } draw(); toast(current() ? 'Your sheet is up to date.' : 'Your sheet still has the older script. Check that you chose New version, then Deploy.', 7000); } catch (e) { toast(e.told ? e.message : 'The sheet didn’t answer. Please try again.', 7000); } },
+  unmake: () => { S.made = null; draw(); }, practice: () => { const d = sample(); ready(cells(d.tabs), 'Practice trip'); },
+  copyscript: () => (S.view === 'once' || S.many) ? script && trips ? copy(manyScript(), 'Script copied. Next, paste it into your Apps Script project.') : (loadScripts(S.view === 'once'), toast('The script is still loading. Please try again.')) : script ? copy(script, 'Script copied. Next, open Apps Script from your Google Sheet and paste it there.') : (loadScripts(S.view === 'once'), toast('The script is still loading. Please try again.')),
+  updated: async () => { const src = S.src; toast('Checking…'); try { const d = await ask(scriptUrl(src.id, 'votes=1&key=' + src.pass)); if (S.src !== src) return; take(d); if (current()) { const v = S.view; await openSheet(src.id); S.view = v === 'update' ? 'start' : v; } draw(); toast(current() ? 'Your sheet is up to date.' : 'Your sheet still has the older script. Check that you chose New version, then Deploy.', 7000); } catch (e) { toast(e.told ? e.message : 'The sheet didn’t answer. Please try again.', 7000); } },
   invite: () => {
     if (S.src.kind !== 'sheet') { toast('To vote as a group, connect a Google Sheet first.', 5000); return go('setup'); }
     if (S.owner) go('group'); else toast('The trip owner sends the links. Ask them to add your golfer.', 5000);
@@ -1098,7 +1119,7 @@ const acts = {
   }
 };
 document.addEventListener('click', e => { const b = e.target.closest('[data-act]'); if (b && !b.disabled) acts[b.dataset.act](b.dataset); });
-document.addEventListener('keydown', e => { if (e.target.id === 'pick' && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); $('#file').click(); } });
+document.addEventListener('keydown', e => { if (/^pick(trip)?$/.test(e.target.id) && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); e.target.querySelector('input').click(); } });
 document.addEventListener('input', e => { if (e.target.id === 'find') { S.q = e.target.value; $('#found').innerHTML = found(); } else if (e.target.id === 'jump') $('#jumps').innerHTML = jumps(e.target.value); });
 document.addEventListener('keydown', e => {
   if (!['find', 'jump'].includes(e.target.id)) return; if (e.key === 'Enter') { if (e.target.id === 'jump') $('#jumps button')?.click(); else e.target.blur(); }
@@ -1122,6 +1143,7 @@ document.addEventListener('change', async e => {
   else if (t.dataset.pick) { S.f[t.dataset.pick] = ['voter', 'votes'].includes(t.dataset.pick) ? t.value : +t.value; if (t.id === 'voter') { const all = t.value ? VOTED1 : VOTED; if (!all[S.f.votes]) S.f.votes = t.value ? 'yes' : ''; } }
   else if (t.id === 'first') S.first = t.value;
   else if (t.id === 'state') { S.state = t.value; S.cities = cityList().map(c => c[0]); }
+  else if (t.id === 'tripfile' && t.files[0]) { const f = t.files[0]; try { ready(await readExcel(await f.arrayBuffer()), f.name); } catch (x) { S.makeErr = /Excel/.test(x.message) ? x.message : 'That file couldn’t be read. Save it from Excel as .xlsx and try again.'; draw(); } }
   else if (t.id === 'file' && t.files[0]) {
     const f = t.files[0];
     try { const list = readList(await readExcel(await f.arrayBuffer()), f.name); openFileList(list, f.name); keep.set('file', { list, name: f.name }); S.view = 'start'; history.replaceState({ v: 'start' }, '', address()); toast(`${list.courses.length} courses loaded.`); }
@@ -1169,6 +1191,8 @@ document.addEventListener('submit', async e => {
     const x = $('#golfer'), n = x.value.replace(/\s+/g, ' ').trim(); if (!GOOD.test(n)) return $('#golfererr').textContent = 'Start with a letter, and use only letters, numbers and spaces.';
     const b = e.target.querySelector('button'); b.disabled = true; const d = await send({ add: n, ...here() }, null, 'That didn’t reach the sheet. Check your connection and try again.'); if (d && $('#golfer')) { $('#golfer').value = ''; draw(); toast(`${n} is added. Send them their link.`); } else if (b.isConnected) b.disabled = false; return;
   }
+  if (e.target.id === 'hubform') return connectHub();
+  if (e.target.id === 'makeform') return makeTrip();
   if (e.target.id === 'askform') return copyRequest();
   if (e.target.id === 'courseform') return addCourse(e.target);
   if (e.target.id === 'stayform') return findDrives($('#stay').value.trim());
@@ -1181,7 +1205,7 @@ document.addEventListener('submit', async e => {
   catch (x) { err(x.told || /No courses/.test(x.message) ? x.message : 'The sheet didn’t answer. Check that Who has access is set to Anyone, then try again.'); b.disabled = false; b.textContent = 'Connect'; }
 });
 addEventListener('popstate', e => { $('#menu').close(); $('#helpbox').close(); if (e.state) go(e.state.v, false); });
-addEventListener('hashchange', () => { const [id, key] = fromHash(); if (id && (id !== S.src?.id || key)) location.reload(); });
+addEventListener('hashchange', () => { if (plannerIn() || location.hash === '#practice') return location.reload(); const [id, key] = fromHash(); if (id && (id !== S.src?.id || key)) location.reload(); });
 addEventListener('beforeprint', () => { if (!['picks', 'plan', 'today'].includes(S.view)) go('picks'); });
 for (const m of [wide, small]) m.addEventListener('change', () => S.list && draw());
 document.addEventListener('focusout', () => setTimeout(() => { if (S.stale && !typing()) draw(); }, 400));
@@ -1191,8 +1215,44 @@ setInterval(refresh, 30000); document.addEventListener('visibilitychange', () =>
 let seen = today(); setInterval(() => { if (S.view === 'today' && !document.hidden) calm(); }, 30000);
 document.addEventListener('visibilitychange', () => { if (document.hidden || seen === today()) return; seen = today(); if (onTrip() && !typing() && !$('dialog[open]')) go('today'); });
 
+// ---- One Google setup for every trip: the app makes each trip's sheet through the planner's own script ----
+// Hidden until it has been tried for real: it shows on a device that opened #practice, or that has it set up
+const loadScripts = many => { const get = f => fetch(f).then(r => r.ok ? r.text() : ''); if (!script) get('sheet-script.js').then(t => script = t).catch(() => {}); if (!trips && (many || S.many)) get('trips-script.js').then(t => trips = t).catch(() => {}); };
+const manyScript = () => script.replace(/^ \* @OnlyCurrentDoc\n/m, '') + trips;
+const plannerIn = (t = location.hash) => { const m = t.match(/planner=([\w-]{20,200})&key=(p[0-9a-f]{32})\b/); return m && { id: m[1], key: m[2] }; };
+const madeDates = l => { if (!l.first) return ''; const a = day(l.first), b = day(l.last || l.first); return ', ' + (+a === +b ? nice(a) : a.getMonth() === b.getMonth() ? `${nice(a)}–${b.getDate()}` : `${nice(a)} – ${nice(b)}`); };
+function makePanel() {
+  const m = S.made, n = m?.list.courses.length;
+  return `<section class="panel"><h2>2. Going with a group?</h2>${m ? `<div class="file"><div><b>${esc(m.file)}</b><span class="soft">${n} ${n === 1 ? 'course' : 'courses'}${madeDates(m.list)}</span></div></div>
+<form id="makeform" class="addform" style="margin-top:14px"><div class="pair"><label>Trip name<input type="text" id="tripname" data-keep="${m.trip}" required maxlength="60" autocomplete="off" value="${esc(m.name)}"${m.busy ? ' disabled' : ''}></label><label>Your name<input type="text" id="tripowner" data-keep="${m.trip}" required maxlength="30" autocomplete="given-name" value="${esc(m.owner)}"${m.busy ? ' disabled' : ''}></label></div>
+<p class="err" id="makeerr" role="alert">${esc(m.err || '')}</p><div class="acts" style="margin-top:12px"><button class="btn go"${m.busy ? ' disabled' : ''}>${m.busy ? 'Making the sheet…' : 'Make the group’s sheet'}</button>${m.busy ? '' : '<button type="button" class="btn" data-act="unmake">Choose another file</button>'}</div></form><p class="note" role="status">${m.busy ? 'This can take a minute. Keep this page open.' : 'The app makes a Google Sheet in your account with these courses, and you become the trip owner.'}</p>`
+    : `<p>Choose the Excel file Claude made. The app makes the Google Sheet for your group and connects it.</p><div class="acts"><label class="btn go" tabindex="0" id="picktrip">Choose the Excel file<input type="file" id="tripfile" accept=".xlsx" hidden></label><button type="button" class="btn" data-act="practice">Practice with made-up courses</button></div><p class="err" id="makeerr" role="alert">${esc(S.makeErr || '')}</p><p class="note">Google is set up on this device. <button type="button" class="link" data-act="go" data-to="once">See the setup steps</button></p>`}</section>`;
+}
+// The tabs as the script takes them. The planner tab stays behind, because the app does its work
+function toSend(tabs) {
+  const k = s => s.trim().toLowerCase(), want = ['Courses', 'Prices by day', 'Course details', 'Booking policies', 'Scorecards'], out = {}, main = Object.keys(tabs).find(n => k(n) === 'courses') || Object.keys(tabs).find(n => tabs[n].slice(0, 15).some(r => r.some(c => k(String(c?.v ?? '')) === 'course')));
+  for (const [n, rows] of Object.entries(tabs)) { if (/^(my planner|fill this in|instructions for claude|column guide)$/.test(k(n)) || !rows.length) continue; out[n === main ? 'Courses' : want.find(w => k(w) === k(n)) || n] = rows.map(r => r.map(c => c?.url ? [c.v ?? '', c.url] : c?.f ? { f: c.f, v: c.v ?? '' } : c?.v ?? '')); }
+  return out;
+}
+const hex = n => [...crypto.getRandomValues(new Uint8Array(n))].map(x => x.toString(16).padStart(2, '0')).join('');
+function ready(tabs, file) { S.makeErr = ''; try { S.made = { file, tabs, list: readList(tabs, file), name: file.replace(/\.xlsx$/i, '').slice(0, 60), owner: S.src.kind === 'sheet' && !S.me ? '' : S.me || '', trip: 't' + hex(6) }; } catch (e) { S.made = null; S.makeErr = e.message; } if (S.view === 'newtrip') draw(); }
+async function makeTrip() {
+  const m = S.made, p = keep.get('planner', null), at = p.id + '.' + m.trip; m.name = $('#tripname').value.trim(); m.owner = $('#tripowner').value.replace(/\s+/g, ' ').trim(); m.err = GOOD.test(m.owner) ? '' : 'Start your name with a letter, and use only letters, numbers and spaces.'; if (m.err) return draw();
+  m.busy = true; draw(); sendPlan(); await waiting;
+  try {
+    const { key } = await ask(scriptUrl(p.id), { planner: p.key, trip: m.trip, id: at, page: here().page, newTrip: { name: m.name, owner: m.owner, tabs: toSend(m.tabs) } });
+    keep.set('key:' + at, key); await openSheet(at, key); S.made = null; S.map = S.live = S.open = false; go('group'); toast(`${S.src.name} is ready. Add your golfers next.`, 6000);
+  } catch (e) { m.busy = false; m.err = e.told ? e.message : 'Google didn’t answer. Try again. If the sheet was already made, the app uses that one.'; if (S.view === 'newtrip') draw(); else toast(m.err, 7000); }
+}
+async function connectHub() {
+  const t = $('#hub').value.trim(), id = sheetId(t), err = m => { const x = $('#huberr'); if (x) x.textContent = m; }, b = $('#hubform button'); if (!id) return err('That isn’t a Web app link. It starts with https://script.google.com and ends with /exec.');
+  err(''); b.disabled = true; b.textContent = 'Connecting…';
+  try { const d = await ask(scriptUrl(id), { planner: 'new', page: here().page, id }); if (!d.planner) throw new Error('old'); keep.set('planner', { id, key: d.planner }); go('newtrip'); toast('Google is set up. Now start a trip.', 6000); }
+  catch (e) { err(e.code === 'planner' ? e.message : e.told ? 'That link is for a script inside one sheet. Copy the script on this page, and put it in a new project.' : 'Google didn’t answer. Check that Who has access is set to Anyone, then try again.'); if (b.isConnected) { b.disabled = false; b.textContent = 'Connect'; } }
+}
+
 // ---- A newer version: a browser can keep an old copy, so the app looks at the site's own and offers to reload ----
-const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'golf-trip-starter.xlsx'];
+const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'trips-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'leaflet/leaflet.js', 'leaflet/leaflet.css', 'golf-trip-starter.xlsx'];
 let looked = 0, newest = '';
 async function lookForNew() {
   if (document.hidden || Date.now() - looked < 6e5) return; looked = Date.now();
@@ -1212,8 +1272,9 @@ addEventListener('online', () => refresh()); addEventListener('offline', () => {
 document.addEventListener('visibilitychange', lookForNew); setInterval(lookForNew, 6e5);
 
 // ---- Start: an invite link, then whatever was used last, then the sample courses ----
-const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || [])[1], (t.match(/[&#;]key=(k[0-9a-f]{32})\b/) || [])[1]];
+const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200}(?:\.t[0-9a-f]{12}(?![\w-]))?)/) || [])[1], (t.match(/[&#;]key=(k[0-9a-f]{32})\b/) || [])[1]];
 (async () => {
+  const planner = plannerIn(), practice = location.hash === '#practice'; if (planner) keep.set('planner', planner); if (practice) keep.set('practice', true);
   const last = keep.get('src', {}); let [invited, key] = fromHash(), pasted = ''; try { pasted = sessionStorage.getItem('golftrip.pasted'); sessionStorage.removeItem('golftrip.pasted'); } catch { /* private mode */ }
   // An icon opens its first link every time, so it always opens the trip it was made for. A newer key it has been given since wins
   if (ICON && key && !pasted) { if (keep.get('icon', '') !== key) keep.set('icon', key); else { const id = keep.get('icontrip', '') || invited; if (keep.get('key:' + id, '')) { invited = id; key = undefined; } } }
@@ -1224,8 +1285,11 @@ const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || []
     if (!S.list && last.kind === 'file' && file) openFileList(file.list, file.name);
     if (!S.list) { const was = keep.get('src', {}); openSample(); if (bad) keep.set('src', was); }
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
-  const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan', 'today', 'trips', 'newtrip', 'request'].includes(back)) S.view = back; else if (!bad && onTrip()) S.view = 'today'; // back from Help, or reloaded
+  const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan', 'today', 'trips', 'newtrip', 'request', 'once'].includes(back)) S.view = back; else if (!bad && onTrip()) S.view = 'today'; // back from Help, or reloaded
+  if (planner || practice) S.view = 'newtrip';
+  if (S.view === 'once') loadScripts(true);
   S.missed = bad; draw(); lookForNew(); history.replaceState({ v: S.view }, '', bad && invited ? location.href : address());
   try { const to = sessionStorage.getItem('golftrip.go'); sessionStorage.removeItem('golftrip.go'); if (to && !bad) go(fromHelp(to)); } catch { /* private mode */ }
+  if (planner) toast('This device can start trips now.', 6000);
   if (key && !bad) toast(`Welcome, ${S.me}. Votes from this link go under your name.`, 6000);
 })();
