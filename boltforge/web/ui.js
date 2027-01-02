@@ -446,7 +446,7 @@
 
   // ------------------------------------------------------------ generation + preview
   const viewer = new Viewer(document.getElementById('gl'), true);
-  document.getElementById('ver').textContent = 'BoltForge v' + BF.VERSION;
+  document.getElementById('verText').textContent = 'BoltForge v' + BF.VERSION;
   const statusEl = document.getElementById('status'), warnEl = document.getElementById('warn');
   let timer = 0, gen = 0;
   function schedule() { if (S.skipDirty) S.skipDirty = false; else S.modified = true; clearTimeout(timer); statusEl.textContent = 'Updating…'; timer = setTimeout(() => requestAnimationFrame(regenerate), 120); }
@@ -677,7 +677,7 @@
   loadShared();
   window.addEventListener('hashchange', () => { if (loadShared()) { S.mode = 'part'; viewer.plateMode = undefined; S.skipDirty = true; renderControls(); schedule(); } });
   const inchBtn = document.getElementById('units');
-  const inchLabel = () => { inchBtn.textContent = S.inches ? 'Units: inches' : 'Units: mm'; };
+  const inchLabel = () => { inchBtn.querySelector('span').textContent = S.inches ? 'Units: inches' : 'Units: mm'; };
   S.inches = LS.get('bf.inches') === '1'; inchLabel();
   inchBtn.onclick = () => { S.inches = !S.inches; LS.set('bf.inches', S.inches ? '1' : '0'); inchLabel(); renderControls(); };
   document.addEventListener('keydown', e => {
