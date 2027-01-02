@@ -1,7 +1,7 @@
 import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
-const VERSION = '1.16'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.17'; // the same as data-version for golf-trip on the home page
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -70,7 +70,7 @@ async function openTrip(id, given, to = 'start') {
   if (S.src.kind === 'sheet' && S.src.id === id && !given) return go(to);
   toast('Opening…', 15000); sendPlan(); await waiting;
   try { await openSheet(id, given); } catch (e) { if (e.code === 'key' && !given) { noteTrip(id, { gone: true }); draw(); } return toast(e.told ? e.message : 'That trip’s Google Sheet didn’t answer. Check your connection and try again.', 6000); }
-  S.map = false; S.live = false; S.open = false; go(to); toast(`You’re voting as ${S.me}.`);
+  S.map = false; S.live = false; S.open = false; go(to === 'start' && onTrip() ? 'today' : to); toast(`You’re voting as ${S.me}.`);
 }
 
 // ---- Votes and notes ---- a vote is [golfer, course, vote, note]
@@ -182,13 +182,65 @@ function owesPanel() {
   const l = debts(), you = n => same(n, S.me) ? 'You' : n, paid = S.plan.filter(r => r[5]), blank = paid.filter(r => r[3] === '' || r[3] == null).length;
   return `<section class="panel"><h2>Who owes what</h2>${l.length ? `<ul class="people">${l.map(([a, b, n]) => `<li><div><b>${esc(you(a))}</b> ${same(a, S.me) ? 'owe' : 'owes'} <b>${esc(same(b, S.me) ? 'you' : b)}</b> ${dollars(n)}</div>${S.owner ? `<div class="acts"><button type="button" class="btn" data-act="payback" data-c="${esc(a)}" data-to="${esc(b)}" data-n="${n}">Mark as paid</button></div>` : ''}</li>`).join('')}</ul>` : `<p>${paid.length > blank ? 'Everyone is paid up.' : S.owner ? 'When one golfer pays for the group, choose them under Paid by.' : 'Nothing to pay back yet.'}</p>`}${blank ? `<p class="note">${blank} paid ${blank === 1 ? 'round has' : 'rounds have'} no cost typed in, so ${blank === 1 ? 'it isn’t' : 'they aren’t'} counted.</p>` : ''}${S.paidBack.length ? `<h3 class="sub">Paid back</h3><ul class="people">${S.paidBack.map(([a, b, n], i) => `<li><div>${esc(you(a))} paid ${esc(same(b, S.me) ? 'you' : b)} ${dollars(n)}</div>${S.owner ? `<div class="acts"><button type="button" class="link" data-act="unpay" data-i="${i}">Undo</button></div>` : ''}</li>`).join('')}</ul>` : ''}<p class="note">The app only keeps track. It doesn’t move any money.</p></section>`;
 }
+// ---- The day itself: weather, sunset and the Today screen ----
+// The date and the minute of the day at a course, whatever the phone's own clock is set to
+function nowIn(zone) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone || undefined, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }).formatToParts(new Date()).map(x => [x.type, x.value]));
+  return { on: `${p.year}-${p.month}-${p.day}`, min: +p.hour * 60 + +p.minute };
+}
+const courseOf = r => S.list.courses.find(c => c.name === r[2]), zoneAt = c => c && zoneOf(c) || (S.src.kind === 'sample' ? ZONES.Central : ''), mins = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; }, hhmm = n => `${String(Math.floor(n / 60) % 24).padStart(2, '0')}:${String(Math.floor(n % 60)).padStart(2, '0')}`;
+const tripNow = () => nowIn(zoneAt(S.plan.map(courseOf).find(c => c && zoneAt(c)))), lasts = c => c?.holes === 9 ? 135 : 270;
+const onTrip = () => { if (!S.list || S.src.kind === 'sample' || !S.plan.length) return false; const { on } = tripNow(); return tripDays().some(d => d.on === on); };
+// When the sun sets, in minutes of the day there. Worked out here, so it needs no connection
+function sunset(c, on) {
+  const p = at(c), zone = zoneAt(c); if (!p || !zone || !on) return null;
+  const R = Math.PI / 180, [lat, lng] = p, d = day(on), noon = Date.UTC(d.getFullYear(), d.getMonth(), d.getDate(), 12), n = Math.round(noon / 864e5 + 2440587.5 - 2451545), j = n - lng / 360, M = (357.5291 + .98560028 * j) % 360;
+  const L = (M + 1.9148 * Math.sin(M * R) + .02 * Math.sin(2 * M * R) + 282.9372) % 360, mid = 2451545 + j + .0053 * Math.sin(M * R) - .0069 * Math.sin(2 * L * R), s = Math.sin(L * R) * Math.sin(23.44 * R), w = (Math.sin(-.833 * R) - Math.sin(lat * R) * s) / (Math.cos(lat * R) * Math.cos(Math.asin(s)));
+  if (Math.abs(w) > 1) return null; const t = new Date((mid + Math.acos(w) / R / 360 - 2440587.5) * 864e5), x = new Intl.DateTimeFormat('en-US', { timeZone: zone, hourCycle: 'h23', hour: '2-digit', minute: '2-digit' }).formatToParts(t); return +x.find(y => y.type === 'hour').value * 60 + +x.find(y => y.type === 'minute').value;
+}
+function sunText(r, d) {
+  const c = courseOf(r), s = c && sunset(c, d.on); if (s == null) return ''; const end = r[1] ? mins(r[1]) + lasts(c) : 0;
+  return clock(hhmm(s)) + (end > s ? `<span class="later warn">A ${c.holes === 9 ? '2¼' : '4½'}-hour round would end about ${clock(hhmm(Math.round(end / 5) * 5))}, after dark</span>` : '');
+}
+// The forecast comes from Open-Meteo, which needs no key. It gets a course's rough location and the dates, and nothing else
+const AHEAD = 14, wx = keep.get('wx', {}), asked = {}, spot = c => at(c)?.map(x => (+x).toFixed(2)).join(','), until = (on, now = tripNow().on) => Math.round((day(on) - day(now)) / 864e5);
+const SKY = c => c >= 95 ? 'thunderstorms' : c >= 85 ? 'snow showers' : c >= 80 ? 'showers' : c >= 71 ? 'snow' : c === 66 || c === 67 || c === 56 || c === 57 ? 'freezing rain' : c >= 61 ? 'rain' : c >= 51 ? 'drizzle' : c >= 45 ? 'fog' : ['clear', 'mostly clear', 'partly cloudy', 'cloudy'][c] || '';
+async function forecast() {
+  if (S.src.kind === 'sample' || !['today', 'plan'].includes(S.view)) return;
+  const now = Date.now(), l = new Map(); for (const r of S.plan) { const c = courseOf(r), d = tripDays().find(x => x.key === r[0]), k = c && spot(c); if (!k || !d?.on) continue; const n = until(d.on); if (n >= 0 && n <= AHEAD) l.set(k, c); }
+  const due = [...l].filter(([k]) => now - (wx[k]?.got || 0) > 36e5 && now - (asked[k]?.at || 0) > 3e5); if (!due.length) return;
+  await Promise.all(due.map(async ([k, c]) => {
+    asked[k] = { at: now, wait: true }; const [lat, lng] = k.split(','), stop = new AbortController(), t = setTimeout(() => stop.abort(), 15000);
+    try {
+      const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lng}&hourly=temperature_2m,precipitation_probability,weather_code,wind_speed_10m&temperature_unit=fahrenheit&wind_speed_unit=mph&timezone=${encodeURIComponent(zoneOf(c) || 'auto')}&forecast_days=${AHEAD + 2}`, { signal: stop.signal, referrerPolicy: 'no-referrer', credentials: 'omit' }), h = r.ok && (await r.json()).hourly;
+      if (h?.time?.length) wx[k] = { got: now, time: h.time, temp: h.temperature_2m, rain: h.precipitation_probability, sky: h.weather_code, wind: h.wind_speed_10m };
+    } catch { /* no connection: keep the last forecast */ } finally { clearTimeout(t); asked[k].wait = false; }
+  }));
+  for (const k in wx) if (now - wx[k].got > 3 * 864e5) delete wx[k]; keep.set('wx', wx); if (['today', 'plan'].includes(S.view)) calm();
+}
+function weather(r, d) {
+  const c = courseOf(r); if (!c || !d.on || S.src.kind === 'sample') return ''; const n = until(d.on), k = spot(c); if (n < 0) return '';
+  if (!k) return '<span class="soft">This course has no location yet</span>'; if (n > AHEAD) return `<span class="soft">Forecast starts ${nice(day(d.on, -AHEAD))}</span>`;
+  const w = wx[k], a = r[1] ? Math.floor(mins(r[1]) / 60) : 8, b = r[1] ? Math.ceil((mins(r[1]) + lasts(c)) / 60) : 17, i = (w?.time || []).map((t, x) => [t, x]).filter(([t]) => t.startsWith(d.on) && +t.slice(11, 13) >= a && +t.slice(11, 13) <= b).map(x => x[1]), of = f => i.map(x => w[f]?.[x]).filter(x => x != null), temp = of('temp');
+  if (!temp.length) return `<span class="soft">${!asked[k] || asked[k].wait ? 'Checking the forecast…' : 'The forecast didn’t load'}</span>`;
+  const lo = Math.round(Math.min(...temp)), hi = Math.round(Math.max(...temp)), sky = of('sky'), worst = Math.max(...sky), s = SKY(worst >= 45 ? worst : sky[sky.length >> 1]), rain = of('rain'), wind = of('wind'), old = Date.now() - w.got > 108e5;
+  return `${lo === hi ? hi : `${lo} to ${hi}`}°F${s && ', ' + s}<span class="wx">${[rain.length && `${Math.max(...rain)}% chance of rain`, wind.length && `wind up to ${Math.round(Math.max(...wind))} mph`].filter(Boolean).join(', ')}${old ? `<br>Checked ${nice(new Date(w.got), { weekday: 'short' })} ${new Date(w.got).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })}` : ''}</span>`;
+}
+const credit = l => S.src.kind !== 'sample' && l.some(r => wx[spot(courseOf(r) || {})]) ? '<p class="note" style="margin:0">Forecasts are from <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo</a>.</p>' : '';
+const inTime = n => { const h = Math.floor(n / 60), m = n % 60; return [h && `${h} hr`, (m || !h) && `${m} min`].filter(Boolean).join(' '); };
+// What to do next for a round: [what to say, how it looks, whether it's over]
+function nextStep(r, min) {
+  if (!r[1]) return ['No tee time yet', 'later', false]; const t = mins(r[1]), l = leaveBy(r) ? mins(leaveBy(r)) : null;
+  return min >= t + lasts(courseOf(r)) ? ['This round should be done', 'soft', true] : min >= t ? ['Teed off', 'sale', false] : l != null && min < l ? [`Leave in ${inTime(l - min)}`, 'sale', false] : l != null ? [`Time to go. You tee off in ${inTime(t - min)}`, 'later', false] : [`You tee off in ${inTime(t - min)}`, 'sale', false];
+}
+const roundsOn = d => S.plan.filter(r => r[0] === d.key).sort((a, b) => days2(a) < days2(b) ? -1 : 1);
 // The trip calendar: a card for each day, with the tee times in order
 function dayCard(d) {
   const l = S.plan.filter(r => r[0] === d.key).sort((a, b) => days2(a) < days2(b) ? -1 : 1), tees = teeTimes(), row = (t, x) => x ? `<div><dt>${t}</dt><dd>${x}</dd></div>` : '';
   return `<section class="panel day"><h2>${esc(dayName(d))}${d.on === today() ? ' <span class="tag">Today</span>' : ''}</h2>${l.map(r => {
     const c = S.list.courses.find(x => x.name === r[2]), [p, sure] = costOf(r), leave = leaveBy(r), b = c && !r[4] && booking(c);
     return `<div class="round tee"><p class="when${r[1] ? '' : ' none'}">${r[1] ? clock(r[1]) : 'No tee time yet'}<span class="${r[4] ? 'sale' : 'later'}">${r[4] ? 'Booked' : 'Not booked'}</span></p>${c ? `<button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button>` : `<b>${esc(r[2])}</b><p class="soft">This course is no longer in the list.</p>`}
-<dl>${row('Leave by', leave && clock(leave))}${row('Drive', c && [esc(driveText(c)), (c.address || route(c)) && S.src.kind !== 'sample' && `<a href="${esc(route(c) || mapLink(placeOf(c)))}" target="_blank" rel="noopener">${route(c) ? 'Directions' : 'Map'}</a>`].filter(Boolean).join('<br>'))}${row('Playing', S.golfers.length > 1 && (r[8] ? esc(r[8].split(', ').join(', ')) : `All ${S.golfers.length} golfers`))}${row('Confirmation', r[7] && `<b class="code">${esc(r[7])}</b>`)}${row('Cost', p == null ? '' : money(p, sure) + ' each')}${row('Paid by', r[5] && `${esc(r[5])} for ${esc(sharers(r).join(', ') || 'nobody yet')}`)}${row('Booking', b && esc(b.text))}</dl>
+<dl>${row('Leave by', leave && clock(leave))}${row('Drive', c && [esc(driveText(c)), (c.address || route(c)) && S.src.kind !== 'sample' && `<a href="${esc(route(c) || mapLink(placeOf(c)))}" target="_blank" rel="noopener">${route(c) ? 'Directions' : 'Map'}</a>`].filter(Boolean).join('<br>'))}${row('Playing', S.golfers.length > 1 && (r[8] ? esc(r[8].split(', ').join(', ')) : `All ${S.golfers.length} golfers`))}${row('Confirmation', r[7] && `<b class="code">${esc(r[7])}</b>`)}${row('Weather', weather(r, d))}${row('Sunset', sunText(r, d))}${row('Cost', p == null ? '' : money(p, sure) + ' each')}${row('Paid by', r[5] && `${esc(r[5])} for ${esc(sharers(r).join(', ') || 'nobody yet')}`)}${row('Booking', b && esc(b.text))}</dl>
 ${tees.includes(r) ? `<div class="acts"><button type="button" class="btn" data-act="tee" data-i="${S.plan.indexOf(r)}">Add to my calendar</button><a class="link" href="${esc(googleEvent(teeEvent(r)))}" target="_blank" rel="noopener">Google Calendar</a></div>` : ''}</div>`;
   }).join('') || '<p class="soft">Nothing planned</p>'}${between(l.map(r => r[2]))}</section>`;
 }
@@ -392,6 +444,18 @@ ${nextPanel(next, 'Courses with a yes show up here.')}</div>
 <div class="acts"><button type="button" class="btn go" data-act="go" data-to="plan">${S.src.kind !== 'sheet' || S.owner ? 'Make the day plan' : 'See the day plan'}</button></div>
 <p class="note" style="margin:0">~ means an estimate, because that course isn’t selling your dates yet.</p>` : `<div class="empty"><h3>No picks yet</h3><p class="soft">Vote yes or maybe on a course and it lands here.</p><div class="acts"><button type="button" class="btn go" data-act="go" data-to="list">Show courses</button></div></div>`}</main>`;
   },
+  today() {
+    const days = tripDays().filter(d => d.on), now = tripNow(), live = days.find(d => d.on === now.on), ahead = days.filter(d => d.on > now.on && roundsOn(d).length), d = live || ahead[0], row = (t, x) => x ? `<div><dt>${t}</dt><dd>${x}</dd></div>` : '', maps = S.src.kind !== 'sample';
+    const page = (t, sub, body) => `<main class="picks plan today"><div><h2 class="title">${t}</h2><p class="soft">${sub}</p></div>${body}<div class="acts"><button type="button" class="btn" data-act="go" data-to="calendar">See the whole trip</button></div></main>`;
+    if (!d) return page('Today', !days.length ? 'Choose the first day of the trip on Location.' : S.plan.length && now.on > days.at(-1).on ? 'This trip is over.' : 'Nothing is planned yet. Rounds show up here once they’re on the day plan.', '');
+    const all = roundsOn(d), step = r => live ? nextStep(r, now.min) : null, rank = r => (live && step(r)[2] ? 2 : 0) + (playing(r) ? 0 : 1), l = [...all].sort((a, b) => rank(a) - rank(b)), next = (live ? ahead : ahead.slice(1))[0], wait = until(d.on, now.on);
+    return page(live ? 'Today' : wait === 1 ? 'Tomorrow' : 'Your next golf day', esc(dayName(d)) + (live || wait === 1 ? '' : `, in ${wait} days. On the day, this opens first.`), (l.map(r => {
+      const c = courseOf(r), s = step(r), leave = leaveBy(r), [p, sure] = costOf(r);
+      return `<section class="panel round tee now">${s ? `<p class="step ${s[1]}">${s[0]}</p>` : ''}<p class="when${r[1] ? '' : ' none'}">${r[1] ? clock(r[1]) : 'No tee time yet'}<span class="${r[4] ? 'sale' : 'later'}">${r[4] ? 'Booked' : 'Not booked'}</span></p>${c ? `<button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button>` : `<b>${esc(r[2])}</b>`}${playing(r) ? '' : '<p class="later">You’re not playing in this round.</p>'}
+<div class="acts">${c && maps ? `<a class="btn go" href="https://www.google.com/maps/dir/?api=1&amp;destination=${encodeURIComponent(placeOf(c))}" target="_blank" rel="noopener">Directions</a>` : ''}${c?.phone ? `<a class="btn" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}">Call the course</a>` : ''}</div>
+<dl>${row('Leave by', leave && clock(leave))}${row('Drive', c && esc(driveText(c)))}${row('Confirmation', r[7] && `<b class="code">${esc(r[7])}</b> <button type="button" class="link" data-act="copycode" data-c="${esc(r[7])}">Copy</button>`)}${row('Playing', S.golfers.length > 1 && (r[8] ? esc(r[8]) : `All ${S.golfers.length} golfers`))}${row('Weather', weather(r, d))}${row('Sunset', sunText(r, d))}${row('Cost', p == null ? '' : money(p, sure) + ' each')}</dl></section>`;
+    }).join('') || '<section class="panel"><p>No golf planned today.</p></section>') + (next ? `<section class="panel"><h2>${esc(until(next.on, now.on) === 1 ? 'Tomorrow' : dayName(next))}</h2>${roundsOn(next).map(r => `<div class="then"><b>${r[1] ? clock(r[1]) : 'No tee time yet'}, ${esc(r[2])}</b>${leaveBy(r) ? `<div>Leave by ${clock(leaveBy(r))}</div>` : ''}<div>${weather(r, next)}</div></div>`).join('')}</section>` : '') + credit([...all, ...(next ? roundsOn(next) : [])]));
+  },
   plan() {
     const days = tripDays(), can = S.src.kind !== 'sheet' || S.owner, picks = ranked(), rest = S.list.courses.filter(c => !picks.includes(c)).sort((a, b) => a.name.localeCompare(b.name)), opt = (c, on) => `<option value="${esc(c.name)}"${on === c.name ? ' selected' : ''}>${esc(c.name)}</option>`;
     const choose = on => `${picks.length ? `<optgroup label="Picks">${picks.map(c => opt(c, on)).join('')}</optgroup>` : ''}<optgroup label="${picks.length ? 'Other courses' : 'Courses'}">${rest.map(c => opt(c, on)).join('')}</optgroup>`;
@@ -407,6 +471,8 @@ ${!show && !details() && S.plan.some(r => r[4]) ? '<p class="note" style="margin
       const c = S.list.courses.find(x => x.name === r[2]), b = c && booking(c), [p, sure] = costOf(r), note = c ? [driveText(c) && driveText(c) + ' from where you’re staying', r[4] ? '' : b.text].filter(Boolean).join('. ') : 'This course is no longer in the list.';
       return `<div class="round"><select data-plan="${i}" data-f="2" aria-label="Course">${c ? '' : `<option selected>${esc(r[2])}</option>`}${choose(r[2])}</select><div class="bits"><label>Tee time<input type="time" data-plan="${i}" data-f="1" value="${esc(r[1])}"></label><label>Cost each<input type="number" min="0" max="9999" step="any" inputmode="decimal" data-plan="${i}" data-f="3" value="${esc(r[3])}" placeholder="${p == null ? '' : money(p, sure)}"></label></div><div class="row"><label class="done"><input type="checkbox" data-plan="${i}" data-f="4" value="on"${r[4] ? ' checked' : ''}>Booked</label><button type="button" class="remove" data-act="unplan" data-i="${i}" aria-label="Remove ${esc(r[2])} from ${esc(dayName(d))}">Remove</button></div>${r[4] ? more(r, i) : ''}${payer(r, i)}<p class="soft">${esc(note)}</p>${cal(r)}</div>`; }).join('')}${between(l.map(x => x[0][2]))}<select data-add="${esc(d.key)}" aria-label="Add a course on ${esc(dayName(d))}"><option value="">${l.length ? 'Add another course' : 'Add a course'}</option>${choose('')}</select></section>`; }).join('')}</div>
 ${tees.length ? `<div class="acts">${mine.length > 1 ? `<button type="button" class="btn" data-act="tee" data-i="*">Add ${mine.length > 2 ? 'all ' + mine.length : 'both'} tee times to your calendar</button>` : ''}</div>` : S.plan.length ? `<p class="note" style="margin:0">${can ? 'Once a round has a tee time and is marked Booked, each golfer can add it to their calendar.' : 'Once a round is booked, you can add it to your calendar.'}</p>` : ''}
+${show ? credit(S.plan) : ''}
+${S.plan.length ? '<p class="note" style="margin:0">During the trip, the app opens to that day’s round. <button type="button" class="link" data-act="go" data-to="today">See the Today screen</button></p>' : ''}
 <div class="two" id="plansum">${planSum()}</div></main>`;
   },
   group() {
@@ -530,20 +596,22 @@ function draw() {
   if (S.src.kind === 'sheet' && S.list) noteTrip(S.src.id, { ...listOf(S.list, S.src.name), ...cardOf({ me: { name: S.me, owner: S.owner }, votes: S.votes, plan: S.plan }) });
   $('#help').href = 'how-to.html#' + helpFor();
   $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p>`; showDue(); showHome();
-  $('#steps').innerHTML = [['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t}</button>`).join('');
+  const trip = onTrip() || S.view === 'today'; $('#steps').classList.toggle('six', trip); // on a phone Today takes Location's place, which is still in Features
+  $('#steps').innerHTML = [...(trip ? [['today', 'Today']] : []), ['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
   $('#morename').textContent = S.me || 'Menu'; $('#more').setAttribute('aria-label', S.me ? `Menu, voting as ${S.me}` : 'Menu');
   if (stack) $('.stack') && ($('.stack').scrollTop = stack);
   for (const [id, k, v] of typed) { const x = document.getElementById(id); if (x?.dataset.keep === k) x.value = v; }
   if (key) $(key)?.focus({ preventScroll: true });
+  forecast();
 }
 // On a phone the five screens are a row of icons along the bottom, and Features, Help and the name are behind one button
-const TABS = { start: 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', list: 'M4 6h16M7 12h10M10 18h4', review: 'M5 4h14v16H5zM9 12.500l2.200 2.200L15.500 10', picks: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.700L7 19l1.100-5.500L4 9.700 9.600 9z', plan: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4' };
+const TABS = { today: 'M7 21V3l11 4.500L7 12M4 21h9', start: 'M12 21s7-6.2 7-11.5a7 7 0 0 0-14 0C5 14.800 12 21 12 21zM12 12a2.500 2.500 0 1 0 0-5 2.500 2.500 0 0 0 0 5z', list: 'M4 6h16M7 12h10M10 18h4', review: 'M5 4h14v16H5zM9 12.500l2.200 2.200L15.500 10', picks: 'M12 4l2.400 5 5.600.700-4.100 3.800 1.100 5.500-5-2.700L7 19l1.100-5.500L4 9.700 9.600 9z', plan: 'M4 6h16v14H4zM4 10.500h16M8.500 3.500v4M15.500 3.500v4' };
 function more(on) { $('#tools').classList.toggle('open', on); $('#more').setAttribute('aria-expanded', on); }
 document.addEventListener('click', e => e.target.closest('#more') || more(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && $('#tools.open')) { more(false); $('#more').focus(); } });
 // The Help topic that fits this screen
-const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', add: newer() ? 'add' : 'update', update: 'update', trips: 'trips', newtrip: 'list', request: 'list' }[S.view] || 'group'; };
+const helpFor = () => { const g = S.src.kind === 'sheet', golfer = g && !S.owner; return { start: golfer ? 'link' : g ? 'group' : 'list', list: 'narrow', review: golfer ? 'link' : 'narrow', picks: golfer ? 'link' : g ? 'after' : 'narrow', plan: golfer ? 'plan' : 'days', today: 'today', add: newer() ? 'add' : 'update', update: 'update', trips: 'trips', newtrip: 'list', request: 'list' }[S.view] || 'group'; };
 const showDue = () => { const x = $('#due'); if (x) x.innerHTML = voteLine(); };
 let questions = null; // the starter file, for the same reason as the script
 let script = ''; // fetched ahead, because Safari only lets a click copy what is already here
@@ -579,11 +647,11 @@ const FEATURES = [
   ['list', 'Narrow down', [['Search', 'Find a course by name or city. It’s on Go through too'], ['Filters', 'City, drive, price, day, course type, rating, difficulty, votes and more'], ['Sorting', 'By price, rating, drive, booking date or your vote'], ['Map', 'See which courses are close together'], ['Booking dates', 'When each course opens, and how many days out'], ['Price age', 'When prices were last checked. Old ones are flagged']]],
   ['review', 'Go through', [['Vote', 'Yes, Maybe or No, one course at a time'], ['Notes', 'Say why, in a few words'], ['Scorecard', 'Yards, par and handicap for each hole, from the tees you choose'], ['Course details', 'Tap a course’s name anywhere to see its website, prices, policies and directions'], ['Courses nearby', 'Others within 8 miles'], ['Mark a price as checked', 'After you confirm it with the course', 'og']]],
   ['picks', 'Picks', [['Everyone’s votes', 'Votes and notes, with the favorites first'], ['Who still has to vote', 'And how many picks they have left', 'g'], ['Vote-by date', 'A deadline every golfer sees', 'og'], ['Invite golfers', 'Add a golfer and send their private link', 'og', 'group'], ['Booking reminders', 'In your calendar for the day a course opens'], ['Print or save to Excel', 'Keep a copy of your picks']]],
-  ['plan', 'Day plan', [['Trip calendar', 'Each day’s tee times, who’s playing, when to leave and the confirmation number', '', 'calendar'], ['Plan each day', 'Courses, tee times, costs and what’s booked', 'o', 'edit'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o', 'edit'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
+  ['plan', 'Day plan', [['Trip calendar', 'Each day’s tee times, who’s playing, when to leave and the confirmation number', '', 'calendar'], ['Today screen', 'During the trip: the tee time, when to leave, directions and the confirmation number', '', 'today'], ['Weather and sunset', 'The forecast for each tee time, from two weeks ahead, and whether you’ll finish before dark', '', 'calendar'], ['Plan each day', 'Courses, tee times, costs and what’s booked', 'o', 'edit'], ['Fill in from votes', 'Puts the favorites on empty days at the lowest price', 'o', 'edit'], ['Tee times in your calendar', 'Once a round is booked'], ['Copy or share the plan', 'As text for your group chat'], ['Cost per golfer', 'For the whole trip'], ['Who owes what', 'When one golfer pays for a round', 'g']]]
 ];
 function features() {
   const d = $('#menu'), group = S.src.kind === 'sheet', can = !group || S.owner;
-  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (['trips', 'newtrip', 'calendar', 'edit'].includes(own) || can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
+  d.innerHTML = `<div class="row"><h2 id="menu-title">Features</h2><button type="button" class="btn" data-act="close">Close</button></div><p class="soft">Choose one to go to its screen. <a href="how-to.html">Help</a> has the directions, and <a href="how-to.html#privacy">what’s private</a>. This is version ${VERSION}.</p><div class="feats">${FEATURES.map(([v, t, l]) => `<section><h3>${t}</h3>${l.map(([n, what, who = '', own]) => `<button type="button" data-act="feature" data-to="${own && (['trips', 'newtrip', 'calendar', 'today', 'edit'].includes(own) || can && (group || own === 'setup')) ? own : v}"><b>${n}</b>${who.includes('o') ? '<span class="tag">Trip owner</span>' : ''}${who.includes('g') && !group ? '<span class="tag">Google Sheet</span>' : ''}<span class="soft">${what}</span></button>`).join('')}</section>`).join('')}</div>`;
   d.showModal(); d.scrollTop = 0;
 }
 
@@ -654,6 +722,7 @@ const acts = {
   tee: d => { const l = (d.i === '*' ? teeTimes().filter(playing) : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
   share: async () => { const text = planText(); if (navigator.share && phone.matches) { try { await navigator.share({ text }); } catch { /* closed */ } } else copy(text, 'Plan copied. Paste it into your group chat.'); },
   payback: d => savePaidBack([...S.paidBack, [d.c, d.to, +d.n]]), unpay: d => savePaidBack(S.paidBack.filter((_, i) => i !== +d.i)),
+  copycode: d => copy(d.c, 'Confirmation number copied.'),
   planview: d => { S.cal = !!d.to; keep.set('cal', S.cal); draw(); },
   tees: d => { S.tee = d.c; draw(); }, card: d => { S.card = d.c; draw(); },
   checked: d => { const was = S.checks; S.checks = [...was.filter(x => x[0] !== d.c), [d.c, today()]]; draw(); send({ checked: d.c, on: today() }, () => { S.checks = was; }, 'That didn’t reach the sheet. Check your connection and try again.'); },
@@ -771,10 +840,14 @@ document.addEventListener('submit', async e => {
 });
 addEventListener('popstate', e => { $('#menu').close(); $('#helpbox').close(); if (e.state) go(e.state.v, false); });
 addEventListener('hashchange', () => { const [id, key] = fromHash(); if (id && (id !== S.src?.id || key)) location.reload(); });
-addEventListener('beforeprint', () => { if (!['picks', 'plan'].includes(S.view)) go('picks'); });
+addEventListener('beforeprint', () => { if (!['picks', 'plan', 'today'].includes(S.view)) go('picks'); });
 for (const m of [wide, small]) m.addEventListener('change', () => S.list && draw());
 document.addEventListener('focusout', () => setTimeout(() => { if (S.stale && !typing()) draw(); }, 400));
 setInterval(refresh, 30000); document.addEventListener('visibilitychange', () => { if (document.hidden) sendPlan(); refresh(); });
+
+// The Today screen keeps its own time, and comes up first each new day of the trip, even if the app was left open overnight
+let seen = today(); setInterval(() => { if (S.view === 'today' && !document.hidden) calm(); }, 30000);
+document.addEventListener('visibilitychange', () => { if (document.hidden || seen === today()) return; seen = today(); if (onTrip() && !typing() && !$('dialog[open]')) go('today'); });
 
 // ---- A newer version: a browser can keep an old copy, so the app looks at the site's own and offers to reload ----
 const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'golf-trip-starter.xlsx'];
@@ -801,7 +874,7 @@ const fromHash = (t = location.hash) => [(t.match(/sheet=([\w-]{20,200})/) || []
     if (!S.list && last.kind === 'file' && file) openFileList(file.list, file.name);
     if (!S.list) { const was = keep.get('src', {}); openSample(); if (bad) keep.set('src', was); }
   } catch { $('#view').innerHTML = '<p class="loading">The course list didn’t load. Check your connection and reload the page.</p>'; return; }
-  const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan', 'trips', 'newtrip', 'request'].includes(back)) S.view = back; // back from Help, or reloaded
+  const back = history.state?.v; if (!bad && !key && ['list', 'review', 'picks', 'plan', 'today', 'trips', 'newtrip', 'request'].includes(back)) S.view = back; else if (!bad && onTrip()) S.view = 'today'; // back from Help, or reloaded
   S.err = bad; draw(); lookForNew(); history.replaceState({ v: S.view }, '', bad && invited ? location.href : address());
   if (key && !bad) toast(`Welcome, ${S.me}. Votes from this link go under your name.`, 6000);
 })();
