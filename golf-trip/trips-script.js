@@ -12,13 +12,14 @@ function book_(e) {
 function trips_(ask) {
   const lock = LockService.getScriptLock(), store = store_(), locked = function (work) { lock.waitLock(20000); try { return work(); } finally { lock.releaseLock(); } };
   if (ask.planner === 'new') return locked(function () { return first_(store, ask); });
-  if (!/^p[0-9a-f]{32}$/.test(String(ask.planner)) || ask.planner !== store.getProperty('planner')) no_('Only the trip planner can do that. Open the planner link from your Golf trips sheet.', 'planner');
+  if (!/^p[0-9a-f]{32}$/.test(String(ask.planner)) || ask.planner !== store.getProperty('planner')) no_('Only the trip planner can do that. Open the planner link from the sheet named My golf trips list.', 'planner');
   if (!ask.newTrip) return { v: 2, script: SCRIPT, many: true };
   const o = trip_(ask);
   // The same trip asked for twice, because an answer got lost on the way, is still one sheet
   const was = locked(function () {
     const id = String(store.getProperty(ask.trip) || ''); if (id && id.indexOf('making') !== 0) return id;
     if (id && Date.now() - Number(id.slice(7)) < 360000) no_('The sheet is still being made. Try again in a minute.', 'wait');
+    if (!ask.again && !id && named_(store, o.name)) no_('You already have a trip with that name.', 'twin');
     store.setProperty(ask.trip, 'making ' + Date.now()); return '';
   });
   if (was) { const book = SpreadsheetApp.openById(was), me = golfers_(book).find(function (g) { return g.owner; }); return { v: 2, key: me.link.slice(-33), url: book.getUrl() }; }
@@ -30,15 +31,20 @@ function trips_(ask) {
     return got;
   } catch (err) { store.deleteProperty(ask.trip); throw err; }
 }
-// The first person to connect this script is its planner. Their key is also kept in a sheet named Golf trips, in case they change devices
+// The first person to connect this script is its planner. Their key is also kept in a sheet named My golf trips list, in case they change devices
 function first_(store, ask) {
-  if (store.getProperty('planner')) no_('This script is set up already. In Google Drive, open the sheet named Golf trips, and open the planner link in it on this device.', 'planner');
+  if (store.getProperty('planner')) no_('This script is set up already. In Google Drive, open the sheet named My golf trips list, and open the planner link in it on this device.', 'planner');
   if (!/^https?:\/\/[\w.:\/-]{1,150}$/.test(String(ask.page)) || !/^[\w-]{20,200}$/.test(String(ask.id))) no_('That link was not understood.');
-  const key = 'p' + Utilities.getUuid().replace(/-/g, '').toLowerCase(), book = SpreadsheetApp.create('Golf trips'), tab = book.insertSheet('My trips', 1);
+  const key = 'p' + Utilities.getUuid().replace(/-/g, '').toLowerCase(), book = SpreadsheetApp.create('My golf trips list'), tab = book.insertSheet('My trips', 1);
   book.deleteSheet(book.getSheets()[0]);
   put_(tab, 1, [['Planner link', ask.page + '#planner=' + ask.id + '&key=' + key, 'Keep this private. It starts new trips.'], ['', '', ''], ['Trip', 'Made', 'Google Sheet']]);
   store.setProperties({ planner: key, index: book.getId() });
   return { v: 2, planner: key, url: book.getUrl() };
+}
+// Is a trip with this name in the list already?
+function named_(store, name) {
+  const same = function (s) { return String(s).replace(/\s+/g, ' ').trim().toLowerCase(); };
+  try { return SpreadsheetApp.openById(store.getProperty('index')).getSheetByName('My trips').getDataRange().getValues().slice(3).some(function (r) { return same(r[0]) === same(name); }); } catch (err) { return false; } // the list was moved or deleted
 }
 // Checks what the app sent before anything is made
 function trip_(ask) {
