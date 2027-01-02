@@ -83,7 +83,7 @@ export default [
       ['?', 'Open this help']] },
   ]],
   ['About this page', [
-    'Everything happens in your browser. Your messages and settings stay on this device, and after the first visit the page opens without internet.',
+    'Everything happens in your browser. Your messages and settings stay on this device, unless you press Translate with Google. After the first visit the page opens without internet.',
     'Word lists: wordfreq by Robyn Speer and the german-nouns package, both CC BY-SA 4.0.',
   ]],
 ];

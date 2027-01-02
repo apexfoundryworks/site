@@ -74,7 +74,7 @@ progress { width: 100%; max-width: 320px; height: 10px; accent-color: var(--ambe
 
 .foot { position: sticky; bottom: 0; z-index: 3; display: flex; align-items: center; gap: 16px; padding: 10px max(32px, calc(50vw - 618px)) max(10px, env(safe-area-inset-bottom)); background: #17100c; }
 .foot p { flex: 1; margin: 0; text-align: right; }
-.credits { margin: 0; padding: 6px 32px 14px; font-size: .8rem; text-align: center; opacity: .8; }
+.credits { margin: 0; padding: 6px 32px 8px; font-size: .8rem; text-align: center; opacity: .8; }
 
 @media (max-width: 900px) {
   .bar { padding-left: 8px; padding-right: 10px; }
