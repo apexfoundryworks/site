@@ -455,6 +455,10 @@
     if (!r.courses.length) throw told(r.skipped.length ? `No course could be used. ${r.skipped[0].name}: ${r.skipped[0].why}.` : 'No scorecards found. The sheet needs a tab named Scorecards with the headings from step 1.');
     return { title: String(d.title || 'Google Sheet'), raw: slim ? { list: d.list, places: d.places } : null, ...r };
   }
+  // Every card at once, in the same shape as fetchCards(). Slow for a long sheet, so it's for the background.
+  async function fetchAllCards(id) {
+    return new Map(readSheet((await askSheet(id, 'all=1')).tabs).courses.map(({ name, holes, par, hcp, tees }) => [name, { holes, par, hcp, tees }]));
+  }
   // The full cards of some courses in a slim list, by the course's name: a Map of { holes, par, hcp, tees }.
   const CARDS_AT_ONCE = 20;
   async function fetchCards(id, courses) {
@@ -505,6 +509,6 @@ Check that each tee's yards add up to the card's total and that the handicaps ar
       holes: a.holes.map((h, i) => hole(h, i, ra, 0)).concat(b.holes.map((h, i) => hole(h, i, rb, 9))) };
   }
 
-  root.GolfCourses = { SHEET_HEADS, sheetId, readSheet, readShort, fetchSheet, fetchCards, sheetRequest, OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
+  root.GolfCourses = { SHEET_HEADS, sheetId, readSheet, readShort, fetchSheet, fetchCards, fetchAllCards, sheetRequest, OGL, oglName, oglSearch, oglDetails, oglCourse, oglDraft, joinNines, REPO, KEEP_BACKUPS, TEE_NAMES, slug, miles, parseLatLon, parseCard, fillFromCard, blankCourse, resize, clean, check, hasErrors, needsFix,
     toLocal, localKey, validList, applyChanges, diff, same, github, publish, fileText, enc, dec };
 })(typeof window !== 'undefined' ? window : globalThis);

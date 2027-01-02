@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.38';
+  const VERSION = '1.39';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1760,7 +1760,8 @@
     return followLists();
   }
   // Courses picked from the course list or from your sheet follow changes made there.
-  function followLists(again) {
+  // filled: fillCards() just ran, so don't start it again.
+  function followLists(again, filled) {
     let n = 0; const all = listed(), need = [];
     db.courses.forEach((c, i) => {
       if (!c.src) return;
@@ -1778,6 +1779,7 @@
     // The cards worth having without a signal: picked courses and starred ones.
     const stars = favs(); if (stars.length) for (const g of clubs(all)) if (stars.includes(g.key)) need.push(...g.all);
     wantCards(need, again);
+    if (!filled) { fillCards(site, again); if (mySheet) fillCards(mySheet, again); }
     if (n) save();
     if (view === 'courses') renderCourses(); else if (view === 'summary' && cc.mode !== 'print') drawCc();
     return n;
@@ -1785,7 +1787,8 @@
   /* ---------- Short lists and cards ----------
      A sheet whose script is version 2 (sheet-script.js) sends a short list: every course, without yards by hole or hole
      handicaps (slim: true). A card is read when its course is opened, and ahead of time for picked and starred courses,
-     so those work with no signal. Cards read are saved apart from the lists, the newest CARDS_KEPT of them. A list from
+     so those come first. fillCards() then reads the rest in the background. Cards read one by one are saved apart from
+     the lists, the newest CARDS_KEPT of them. A list from
      an older script has every card in it, and none of this applies. */
   const CKEY = KEY + '.cards', CARDS_KEPT = 300;
   let cards = (() => { try { const d = JSON.parse(localStorage.getItem(CKEY)); if (d && typeof d === 'object' && !Array.isArray(d)) return d; } catch (e) {} return {}; })();
@@ -1796,8 +1799,8 @@
   }
   const cardKey = (id, c) => id + '|' + c.name;
   // Put the saved cards into a list. A card that has changed in the sheet since is used until the new one is here (old).
-  function putCards(src) { src.courses.forEach(c => { const x = (c.slim || c.old) && cards[cardKey(src.id, c)]; if (x) Object.assign(c, x.card, { slim: false, old: x.stamp !== c.stamp }); }); }
-  const toSave = ({ courses, ...d }) => d.raw ? d : { ...d, courses };
+  function putCards(src) { src.courses.forEach(c => { const k = cardKey(src.id, c), a = cards[k], b = allCards[k], x = (c.slim || c.old) && (a && b ? (b.stamp === c.stamp ? b : a) : a || b); if (x) Object.assign(c, x.card, { slim: false, old: x.stamp !== c.stamp }); }); }
+  const toSave = ({ courses, noFill, ...d }) => d.raw ? d : { ...d, courses };
   const listSig = d => JSON.stringify(d.raw || d.courses);
   // A saved list, made ready to use. False when it isn't one.
   function openSaved(d) { if (d && d.raw) { d.courses = GC.readShort(d.raw.list, d.raw.places).courses; putCards(d); } return GC.validList(d); }
@@ -1806,6 +1809,33 @@
   function readOnce(id, fresh) {
     const k = id + !!fresh; if (reading[k]) return reading[k].then(d => ({ ...d, courses: d.courses.map(c => ({ ...c })) }));
     return reading[k] = GC.fetchSheet(id, fresh).finally(() => { delete reading[k]; });
+  }
+  /* Every card of a slim list, read in the background after it, so they open at once and work with no signal. They're
+     in IndexedDB, which has far more room than localStorage. (Safari's engine lost cache storage on a reload in its test and
+     private modes.) */
+  const allCards = {}, filling = {};
+  // Read a sheet's cards from the 'golf-cards' database, or save them when there are some to save.
+  const cardsDb = (id, save) => new Promise((ok, no) => {
+    const o = indexedDB.open('golf-cards', 1); o.onupgradeneeded = () => o.result.createObjectStore('cards'); o.onerror = () => no(o.error);
+    o.onsuccess = () => { const t = o.result.transaction('cards', save ? 'readwrite' : 'readonly'), s = t.objectStore('cards'), q = save ? s.put(save, id) : s.get(id);
+      t.oncomplete = () => { o.result.close(); ok(q.result); }; t.onerror = t.onabort = () => { o.result.close(); no(t.error); }; };
+  });
+  const missing = src => src.courses.filter(c => c.slim || c.old);
+  function fillCards(src, again) {
+    if (!src || !src.raw || src.noFill > Date.now() - 6e4 && !again   // it just failed: a new list, a signal or a minute later tries again
+       || !window.indexedDB || filling[src.id] || !missing(src).length) return;
+    const id = src.id, now = () => [mySheet, site].filter(s => s && s.id === id);
+    const take = got => { Object.assign(allCards, got); now().forEach(putCards); };
+    const readSaved = filling[id + ' read'] ? Promise.resolve() : cardsDb(id).then(d => { if (d) take(d); }).catch(() => {});
+    filling[id + ' read'] = true;
+    filling[id] = readSaved.then(async () => {
+      const s = now()[0], need = s ? missing(s) : []; if (!need.length) return;
+      const got = await (need.length > 20 ? GC.fetchAllCards(id) : GC.fetchCards(id, need)), fresh = {};
+      for (const c of s.courses) if (got.has(c.name)) fresh[cardKey(id, c)] = { stamp: c.stamp, card: got.get(c.name) };
+      take(fresh);
+      const keep = {}; for (const c of s.courses) { const k = cardKey(id, c); if (allCards[k]) keep[k] = allCards[k]; }
+      await cardsDb(id, keep);
+    }).catch(() => { now().forEach(s => { s.noFill = Date.now(); }); }).then(() => { delete filling[id]; followLists(false, true); if (view === 'summary' && cc.mode !== 'print') drawCc(); drawOpen(); });
   }
   const cardBusy = {};
   // Read the cards of these courses that aren't here or have changed. Resolves when that's done, also if it failed (c.failed).
@@ -1894,7 +1924,7 @@
     if (!sheetScript) fetch('sheet-script.js').then(r => r.ok ? r.text() : '').then(t => { sheetScript = t; }).catch(() => {});
     if (mySheet) {
       sheet(`<h2>Your course sheet</h2>
-        <p class="sub"><b>${esc(mySheet.title)}</b> · ${nCourses(mySheet.courses.length)}, read ${sheetAge()}. They show in Find a course. ${mySheet.raw ? 'The list stays on this device. Scorecards you open, pick or star stay too, for when there\'s no signal.' : 'They stay on this device for when there\'s no signal.'}</p>
+        <p class="sub"><b>${esc(mySheet.title)}</b> · ${nCourses(mySheet.courses.length)}, read ${sheetAge()}. They show in Find a course, and stay on this device for when there's no signal.</p>
         ${mySheet.skipped && mySheet.skipped.length ? `<div class="checknotes" role="note"><b>${nCourses(mySheet.skipped.length)} left out. Fix in the sheet, then tap Read it again:</b><ul>${mySheet.skipped.slice(0, 8).map(s => `<li>${esc(s.name)}: ${esc(s.why)}</li>`).join('')}</ul></div>` : ''}
         <button class="btn wide" data-act="sheetRead">Read it again</button>
         ${mySheet.raw ? '' : `<details class="more"><summary>Make it load faster</summary><p class="sub">Your sheet has an older script, which sends every scorecard each time. The new one sends a short list first. Your link stays the same.</p>
