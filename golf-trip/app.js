@@ -2,7 +2,7 @@ import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
-const VERSION = '1.25'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
+const VERSION = '1.26'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -340,13 +340,15 @@ const homeAt = () => { const s = stay(); return s?.lat != null && s.lng != null 
 const voted = c => voteOf(c.name) || 'none', key4 = ['Yes', 'Maybe', 'No', 'none'];
 function mapOf(l) {
   const spots = l.filter(at), h = homeAt(), left = l.length - spots.length; M.l = spots; if (!spots.length) return `<div class="empty"><h3>No map yet</h3><p class="soft">None of these courses has a location in the list. ${S.src.kind === 'sheet' ? 'The trip owner can add one by getting drive times on Location.' : 'With a Google Sheet, the app can look them up for you.'}</p></div>`;
-  return `<div class="map"><div class="mapside"><div id="map"></div><div id="mapcard"></div><p class="keys"><span class="soft">Your vote:</span>${key4.map(v => `<span><i class="k-${v}"></i>${v === 'none' ? 'Not yet' : v}</span>`).join('')}</p></div>
+  return `<div class="map"><div class="mapside"><div id="map"></div><div id="mapcard"></div><p class="keys"><span class="soft">Your vote:</span>${key4.map(v => `<span><i class="k-${v}"></i>${v === 'none' ? 'Not yet' : v}</span>`).join('')}${S.src.kind === 'sheet' ? '<span><span class="yeses">2</span>Yes votes in the group</span>' : ''}</p></div>
 <ol>${spots.map((c, i) => `<li><span class="num k-${voted(c)}" aria-hidden="true">${i + 1}</span><div><button type="button" class="name" data-act="see" data-c="${esc(c.name)}">${esc(c.name)}</button><span class="soft">${driveText(c) || esc(c.city)}</span></div></li>`).join('')}</ol></div>
-<p class="note">${phone.matches ? 'Tap' : 'Click'} a number to see the course. ${phone.matches ? 'Zoom and move the map with two fingers.' : 'Drag the map to move it.'}${h ? ' Rings show straight-line miles from where you’re staying.' : ''}${left ? ` ${left} ${left === 1 ? 'course has' : 'courses have'} no location in the list, so ${left === 1 ? 'it isn’t' : 'they aren’t'} on the map.` : ''}${S.src.kind === 'sample' ? ' The map is real, but the courses on it are made up.' : ''}</p>`;
+<p class="note">${phone.matches ? 'Tap' : 'Click'} a number to see the course${S.src.kind === 'sheet' ? ', who voted for it, and to vote' : ' and vote'}. ${phone.matches ? 'Zoom and move the map with two fingers.' : 'Drag the map to move it.'}${h ? ' Rings show straight-line miles from where you’re staying.' : ''}${left ? ` ${left} ${left === 1 ? 'course has' : 'courses have'} no location in the list, so ${left === 1 ? 'it isn’t' : 'they aren’t'} on the map.` : ''}${S.src.kind === 'sample' ? ' The map is real, but the courses on it are made up.' : ''}</p>`;
 }
+// Everyone's votes on a course, for the box under the map and what shows when a mouse is over a number
+const mapVotes = (c, left) => S.src.kind !== 'sheet' ? [] : [...VOTES.map(v => [v, names(c.name, v).map(n => v === 'Yes' ? withPlace(c.name, n) : n)]), ...(left ? [['Not yet', S.golfers.map(g => g[0]).filter(n => !voteOf(c.name, n))]] : [])].filter(x => x[1].length).map(([v, n]) => `<span><b>${v}:</b> ${esc(n.join(', '))}</span>`);
 function mapCard() {
   const x = $('#mapcard'), c = M.l?.find(c => c.name === M.pick); if (!x) return; const [n, when] = c ? from(c) : [], v = c && voteOf(c.name);
-  x.innerHTML = c ? `<div class="pincard"><div><b>${M.l.indexOf(c) + 1}. ${esc(c.name)}</b><span class="soft">${[driveText(c) || esc(c.city), n != null && `from ${money(n, c.live)} in the ${when}`.replace('in the twilight', 'at twilight'), v ? `You voted ${v.toLowerCase()}` : 'You haven’t voted'].filter(Boolean).join(' · ')}</span></div><div class="acts"><button type="button" class="btn go" data-act="see" data-c="${esc(c.name)}">See course</button><button type="button" class="x" data-act="unpin" aria-label="Close">×</button></div></div>` : '';
+  x.innerHTML = c ? `<div class="pincard"><div><b>${M.l.indexOf(c) + 1}. ${esc(c.name)}</b><span class="soft">${[driveText(c) || esc(c.city), n != null && `from ${money(n, c.live)} in the ${when}`.replace('in the twilight', 'at twilight'), S.src.kind !== 'sheet' && (v ? `You voted ${v.toLowerCase()}` : 'You haven’t voted')].filter(Boolean).join(' · ')}</span><div class="mapsay">${mapVotes(c, true).join('')}</div></div><div class="acts">${buttons(c)}<button type="button" class="btn go" data-act="see" data-c="${esc(c.name)}">See course</button><button type="button" class="x" data-act="unpin" aria-label="Close">×</button></div></div>` : '';
   for (const [name, e] of M.pins || []) e.classList.toggle('on', name === M.pick);
 }
 let leaflet = null;
@@ -370,7 +372,7 @@ async function showMap() {
   } else spot.append(M.el);
   M.map.invalidateSize({ animate: false }); const h = homeAt(), all = [...M.l.map(at), ...(h ? [h] : [])], now = JSON.stringify([all, M.el.clientWidth]);
   if (h) M.scale.remove(); else M.scale.addTo(M.map);
-  if (M.at !== now) { M.at = now; M.ready = false; M.map.fitBounds(all, { paddingTopLeft: [26, 26], paddingBottomRight: [26, 42], maxZoom: 13, animate: false }); M.ready = true; clearButtons(all); }
+  if (M.at !== now) { M.at = now; M.ready = false; M.map.fitBounds(all, { paddingTopLeft: [26, 26], paddingBottomRight: [32, 42], maxZoom: 13, animate: false }); M.ready = true; clearButtons(all); }
   if (!M.l.some(c => c.name === M.pick)) M.pick = ''; placePins();
 }
 // The zoom buttons go in the corner with the fewest courses
@@ -386,18 +388,21 @@ function placePins() {
     for (let n = 1; n <= 5; n++) { L.circle(h, { radius: n * step * 1609.34, className: 'ring', fill: false, interactive: false }).addTo(M.things); L.marker([h[0] + n * step / 69.1, h[1]], { icon: icon('ringt', `${n * step} mi`, 60), ...still }).addTo(M.things); }
     L.marker(h, { icon: icon('stay', '<i></i>Stay', 24), ...still, zIndexOffset: -500 }).addTo(M.things);
   }
-  const box = m.getSize(), crowd = M.l.length > box.x / 14, R = crowd ? 22.5 : 28, home = h && m.latLngToLayerPoint(h), p = M.l.map((c, i) => { const q = m.latLngToLayerPoint(at(c)); return { c, i, q, x: q.x, y: q.y }; });
+  const box = m.getSize(), crowd = M.l.length > box.x / 14, R = crowd ? 22.5 : S.src.kind === 'sheet' ? 31 : 28, home = h && m.latLngToLayerPoint(h), p = M.l.map((c, i) => { const q = m.latLngToLayerPoint(at(c)); return { c, i, q, x: q.x, y: q.y }; });
   for (let k = 0; k < 80; k++) {
     let hit = false; for (const a of p) {
       for (const b of [...p.slice(p.indexOf(a) + 1), ...(home ? [{ x: home.x, y: home.y, fixed: true }] : [])]) { let dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy); if (d >= R) continue; if (d < .5) { dx = Math.cos(a.i * 2.4); dy = Math.sin(a.i * 2.4); d = 1; } hit = true; const s = (R - Math.min(d, R) + .5) / (b.fixed ? 1 : 2); a.x -= dx / d * s; a.y -= dy / d * s; if (!b.fixed) { b.x += dx / d * s; b.y += dy / d * s; } }
     } if (!hit) break;
   }
   M.el.classList.toggle('crowd', crowd); const edge = m.containerPointToLayerPoint([0, 0]), tidyUp = (v, q, lo, size) => q < lo || q > lo + size ? v : Math.min(Math.max(v, lo + R / 2), lo + size - R / 2);
+  for (const a of p) { a.x = tidyUp(a.x, a.q.x, edge.x, box.x); a.y = tidyUp(a.y, a.q.y, edge.y, box.y); }
+  const corner = a => [['', 1, -1], ['tl', -1, -1], ['br', 1, 1], ['bl', -1, 1]].map(([n, x, y]) => [n, Math.min(40, ...p.filter(b => b !== a).map(b => Math.hypot(b.x - a.x - x * 13, b.y - a.y - y * 13)))]).sort((a, b) => b[1] - a[1])[0][0]; // the count goes where it covers no other number
   for (const a of p) {
-    a.x = tidyUp(a.x, a.q.x, edge.x, box.x); a.y = tidyUp(a.y, a.q.y, edge.y, box.y); const to = m.layerPointToLatLng([a.x, a.y]), v = voted(a.c); if (Math.hypot(a.x - a.q.x, a.y - a.q.y) > 9) { L.polyline([at(a.c), to], { className: 'lead', interactive: false }).addTo(M.things); L.circleMarker(at(a.c), { radius: 2.5, className: 'tip', interactive: false }).addTo(M.things); }
-    const k = L.marker(to, { icon: icon('pin', `<span class="num k-${v}">${a.i + 1}</span>`, R), riseOnHover: true }).on('click', () => { M.pick = a.c.name; mapCard(); }).addTo(M.things), e = k.getElement();
+    const to = m.layerPointToLatLng([a.x, a.y]), v = voted(a.c), yes = S.src.kind === 'sheet' ? names(a.c.name, 'Yes').length : 0; if (Math.hypot(a.x - a.q.x, a.y - a.q.y) > 9) { L.polyline([at(a.c), to], { className: 'lead', interactive: false }).addTo(M.things); L.circleMarker(at(a.c), { radius: 2.5, className: 'tip', interactive: false }).addTo(M.things); }
+    const k = L.marker(to, { icon: icon('pin', `<span class="num k-${v}">${a.i + 1}</span>${yes ? `<span class="yeses ${corner(a)}">${yes}</span>` : ''}`, R), riseOnHover: true }).on('click', () => { M.pick = a.c.name; mapCard(); }).addTo(M.things), e = k.getElement();
     e.addEventListener('keydown', x => { if (x.key === 'Enter' || x.key === ' ') { x.preventDefault(); M.pick = a.c.name; mapCard(); } });
-    e.setAttribute('aria-label', `${a.i + 1}, ${a.c.name}. ${v === 'none' ? 'You haven’t voted' : 'You voted ' + v.toLowerCase()}`); M.pins.push([a.c.name, e, to]);
+    e.setAttribute('aria-label', `${a.i + 1}, ${a.c.name}. ${v === 'none' ? 'You haven’t voted' : 'You voted ' + v.toLowerCase()}${yes ? `. ${yes} yes ${yes === 1 ? 'vote' : 'votes'}` : ''}`); M.pins.push([a.c.name, e, to]);
+    if (!phone.matches) k.bindTooltip(`<b>${esc(a.c.name)}</b>${mapVotes(a.c).join('') || (S.src.kind === 'sheet' ? '<span>No votes yet</span>' : '')}`, { className: 'maptip', direction: 'auto', offset: [R / 2 + 6, 0], opacity: 1 });
   }
   mapCard();
 }
