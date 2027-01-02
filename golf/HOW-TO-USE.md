@@ -182,6 +182,7 @@ Tap **Scorecard** (**Card** on iPhone) to see the round:
 - Round totals: fairways hit and GIR (greens in regulation), each as a count and a percentage, putts (and per hole), putts per GIR, scrambling, sand saves, penalties and 3-putts. Also scoring on par 3s, 4s and 5s, your score mix, and which way you miss fairways.
 - **Tap any score** to go back to that hole and change it.
 - **Finish round** saves it to your history. **Edit holes** reopens a finished round.
+- **Email round** makes a one-page PDF of the scorecard and your stats to email (see section 9).
 - **Share image** makes a picture of the round to text to friends (see section 9).
 - **Print / PDF** prints just the scorecard. On iPhone or iPad pick **Print**, then pinch out on the preview (or tap Share) to save a PDF.
 
@@ -259,7 +260,7 @@ It's an estimate: true strokes gained needs the distance of every shot, which th
 
 Tap **⋯** (top right) for everything else, grouped like iPhone Settings:
 
-- **This round** (the round you're on or last looked at): **Share image**, **Print or save PDF**, and **Players and games**.
+- **This round** (the round you're on or last looked at): **Email round**, **Share image**, **Print or save PDF**, and **Players and games**.
 - **Your app:** **Settings**, **Sync between devices** (shows whether sync is on and when it last ran), **Reload course list** (shows how many courses it has and when it was updated), **Ask a question** (see [Ask a question](#11-ask-a-question)) and **How to use**.
 - **Course list admin** (only on a device set up to keep the course list, section 12): **Edit the shared course list**.
 - **Backup:** **Export backup** (shows when you last backed up) and **Import backup**. If you have real rounds and haven't backed up in a month, a yellow note at the top reminds you.
@@ -290,6 +291,17 @@ Tap **⋯** (top right) for everything else, grouped like iPhone Settings:
   Each round card in **Rounds** shows a green ✓ or red ✗ chip for every goal that's on, the scorecard has a **Your goals** card, and **Stats** shows how often you hit each goal. Rounds need at least 9 holes; 9-hole rounds are scaled to 18 (so 15 putts counts as 30).
 
 ## 9. Share your round
+
+**Email round** (on a round's scorecard, or **⋯ → Email round**) sends the round as a one-page PDF:
+
+1. Choose **Scorecard and stats**, **Scorecard only** or **Stats only**. The preview shows what they get.
+2. Tap **Email…**. Your device's share menu opens.
+3. Pick **Mail**, choose who gets it, and send. Nothing goes out until you send it, and it comes from your own email.
+
+- **Using Gmail or another email website?** Tap **Save PDF** and attach the file there.
+- **Firefox on a computer** can't attach the PDF for you: tap **Save PDF**, then **Open email**, and attach the file you saved.
+- **Played with others?** Their names and scores are on the scorecard in the PDF. **Stats only** leaves them out.
+- The scorecard always uses the Classic style. It includes fairways, greens and putts for each hole once the round is finished.
 
 On a round's scorecard tap **Share image**. It makes a picture of the round: course, date, score and ± par, birdies, FWY / GIR / UP&DN / PUTTS tiles, every hole's score (circles for birdies, squares for bogeys), your goals, and the app's web address. Tap **Share…** to text or post it (iPhone, iPad and Safari on Mac), or **Save image** to download it. On iPhone or iPad you can also press and hold the picture.
 

@@ -6,11 +6,11 @@
    the guide that 💬 Ask a question reads, are updated quietly: a change there is
    not a new app version, and announcing it showed the popup on the current
    version. */
-const CACHE = 'golf-stats-v43';
+const CACHE = 'golf-stats-v44';
 // Course maps (layouts/) are kept apart, so the ones already on the device stay when the app updates.
 const MAPS = 'golf-stats-maps';
-const APP_FILES = ['./', 'index.html', 'golf.js', 'courselist.js', 'layouts.js', 'states.js', 'installguide.js'];
-const FILES = ['./', 'index.html', 'how-to.html', 'golf.js', 'courselist.js', 'layouts.js', 'states.js', 'gistsync.js', 'helpchat.js', 'installguide.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png'];
+const APP_FILES = ['./', 'index.html', 'golf.js', 'courselist.js', 'layouts.js', 'states.js', 'roundpdf.js', 'installguide.js'];
+const FILES = ['./', 'index.html', 'how-to.html', 'golf.js', 'courselist.js', 'layouts.js', 'states.js', 'roundpdf.js', 'gistsync.js', 'helpchat.js', 'installguide.js', 'manifest.webmanifest', 'icon.png', 'apple-touch-icon.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting()));

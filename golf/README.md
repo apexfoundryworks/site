@@ -26,6 +26,7 @@ A free, phone-first golf stat tracker. Pick your course from a shared course lis
 - [⋯ menu](#-menu)
 - [Course quick fill](#course-quick-fill)
 - [Clubs and GPS distances](#clubs-and-gps-distances)
+- [Email round](#email-round)
 - [Share image](#share-image)
 - [Strokes gained (estimate)](#strokes-gained-estimate)
 - [Handicap estimate](#handicap-estimate)
@@ -43,6 +44,7 @@ A free, phone-first golf stat tracker. Pick your course from a shared course lis
 | `courselist.js` | Shared course list logic with no page access (`window.GolfCourses`): scorecard paste with a row per tee, map-link coordinates, haversine miles, checks, diff, and the GitHub publish. Loaded before `golf.js` |
 | `layouts.js` | Draws course layouts as SVG from a map file (`window.GolfLayouts`), no page access. Loaded before `golf.js`, and in `APP_FILES` |
 | `states.js` | State outlines for the Scorecard tab's map (`window.GolfStates`), from the U.S. Census Bureau's public domain boundaries. Loaded before `golf.js`, and in `APP_FILES` |
+| `roundpdf.js` | The one-page PDF for Email round (`window.GolfPdf`), no page access and no library. Loaded before `golf.js`, and in `APP_FILES` |
 | `layouts/` | One map file per course and `index.json`. ODbL data, see `layouts/README.md` |
 | `sheet-script.js` | The Apps Script a player pastes into their own Google Sheet (read only, two tabs). The app shows it under **Connect a Google Sheet** |
 | `courses.json` | The shared course list players pick from. Edited in the app by the admin (see below), not by hand |
@@ -251,6 +253,13 @@ Per hole: `tee` (club off the tee; on par 3s also the club into the green), `app
 - GPS: `navigator.geolocation.watchPosition` (high accuracy) runs only while the hole screen shows an active round, and stops on other screens and when the page is hidden. Fixes with accuracy > 12 m are ignored; `gpsFix()` averages recent fixes within 6 m of the latest one.
 - **Mark ball**: the first tap stores `r.gpsFrom`; the next computes `yardsBetween()` (haversine, metres × 1.0936) and pushes a shot (club = `tee` for the first shot on a hole, then `appr`), then chains `gpsFrom` to the ball. Changing hole or finishing clears it. Shots under 5 or over 450 yds are refused as GPS errors.
 - `clubStats(holes)` / `clubsCard()` compute per club: count, average, longest, middle range (4+ shots), fairway % and miss side for tee clubs, GIR % for approach clubs. Computed on render, never stored.
+
+## Email round
+
+`emailSheet(r)` in `golf.js`, with the page from `roundpdf.js`. `GolfPdf.page(d)` lays out one US Letter page as a list of shapes; `pdf()` writes them as a PDF and `draw()` puts the same shapes on the preview canvas, so the two can't drift apart. Text uses the PDF's built-in Helvetica (no font file), which only has Western letters: others lose their accent or become `?`.
+
+- **Sending:** a web page can't attach a file to an email (`mailto:` has no attachments), so **Email…** calls `navigator.share({ files, title, text })` and the player picks Mail. iOS Mail uses the title as the subject. The file is made when the sheet opens or the choice changes, because the call has to come straight from the tap.
+- **No file sharing (Firefox):** the button is **Open email**, a `mailto:` draft with the text, and the player attaches the saved PDF.
 
 ## Share image
 

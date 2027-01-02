@@ -522,6 +522,40 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
     await page.keyboard.press('Escape');
   });
 
+  await test(D, 'email round: PDF, choices, sharing and the fallback', async () => {
+    const pdfOf = async () => { const [dl] = await Promise.all([page.waitForEvent('download'), page.locator('#sheet [data-act=emSave]').click()]); ok(/^golf-[\d-]+\.pdf$/.test(dl.suggestedFilename()), dl.suggestedFilename()); return fs.readFileSync(await dl.path(), 'latin1'); };
+    // A browser that shares files: the share call gets the PDF, a subject and the text.
+    await page.evaluate(() => { window.shared = null; Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => true }); Object.defineProperty(navigator, 'share', { configurable: true, value: async x => { window.shared = { title: x.title, text: x.text, name: x.files[0].name, type: x.files[0].type, size: x.files[0].size }; } }); });
+    await page.locator('#summary [data-act=emailRound]').click();
+    ok(await page.locator('#emPage').evaluate(c => { const d = c.getContext('2d').getImageData(0, 0, c.width, c.height).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 60 && d[i + 1] > 80) n++; return n > 5000; }), 'the preview is drawn');
+    await page.screenshot({ path: path.join(out, `${D}-5d-email.png`) });
+    await page.locator('#sheet [data-act=emSend]').click();
+    const s = await page.evaluate(() => window.shared);
+    ok(s && s.type === 'application/pdf' && s.size > 3000 && /: \d+/.test(s.title) && /Putts: \d+/.test(s.text), JSON.stringify(s));
+    const both = await pdfOf();
+    fs.writeFileSync(path.join(out, `${D}-round.pdf`), both, 'latin1');
+    ok(both.startsWith('%PDF-1.4') && both.includes('(SCORECARD)') && both.includes('(Round stats)'), 'scorecard and stats');
+    const at = +/startxref\n(\d+)/.exec(both)[1]; ok(both.slice(at, at + 4) === 'xref', 'xref offset');
+    [...both.slice(at).matchAll(/(\d{10}) 00000 n/g)].forEach((m, i) => ok(both.startsWith(`${i + 1} 0 obj`, +m[1]), 'object ' + (i + 1)));
+    await page.locator('#sheet .emwhat label', { hasText: 'Scorecard only' }).click();
+    const card = await pdfOf(); ok(card.includes('(SCORECARD)') && !card.includes('(Round stats)'), 'scorecard only');
+    ok(!/Putts/.test(await page.textContent('#emText')), 'no stats in the message');
+    await page.locator('#sheet .emwhat label', { hasText: 'Stats only' }).click();
+    const st = await pdfOf(); ok(!st.includes('(SCORECARD)') && st.includes('(Round stats)'), 'stats only');
+    // The fullest page, a group of four with long and non-Western names, still fits above the footer.
+    const fits = await page.evaluate(() => { const holes = Array.from({ length: 18 }, (_, i) => ({ n: i + 1, par: 4, yards: 400, hcp: i + 1, done: true, strokes: 5, putts: 2, fw: 'hit', gir: false, ps: [4, 3, 7] }));
+      const d = { course: 'A very long golf course name that goes on and on – Championship (North)', sub: 'x', date: 'x', tee: 'Blue/White', teeColors: ['#2c5f8a', '#ffffff'], player: 'Zoë (the \\ one)', others: ['Łukasz', '山田', 'Bartholomew-Alexander'], fin: true, parts: { card: true, stats: true }, holes, st: golf.stats(holes) };
+      const p = GolfPdf.page(d); GolfPdf.pdf(d); return { bottom: p.bottom, side: Math.max(...p.ops.filter(o => o.k === 't').map(o => o.x + o.w)), nan: p.ops.some(o => Object.values(o).some(v => typeof v === 'number' && !Number.isFinite(v))) }; });
+    ok(fits.bottom < 750 && fits.side <= 577 && !fits.nan, JSON.stringify(fits));
+    await page.keyboard.press('Escape');
+    // A browser that can't: an email draft without the file, and the sheet says so.
+    await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { configurable: true, value: () => false }));
+    await page.locator('#summary [data-act=emailRound]').click();
+    ok(/attach the file you saved/.test(await page.textContent('#sheet')) && await page.locator('#sheet [data-act=emSend]').textContent() === 'Open email', 'Firefox steps');
+    await page.evaluate(() => { delete navigator.share; delete navigator.canShare; });
+    await page.keyboard.press('Escape');
+  });
+
   await test(D, 'strokes gained card on stats with scratch/bogey switch', async () => {
     await page.locator('[data-go=stats]:visible').first().click();
     const card = page.locator('#stats .card', { hasText: 'Where your strokes go' });
@@ -620,7 +654,7 @@ for (const dev of DEVICES.filter(d => !ONLY || d.name === ONLY)) {
     await tap(page, '#menuBtn');
     const groups = await page.locator('#sheet .mgt').allTextContents();
     ok(JSON.stringify(groups) === JSON.stringify(['This round', 'Your app', 'Backup']), 'groups ' + groups);
-    for (const a of ['share', 'printFromMenu', 'editPlayers', 'settings', 'howto', 'export', 'import']) ok(await page.locator(`#sheet .mrow[data-act=${a}]`).count() === 1, 'row ' + a);
+    for (const a of ['emailRound', 'share', 'printFromMenu', 'editPlayers', 'settings', 'howto', 'export', 'import']) ok(await page.locator(`#sheet .mrow[data-act=${a}]`).count() === 1, 'row ' + a);
     await page.screenshot({ path: path.join(out, `${D}-8-menu.png`) });
     await page.locator('#sheet [data-act=editPlayers]').click();
     ok(await page.locator('#sheet [data-act=savePlayers]').count() === 1, 'Players and games opens from the menu');
