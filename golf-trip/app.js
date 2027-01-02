@@ -2,14 +2,14 @@ import { readList, readExcel, writeExcel } from './lists.js';
 import { sample } from './sample.js';
 import { MAIN, EXTRA, wrong, load, request } from './request.js';
 import { FEATURES } from './features.js';
-const VERSION = '1.22'; // the same as data-version for golf-trip on the home page
+const VERSION = '1.23'; // the same as data-version for golf-trip on the home page, and VERSION in sw.js
 
 const $ = s => document.querySelector(s), VOTES = ['Yes', 'Maybe', 'No'], TIMES = ['Morning', 'Noon–2', 'After 2'], TOP = 450;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const same = (a, b) => a.trim().toLowerCase() === b.trim().toLowerCase();
 const keep = { get(k, d) { try { return JSON.parse(localStorage.getItem('golftrip.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('golftrip.' + k, JSON.stringify(v)); } catch { /* private mode or full */ } }, del(k) { try { localStorage.removeItem('golftrip.' + k); } catch { /* private mode */ } } };
 const FILTERS = { day: 0, time: 0, max: 200, rate: 0, drive: 0, hard: 0, voter: '', votes: '', fit: '', types: ['Public', 'Resort', 'Semi-private'], flags: [], sort: 'rank:1' };
-const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '', sets: [], limits: [], todo: { list: [], hide: [] }, adding: false, edit: '' };
+const GROUP = { golfers: [], owner: false, drives: null, script: 0, paidBack: [], checks: [], voteBy: '', sets: [], limits: [], todo: { list: [], hide: [] }, adding: false, edit: '', away: '', old: false, got: 0 };
 const S = { list: null, src: null, votes: [], view: 'start', f: { ...FILTERS }, cities: [], state: '', first: '', at: '', me: keep.get('me', ''), err: '', picksort: 'votes:-1', plan: [], map: false, live: false, cal: keep.get('cal', false), q: '', notes: {}, folds: {}, ...GROUP };
 
 // ---- Where the list comes from ----
@@ -38,17 +38,85 @@ function use(list, src) {
 const save = () => keep.set('trip:' + S.src.key, { state: S.state, cities: S.cities, known: cityList().map(c => c[0]), f: S.f, first: S.first });
 function openSample() { const d = sample(); use(readList(cells(d.tabs), d.title), { kind: 'sample', key: 'sample', name: d.title }); S.first = S.list.first; keep.set('src', { kind: 'sample' }); }
 async function openSheet(id, given) {
-  const key = given || keep.get('key:' + id, ''); if (!key) throw Object.assign(new Error('This link is missing the part that says who you are. Ask the trip owner for your own link.'), { told: true });
-  const d = await ask(scriptUrl(id) + '?key=' + key); if (!d.tabs) throw new Error('bad answer');
+  const mine = keep.get('key:' + id, ''), key = given || mine, copy = key === mine ? copyOf(id) : null; if (!key) throw Object.assign(new Error('This link is missing the part that says who you are. Ask the trip owner for your own link.'), { told: true });
+  const open = d => use(readList(cells(d.tabs), d.title), { kind: 'sheet', key: 'sheet:' + id, id, pass: key, name: d.title });
+  const net = ask(scriptUrl(id) + '?key=' + key).then(d => { if (!d.tabs) throw new Error('bad answer'); return d; }); let d = null;
+  // With a copy on this device, the sheet gets a few seconds to answer. After that the copy shows, and the answer is used when it comes
+  try { d = await (copy ? Promise.race([net, pause(navigator.onLine === false ? 0 : 3500)]) : net); } catch (e) { if (e.code === 'key') forget(id); if (!copy || e.told) throw e; }
+  if (!d) {
+    open(copy); take(copy, true); S.old = true; S.got = keep.get('copyat:' + id, 0); S.away = navigator.onLine === false ? 'off' : 'wait'; keep.set('src', { kind: 'sheet', id }); const src = S.src; asking = true;
+    net.then(d => { if (S.src === src) { catchUp(d); calm(); } }, e => { if (S.src === src) { S.away = 'off'; showAway(); if (e.told) { if (e.code === 'key') forget(id); toast(e.message, 9000); } } }).finally(() => { asking = false; }); return;
+  }
   use(readList(cells(d.tabs), d.title), { kind: 'sheet', key: 'sheet:' + id, id, pass: key, name: d.title }); take(d); save(); keep.set('key:' + id, key);
   keep.set('src', { kind: 'sheet', id });
 }
 function openFileList(list, name) { use(list, { kind: 'file', key: 'file:' + name, name }); keep.set('src', { kind: 'file' }); }
 
 // What the sheet says about the group. The owner also gets everyone's links.
-function take(d) {
+function take(d, copied) { // copied: it's this device's copy, not news from the sheet
+  if (!copied) remember(d);
   S.me = d.me.name; S.owner = d.me.owner; S.script = d.script || 0; keep.set('role', S.owner ? 'owner' : 'golfer'); S.golfers = d.golfers; if (!paying) S.paidBack = d.paidBack || []; S.checks = d.checks || []; S.voteBy = d.voteBy || ''; takeSets(d); S.votes = d.votes; if (!planTimer) S.plan = d.plan; if ('drives' in d) S.drives = d.drives;
   const mine = (d.golfers.find(g => g[0] === d.me.name)?.[2] || '').match(/&key=(\w+)$/); if (mine && mine[1] !== S.src.pass) { S.src.pass = mine[1]; keep.set('key:' + S.src.id, mine[1]); }
+}
+
+// ---- Without a signal ---- each device keeps the last answer from the sheet, and opens from it when the sheet can't be reached.
+// S.away is '' when up to date, 'wait' while the sheet is still answering, and 'off' without a connection. Nothing can be changed until it's '' again,
+// so an old copy never overwrites what's in the sheet. The copy leaves out the other golfers' links
+let held = {}, missed = 0, asking = false; const VISIT = 30 * 6e4, pause = ms => new Promise(r => setTimeout(r, ms));
+const copyOf = id => { if (held.id !== id) held = { id, d: keep.get('copy:' + id, null) }; return held.d; };
+const forget = id => { for (const k of ['copy:', 'copyat:', 'base:']) keep.del(k + id); held = {}; };
+function remember(d) {
+  const id = S.src.id, old = copyOf(id), at = keep.get('copyat:' + id, 0), now = Date.now(), d2 = { ...old, ...d, golfers: d.golfers.map(g => [g[0], g[1]]) }; delete d2.lost; delete d2.left;
+  if (old && !same(old.me.name, d.me.name)) keep.del('base:' + id); else if (old && now - at > VISIT) keep.set('base:' + id, { at, was: snap(old) }); // a new visit: what's new is counted from the end of the last one
+  S.away = ''; S.got = now; missed = 0; if (!d2.tabs) return;
+  try { if (!old || JSON.stringify(old) !== JSON.stringify(d2)) localStorage.setItem('golftrip.copy:' + id, JSON.stringify(d2)); localStorage.setItem('golftrip.copyat:' + id, now); held = { id, d: d2 }; } catch { forget(id); } // full, or a private window
+}
+const stamped = at => { const d = new Date(at), t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); return iso(d) === today() ? t : `${nice(d, { weekday: 'short', month: 'short', day: 'numeric' })}, ${t}`; };
+function showAway() { const x = $('#away'); if (x) x.innerHTML = S.src?.kind !== 'sheet' || !S.away ? '' : `<p><b>${S.away === 'wait' ? 'Checking for changes.' : 'No connection.'}</b> This is your trip as of ${stamped(S.got)}.${S.away === 'off' ? ' <button type="button" class="link" data-act="retry">Try again</button>' : ''}</p>`; }
+function blocked() {
+  if (S.src.kind !== 'sheet' || !S.away) return false;
+  toast(S.away === 'wait' ? 'Still checking for changes, so that wasn’t saved. Try again in a moment.' : 'No connection, so that wasn’t saved. Try again when you have a signal.', 5000); refresh(); return true;
+}
+// The sheet answered after the saved copy was shown. New courses or prices need the whole list read again
+function catchUp(d) {
+  const id = S.src.id, old = copyOf(id), fresh = JSON.stringify([old?.title, old?.tabs]) !== JSON.stringify([d.title, d.tabs]); if (!fresh) { S.old = false; return take(d); }
+  const { at, q, notes, first, adding, edit } = S; use(readList(cells(d.tabs), d.title), { ...S.src, name: d.title }); Object.assign(S, { at, q, notes, adding, edit }); if (first) S.first = first; take(d); save();
+}
+
+// ---- What changed since the last visit ---- a visit ends when the app hasn't been looked at for half an hour
+const snap = d => ({ votes: d.votes, plan: d.plan, golfers: d.golfers.map(g => g[0]), voteBy: d.voteBy || '', stay: d.drives?.stay?.address || '', limits: d.limits || [], courses: d.tabs ? readList(cells(d.tabs), d.title).courses.map(c => c.name) : [] });
+// Each one is [what changed, the screen to see it on]. What you did yourself isn't news, and only the owner changes the plan
+function whatsNew() {
+  const base = S.src.kind === 'sheet' && !S.away && keep.get('base:' + S.src.id, null); if (!base?.was) return null;
+  const was = base.was, out = [], add = (t, v) => out.push([t, v]), others = S.golfers.map(g => g[0]).filter(n => !same(n, S.me)), known = n => was.golfers.some(x => same(x, n)), had = v => was.votes.find(x => x[1] === v[1] && same(x[0], v[0])) || [];
+  for (const n of others) {
+    if (!known(n)) add(`${n} joined the trip`, 'picks');
+    const mine = S.votes.filter(v => same(v[0], n)), v = mine.filter(x => x[2] && x[2] !== had(x)[2]), notes = mine.filter(x => x[3] && x[3] !== (had(x)[3] || ''));
+    if (v.length === 1) add(`${n} said ${v[0][2].toLowerCase()} to ${v[0][1]}`, 'picks'); else if (v.length) add(`${n} voted on ${v.length} courses`, 'picks');
+    if (notes.length === 1) add(`${n} left a note on ${notes[0][1]}: “${notes[0][3]}”`, 'picks'); else if (notes.length) add(`${n} left ${notes.length} notes`, 'picks');
+    const lim = l => JSON.stringify(l.find(x => same(x[0], n)) ? limitsOf(l.find(x => same(x[0], n))[1]) : 0); if (lim(S.limits) !== '0' && lim(S.limits) !== lim(was.limits)) add(`${n} ${lim(was.limits) === '0' ? 'set' : 'changed'} their limits`, 'list');
+  }
+  if (!S.owner) {
+    const on = r => { const d = tripDays().find(x => x.key === r[0]); return d?.on ? nice(day(d.on), { weekday: 'long' }) : r[0]; }, old = [...was.plan], pairs = S.plan.map(r => { let i = old.findIndex(x => x[2] === r[2] && x[0] === r[0]); return [r, i < 0 ? null : old.splice(i, 1)[0]]; }).map(([r, o]) => { const i = o ? -1 : old.findIndex(x => x[2] === r[2] && !S.plan.some(y => y[0] === x[0] && y[2] === x[2])); return [r, o || (i < 0 ? null : old.splice(i, 1)[0])]; });
+    for (const [r, o] of pairs) {
+      const tee = r[1] ? `, ${clock(r[1])}` : '', me = x => !x[8] || x[8].split(', ').some(n => same(n, S.me));
+      if (!o) { add(`${r[2]} is ${r[4] ? 'booked' : 'on the plan'} for ${on(r)}${tee}`, 'plan'); continue; }
+      if (o[0] !== r[0]) add(`${r[2]} moved to ${on(r)}${tee}`, 'plan'); else if (r[4] && !o[4]) add(`${r[2]} is booked for ${on(r)}${tee}`, 'plan'); else if (o[4] && !r[4]) add(`${r[2]} on ${on(r)} isn’t booked any more`, 'plan'); else if (r[1] && r[1] !== o[1]) add(`${on(r)}’s tee time at ${r[2]} is ${o[1] ? 'now ' : ''}${clock(r[1])}`, 'plan');
+      if (me(r) !== me(o)) add(me(r) ? `You’re now playing ${r[2]} on ${on(r)}` : `You’re no longer playing ${r[2]} on ${on(r)}`, 'plan');
+    }
+    for (const o of old) add(`${o[2]} is off the plan for ${on(o)}`, 'plan');
+    if (S.voteBy && S.voteBy !== was.voteBy) add(`Votes are due ${nice(day(S.voteBy), { weekday: 'long', month: 'short', day: 'numeric' })}`, 'picks');
+    if (stay()?.address && stay().address !== was.stay) add('Where you’re staying has changed', 'start');
+    const more = was.courses.length ? S.list.courses.filter(c => !was.courses.includes(c.name)) : []; if (more.length) add(more.length === 1 ? `${more[0].name} is new on the list` : `${more.length} new courses are on the list`, 'list');
+  }
+  if (!out.length) return null; const n = since(iso(new Date(base.at)));
+  return { l: out, from: n < 1 ? new Date(base.at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : n === 1 ? 'yesterday' : n < 7 ? nice(new Date(base.at), { weekday: 'long' }) : nice(new Date(base.at)) };
+}
+const NEWSON = ['start', 'today', 'list', 'review', 'picks', 'plan'], SCREEN = { start: 'Location', list: 'Narrow down', picks: 'Picks', plan: 'Day plan' };
+function showNews() {
+  const x = NEWSON.includes(S.view) ? whatsNew() : null, l = x?.l || [], full = S.newsall || l.length <= 4, to = [...new Set(l.map(i => i[1]))].filter(v => v !== S.view);
+  $('#news').innerHTML = !x ? '' : ['start', 'today'].includes(S.view) ? `<section class="panel" aria-labelledby="news-title"><h2 id="news-title">New since ${esc(x.from)}</h2><ul>${(full ? l : l.slice(0, 3)).map(i => `<li>${esc(i[0])}</li>`).join('')}</ul><div class="acts"><button type="button" class="btn go" data-act="gotnews">Got it</button>${full ? '' : `<button type="button" class="link" data-act="allnews">Show all ${l.length}</button>`}${to.map(v => `<button type="button" class="link" data-act="go" data-to="${v}">${SCREEN[v]}</button>`).join('')}</div></section>`
+    : `<p><b>${l.length} ${l.length === 1 ? 'change' : 'changes'} since ${esc(x.from)}.</b> <button type="button" class="link" data-act="seenews">See ${l.length === 1 ? 'it' : 'them'}</button></p>`;
 }
 
 // ---- My trips ---- each Google Sheet trip opened on this device: what its card shows. The sheets hold everything else
@@ -82,21 +150,21 @@ const golfers = () => [...new Map(S.votes.map(v => [v[0].toLowerCase(), v[0]])).
 const put = (c, v, note = noteOf(c)) => { S.votes = S.votes.filter(x => !(x[1] === c && same(x[0], S.me))); if (v || note) S.votes.push([S.me, c, v, note]); };
 let waiting = Promise.resolve(), busy = 0;
 async function vote(c, v, toggle = true) {
-  if (!S.me && !await askName()) return false;
+  if (!S.me && !await askName() || blocked()) return false;
   const was = voteOf(c), to = toggle && was === v ? '' : v, src = S.src; put(c, to); draw();
   if (src.kind !== 'sheet') { keep.set('votes:' + src.key, S.votes); return true; }
   send({ course: c, vote: to }, () => { if (voteOf(c) === to) put(c, was); }, `Your vote for ${c} didn’t reach the sheet. Check your connection and vote again.`);
   return true;
 }
 async function saveNote(c, text) {
-  if (!S.me && !await askName()) { S.notes[c] = text; return draw(); }
+  if (!S.me && !await askName() || blocked()) { S.notes[c] = text; return draw(); }
   const was = noteOf(c), to = text.replace(/\s+/g, ' ').replace(/^[\s=+\-@']+/, '').trim().slice(0, 200), src = S.src; delete S.notes[c]; put(c, voteOf(c), to); draw(); toast(to ? 'Note saved.' : 'Note removed.');
   if (src.kind !== 'sheet') return keep.set('votes:' + src.key, S.votes);
   send({ course: c, note: to }, () => { if (noteOf(c) === to) put(c, voteOf(c), was); S.notes[c] = text; }, 'Your note didn’t reach the sheet. Check your connection and save it again.');
 }
 // Changes go to the sheet one at a time. When one fails, the screen goes back to how it was.
 function send(body, undo, fail) {
-  const src = S.src; busy++;
+  if (blocked()) { undo?.(); draw(); return Promise.resolve(null); } const src = S.src; busy++;
   return waiting = waiting.then(async () => {
     try { const d = await ask(scriptUrl(src.id), { key: src.pass, ...body }); if (S.src === src && busy === 1) { take(d); calm(); } return d; }
     catch (e) { if (S.src === src) { undo?.(); draw(); } toast(e.told ? e.message : fail, 7000); return null; }
@@ -106,8 +174,8 @@ function send(body, undo, fail) {
 const typing = () => document.activeElement?.matches?.('#view input:not([type=checkbox], [type=range]), #view select');
 function calm() { if (typing()) S.stale = true; else draw(); } // never redraw under someone who is typing
 async function refresh() {
-  const src = S.src; if (src?.kind !== 'sheet' || busy || planTimer || document.hidden) return;
-  try { const d = await ask(scriptUrl(src.id) + '?votes=1&key=' + src.pass), now = () => JSON.stringify([S.votes, S.golfers, S.plan, S.paidBack, S.checks, S.voteBy, S.script, S.sets, S.limits, S.todo]); if (S.src !== src || busy || planTimer) return; const was = now(); take(d); if (now() !== was) calm(); } catch (e) { if (e.code === 'key') toast(e.message, 9000); /* otherwise the next try may work */ }
+  const src = S.src; if (src?.kind !== 'sheet' || busy || planTimer || document.hidden || asking) return; asking = true;
+  try { const d = await ask(scriptUrl(src.id) + (S.old ? '?' : '?votes=1&') + 'key=' + src.pass), now = () => JSON.stringify([S.votes, S.golfers, S.plan, S.paidBack, S.checks, S.voteBy, S.script, S.sets, S.limits, S.todo]); if (S.src !== src || busy || planTimer) return; const was = now(), back = S.away || Date.now() - S.got > VISIT; if (S.old) catchUp(d); else take(d); if (back || now() !== was) calm(); } catch (e) { if (S.src !== src) return; if (e.code === 'key') { forget(src.id); toast(e.message, 9000); } else if (!e.told && (++missed > 1 || S.away || navigator.onLine === false)) { S.away = 'off'; showAway(); showNews(); } /* the next try may work */ } finally { asking = false; }
 }
 
 // ---- Numbers and dates ----
@@ -149,7 +217,7 @@ function costOf([key, time, name, cost]) {
 let planTimer = 0, planWas = null;
 function savePlan(next) {
   if (S.src.kind !== 'sheet') { S.plan = next; return keep.set('plan:' + S.src.key, next); }
-  planWas ??= S.plan; S.plan = next; clearTimeout(planTimer); planTimer = setTimeout(sendPlan, 500);
+  if (blocked()) { draw(); return false; } planWas ??= S.plan; S.plan = next; clearTimeout(planTimer); planTimer = setTimeout(sendPlan, 500);
 }
 function sendPlan() {
   if (!planTimer) return; clearTimeout(planTimer); planTimer = 0; const was = planWas, now = S.plan; planWas = null;
@@ -251,7 +319,7 @@ function fillPlan() {
   if (!empty.length || !best.length) return toast(empty.length ? 'No more courses with a yes. Vote yes on a few first.' : 'Every day already has a round.', 5000);
   let win = null; const price = (c, d) => costOf([d.key, '', c.name, ''])[0] ?? 1e4;
   (function put(left, days, got, sum) { if (!left.length) { if (!win || sum < win.sum) win = { sum, got }; return; } days.forEach((d, i) => put(left.slice(1), days.filter((_, j) => j !== i), [...got, [d.key, '', left[0].name, '', false]], sum + price(left[0], d))); })(best, empty, [], 0);
-  savePlan([...S.plan, ...win.got]); draw(); toast('Filled in from the votes, at the lowest total price.');
+  if (savePlan([...S.plan, ...win.got]) === false) return; draw(); toast('Filled in from the votes, at the lowest total price.');
 }
 
 // ---- Where you're staying, drive times and the map ----
@@ -747,7 +815,7 @@ function draw() {
   const stack = $('.stack')?.scrollTop, typed = [...document.querySelectorAll('[data-keep]')].filter(x => x.value !== x.defaultValue).map(x => [x.id, x.dataset.keep, x.value]); S.stale = false;
   if (S.src.kind === 'sheet' && S.list) noteTrip(S.src.id, { ...listOf(S.list, S.src.name), ...cardOf({ me: { name: S.me, owner: S.owner }, votes: S.votes, plan: S.plan }) });
   $('#help').href = 'how-to.html#' + helpFor();
-  $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p><p class="legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="/terms/" target="_blank" rel="noopener">Terms</a> · <a href="how-to.html#privacy">Privacy</a></p>`; showDue(); showHome(); showNeeds();
+  $('#view').innerHTML = views[S.view]() + `<p class="version">Golf Trip Planner, version ${VERSION}</p><p class="legal">© 2026 Apex Foundry Works. All rights reserved. · <a href="/terms/" target="_blank" rel="noopener">Terms</a> · <a href="how-to.html#privacy">Privacy</a></p>`; showDue(); showHome(); showNeeds(); showAway(); showNews();
   const trip = onTrip() || S.view === 'today'; $('#steps').classList.toggle('six', trip); // on a phone Today takes Location's place, which is still in Features
   $('#steps').innerHTML = [...(trip ? [['today', 'Today']] : []), ['start', 'Location'], ['list', 'Narrow down'], ['review', 'Go through'], ['picks', 'Picks'], ['plan', 'Day plan']].map(([k, t]) => `<button type="button" data-act="go" data-to="${k}"${k === S.view ? ' aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true"><path d="${TABS[k]}"/></svg>${t}</button>`).join('');
   $('#who').innerHTML = S.me ? `<span class="as">Voting as </span><strong>${esc(S.me)}</strong>` : 'Add your name';
@@ -880,13 +948,15 @@ $('#paste').addEventListener('submit', e => {
 
 // ---- What the buttons do ----
 const acts = {
-  renewapp: async () => { sendPlan(); await waiting; await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); location.reload(); },
+  renewapp: async () => { sendPlan(); await waiting; toast('Getting the new version…', 20000); await newFiles(true); await Promise.all(FILES.map(f => fetch(f, { cache: 'reload' }).catch(() => {}))); location.reload(); },
   more: () => more(!$('#tools.open')), nohome: () => { keep.set('nohome', 1); showHome(); },
   features: d => features(d.to === 'back' && wasAt), newonly: d => { newOnly = !!d.to; features(); }, slide: d => { const l = $('.slides'); l.scrollTo({ left: (slideAt(l) + +d.n) * l.clientWidth, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth' }); }, take: d => { $('#menu').close(); go(d.to); }, close: () => $('#menu').close(), closehelp: () => $('#helpbox').close(), clearask: () => { keep.del('request'); S.asked = ''; draw(); $('#r-city').focus(); }, feature: d => showFeature(d.c),
   go: d => go(d.to), who: () => S.src.kind === 'sheet' ? toast(`Your link votes as ${S.me}. Not you? Ask the trip owner for your own link.`, 6000) : askName(),
   map: () => { S.map = !S.map; draw(); }, fill: () => fillPlan(),
   unplan: d => { savePlan(S.plan.filter((_, i) => i !== +d.i)); draw(); },
   tee: d => { const l = (d.i === '*' ? teeTimes().filter(playing) : [S.plan[+d.i]]).map(teeEvent); download(new Blob([calendar(l)], { type: 'text/calendar' }), l.length === 1 ? `Tee time ${l[0].name}.ics`.replace(/[\\/:*?"<>|]/g, '-') : 'Golf tee times.ics'); toast('Open the file to add it to your calendar.', 5000); },
+  retry: () => { toast('Checking…'); refresh().then(() => toast(S.away ? 'Still no connection.' : 'You’re up to date.')); },
+  gotnews: () => { keep.set('base:' + S.src.id, null); S.newsall = false; showNews(); }, allnews: () => { S.newsall = true; showNews(); }, seenews: () => { go(onTrip() ? 'today' : 'start'); $('#news').scrollIntoView({ block: 'center' }); },
   needs: () => { const v = onTrip() ? 'today' : 'start'; if (S.view !== v) go(v); const x = $('#needspanel'); x?.scrollIntoView({ block: 'start' }); $('#needs-title')?.focus({ preventScroll: true }); },
   hideneed: d => saveTodo({ ...S.todo, hide: [...S.todo.hide, d.c] }), unhideneeds: () => saveTodo({ ...S.todo, hide: [] }),
   addtodo: () => { S.adding = true; S.edit = ''; draw(); $('#todotext').focus(); }, edittodo: d => { S.adding = true; S.edit = d.c; draw(); $('#todotext').value = $('#todotext').defaultValue; $('#tododay').value = $('#tododay').defaultValue; $('#todotext').focus(); }, canceltodo: () => { S.adding = false; S.edit = ''; draw(); $('[data-act="addtodo"]').focus(); },
@@ -924,7 +994,7 @@ const acts = {
   trip: d => d.id ? openTrip(d.id, '', d.to) : S.src.kind === 'file' ? go(d.to) : (async () => { const f = keep.get('file', null); if (!f) return; sendPlan(); await waiting; openFileList(f.list, f.name); go(d.to); })(),
   droptrip: d => {
     const t = myTrips().find(x => x.id === d.id) || {}; if (!confirm(`Take ${t.name || 'this trip'} off this list? Nothing changes in its Google Sheet, and your votes stay. To get it back, open your own link again.${t.owner ? ' Yours is in the sheet’s Golfers tab.' : ''}`)) return;
-    (async () => { const on = S.src.kind === 'sheet' && S.src.id === d.id; if (on) { sendPlan(); await waiting; openSample(); } keep.set('trips', keep.get('trips', []).filter(x => x.id !== d.id)); keep.del('key:' + d.id); keep.del('trip:sheet:' + d.id); if (on) history.replaceState({ v: 'trips' }, '', address()); draw(); toast('It’s off your list.'); })();
+    (async () => { const on = S.src.kind === 'sheet' && S.src.id === d.id; if (on) { sendPlan(); await waiting; openSample(); } keep.set('trips', keep.get('trips', []).filter(x => x.id !== d.id)); keep.del('key:' + d.id); forget(d.id); keep.del('trip:sheet:' + d.id); if (on) history.replaceState({ v: 'trips' }, '', address()); draw(); toast('It’s off your list.'); })();
   },
   sample: () => { openSample(); S.view = 'start'; history.replaceState({ v: 'start' }, '', address()); draw(); scrollTo(0, 0); },
   copyscript: () => script ? copy(script, 'Script copied. Next, open Apps Script from your Google Sheet and paste it there.') : toast('The script is still loading. Please try again.'),
@@ -1035,14 +1105,22 @@ document.addEventListener('visibilitychange', () => { if (document.hidden || see
 
 // ---- A newer version: a browser can keep an old copy, so the app looks at the site's own and offers to reload ----
 const FILES = ['./', 'app.js', 'lists.js', 'sample.js', 'style.css', 'sheet-script.js', 'how-to.html', 'help.js', 'request.js', 'features.js', 'golf-trip-starter.xlsx'];
-let looked = 0;
+let looked = 0, newest = '';
 async function lookForNew() {
   if (document.hidden || Date.now() - looked < 6e5) return; looked = Date.now();
   try {
-    const r = await fetch('app.js', { cache: 'no-cache' }), v = r.ok && ((await r.text()).match(/^const VERSION = '([\d.]+)'/m) || [])[1]; if (!v) return;
-    const n = x => x.split('.').reduce((t, p) => t * 1000 + +p, 0), x = $('#new'); if (x) x.innerHTML = n(v) > n(VERSION) ? `<p><b>Version ${v} is ready.</b> <button type="button" class="link" data-act="renewapp">Reload</button></p>` : '';
+    const r = await fetch('app.js?now', { cache: 'no-cache' }), v = r.ok && ((await r.text()).match(/^const VERSION = '([\d.]+)'/m) || [])[1]; if (!v) return;
+    const n = x => x.split('.').reduce((t, p) => t * 1000 + +p, 0), x = $('#new'); newest = v; if (n(v) > n(VERSION)) newFiles(); if (x) x.innerHTML = n(v) > n(VERSION) ? `<p><b>Version ${v} is ready.</b> <button type="button" class="link" data-act="renewapp">Reload</button></p>` : '';
   } catch { /* offline: look again later */ }
 }
+// The saved copy of the app is sw.js's work. It fetches a new version whole. If it can't, the saved copy goes, and the page comes from the site
+if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(() => {});
+async function newFiles(must) {
+  const r = await navigator.serviceWorker?.getRegistration().catch(() => null); if (!r) return; const was = r.active;
+  try { await r.update(); const w = r.installing || r.waiting; if (w) await Promise.race([new Promise(ok => { w.onstatechange = () => /activated|redundant/.test(w.state) && ok(); }), pause(15000)]); } catch { /* no connection */ }
+  if (must && r.active === was && navigator.onLine !== false && !await caches.has('golf-trip-' + newest)) { for (const k of await caches.keys()) if (k.startsWith('golf-trip-')) await caches.delete(k); await r.unregister(); }
+}
+addEventListener('online', () => refresh()); addEventListener('offline', () => { if (S.src?.kind === 'sheet' && !S.away) { S.away = 'off'; showAway(); showNews(); } });
 document.addEventListener('visibilitychange', lookForNew); setInterval(lookForNew, 6e5);
 
 // ---- Start: an invite link, then whatever was used last, then the sample courses ----
