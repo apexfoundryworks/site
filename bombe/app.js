@@ -1,7 +1,7 @@
 // The Bombe page: five steps from a message nobody can read to its plain text. solver.js does the
 // breaking, in workers, so that the page stays smooth.
 
-import { Enigma, groups, letter, letters, text, typed, writeSheet } from '../enigma/engine.js';
+import { ARMY, Enigma, groups, letter, letters, text, typed, writeSheet } from '../enigma/engine.js';
 import { copy, el, showReading, toast } from '../enigma/ui.js';
 import examples, { typedText } from './examples.js';
 import { layOut } from './graph.js';
@@ -17,6 +17,7 @@ const NAMES = { message: 'Message', guess: 'Guess', menu: 'Menu', bombe: 'Bombe'
 /** Seconds spent showing one rotor order in the first run through all 60, and each later run with
  *  all 60 at once. Later runs only differ in when the rotors turn over. */
 const SPEEDS = { Slow: [4, 4], Normal: [.4, 1], 'Full speed': [0, 0] };
+const SHOWN = 10;   // how many of the later runs are slowed down to watch
 const random = n => Math.floor(Math.random() * n);
 function shuffled(a) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = random(i + 1); [a[i], a[j]] = [a[j], a[i]]; } return a; }
 
@@ -28,11 +29,13 @@ const s = {
 };
 const idle = () => ({
   phase: 'ready', rotors: ['I', 'II', 'III'], turnover: turnovers(1)[0], place: s.place, orders: 0, stops: 0, lines: [], best: null, bestStop: null,
-  allAtOnce: false, pace: 0, began: 0, stage: '', progress: 0,
+  allAtOnce: false, pace: 0, began: 0, stage: '', progress: 0, pass: 0, passes: 0, left: 0,
 });
 let run = idle(), ticket = 0;
 
-const save = () => store.set({ text: s.text, guess: s.guess, reflector: s.reflector, noGuess: s.noGuess, place: s.place, isExample: s.isExample });
+const save = () => store.set({ text: s.text, guess: s.guess, reflector: s.reflector, noGuess: s.noGuess, place: s.place, isExample: s.isExample, step: s.step, answer: answer() });
+/** What is worth keeping of a finished search, so that a reload does not throw the answer away. */
+const answer = () => run.best && run.phase !== 'running' ? { phase: run.phase, rotors: run.rotors, turnover: run.turnover, place: run.place, orders: run.orders, stops: run.stops, best: run.best, bestStop: run.bestStop } : null;
 /** Takes in a changed message or guess. */
 function edited() {
   s.cipher = typed(s.text).slice(0, LONGEST);
@@ -129,14 +132,21 @@ async function start() {
   if (!live()) return;
   if (run.phase === 'running') run.phase = 'failed';
   // Once it is broken the workers, and the memory they use, can go.
-  stopWorkers(); render();
+  stopWorkers(); save(); render();
 }
 
 async function search(live) {
   const { cipher, word, reflector } = s;
-  for (const [n, { place, turnover }] of plan(s.places, s.place, word.length).entries()) {
+  const passes = plan(s.places, s.place, word.length);
+  let since = 0;
+  for (const [n, { place, turnover }] of passes.entries()) {
+    // The first pass may be slowed down to watch, so the time left is judged by the ones after it.
+    if (n === 1) since = performance.now();
+    Object.assign(run, { pass: n + 1, passes: passes.length, progress: n / passes.length });
+    if (n > 3) run.left = (performance.now() - since) / (n - 1) * (passes.length - n);
     for (let next = 0; next < ORDERS.length;) {
-      const all = s.speed === 'Full speed' || n > 0, end = all ? ORDERS.length : next + 1, seconds = SPEEDS[s.speed][n ? 1 : 0];
+      const all = s.speed === 'Full speed' || n > 0, end = all ? ORDERS.length : next + 1, 
+        seconds = n > SHOWN ? 0 : SPEEDS[s.speed][n ? 1 : 0];   // after that, watching would only hold up the answer
       Object.assign(run, { allAtOnce: all, pace: seconds, place, turnover, rotors: ORDERS[next], began: performance.now() });
       refresh();
       const jobs = [];
@@ -169,16 +179,17 @@ function take(results) {
 async function hunt(live) {
   const { cipher, reflector } = s;
   run.allAtOnce = true;
+  const began = performance.now();
   run.stage = 'Counting letters at every rotor position, and looking for cables';
   // 1. Every position of every rotor order, without cables, then a quick look for cables at the best.
   const found = await Promise.all(ORDERS.map((_, order) => work('hunt', { order, reflector, cipher }).then(r => {
-    if (live()) { run.orders++; run.progress = run.orders / 60 * .85; run.rotors = ORDERS[order]; refresh(); }
+    if (live()) { run.orders++; run.progress = run.orders / 60 * .85; if (run.orders > 5) run.left = (performance.now() - began) / run.orders * (60 - run.orders); run.rotors = ORDERS[order]; refresh(); }
     return r;
   })));
   if (!live()) return;
   // 2. The full work on the most promising, best first, until one reads as language.
   const top = found.flat().sort((a, b) => b.bunched - a.bunched).slice(0, 300);
-  run.stage = 'Reading the most promising settings';
+  run.stage = 'Reading the most promising settings'; run.left = 0;
   for (let from = 0; from < top.length; from += 24) {
     const batch = top.slice(from, from + 24);
     const tried = await Promise.all(batch.map(candidate => work('solve', { candidate, reflector, cipher })));
@@ -211,6 +222,23 @@ const story = () => ({
     ? 'The letter counts gave the rotors and their positions. The cables and ring settings came from trial and error until the whole message read as language.'
     : 'The drum position gives the rotors and most of the cables. The rest comes from trying ring settings and spare cables until the whole message reads as language.',
 })[s.step];
+/** A rough time, since a browser's speed goes up and down. */
+function about(ms) {
+  const m = ms / 60000;
+  return m < 1 ? 'less than a minute' : m < 1.5 ? 'about a minute' : m < 90 ? `about ${m < 10 ? Math.round(m) : Math.round(m / 5) * 5} minutes` : `about ${Math.round(m / 60)} hours`;
+}
+/** True if this is the message now on the Enigma page, and its machine is an M4 that no Enigma I can match. */
+function fromM4() {
+  try {
+    const e = JSON.parse(localStorage.getItem('enigma.state')), f = e?.machine?.fourth;
+    if (!f || !Enigma.valid(e.machine) || !s.cipher.length || e.typed.length !== typed(s.text).length) return false;
+    // Beta with reflector B, or Gamma with C, at rest: the M4 then works like an Enigma I.
+    if (f.ring === f.position && f.kind === { B: 'Beta', C: 'Gamma' }[e.machine.reflector] && e.machine.rotors.every(r => ARMY.includes(r))) return false;
+    const m = new Enigma(e.machine);
+    m.windows = e.start;
+    return text(m.encipher(letters(e.typed)).slice(0, LONGEST)) === text(s.cipher);
+  } catch { return false; }
+}
 function blocked() {
   if (s.step === 'message' && !messageIsReady()) return 'The message needs at least 40 letters.';
   if (s.step !== 'guess') return '';
@@ -235,13 +263,15 @@ const views = {
   message() {
     const box = el('textarea', { 'aria-label': 'Intercepted message', spellcheck: 'false', autocomplete: 'off', autocapitalize: 'characters', oninput: () => { s.text = box.value; edited(); refresh(); } });
     const count = el('p', { class: 'dim' }), example = el('p', { style: 'color:var(--amber)' }, '✓ This is a practice message.');
+    const m4 = el('p', { class: 'wrong', role: 'status' });
     const names = [...new Set(examples.map(e => e.group))];
     const pick = el('select', { 'aria-label': 'New practice message', onchange: () => { loadExample(examples[pick.value]); pick.value = ''; render(); } },
       el('option', { value: '' }, 'New practice message…'), names.map(g => el('optgroup', { label: g }, examples.map((e, i) => e.group === g && el('option', { value: i }, e.name)))));
     return [el('div', { class: 'two' },
-      paper('Intercepted message', box, count),
+      paper('Intercepted message', box, count, m4),
       el('div', {}, el('h2', {}, 'Use your own'),
         el('p', {}, 'On the ', el('a', { href: '../enigma/' }, 'Enigma page'), ', type a message and press Copy. Then paste it here. Longer messages are easier to break: aim for 80 letters or more.'),
+        el('p', { class: 'dim' }, 'Use the Enigma I (army). The Bombe cannot break the M4 of the U-boats, which has a fourth rotor.'),
         button('Clear the message', () => { s.text = s.guess = ''; s.noGuess = false; edited(); render(); $('view').querySelector('textarea').focus(); }),
         el('hr'), el('h2', {}, 'Or practise'),
         el('p', {}, 'Get a message made with random settings. The page forgets the settings right away, so the break is real.'), pick, example)),
@@ -250,6 +280,8 @@ const views = {
       const n = s.cipher.length;
       count.textContent = `${n.toLocaleString()} letters${typed(s.text).length > LONGEST ? `. Only the first ${LONGEST.toLocaleString()} are used.` : ''}`;
       example.hidden = !s.isExample;
+      m4.hidden = !fromM4();
+      m4.textContent = m4.hidden ? '' : 'This message comes from the M4 on your Enigma page. The Bombe only breaks the Enigma I, so it will not find the answer.';
     }];
   },
 
@@ -303,7 +335,7 @@ const views = {
       verdict.className = bad.length ? 'wrong' : 'good';
       verdict.textContent = `Letter ${place + 1}: ` + (bad.length ? `impossible, ${bad.length} letter${bad.length === 1 ? ' matches' : 's match'} itself` : 'possible, no letter matches itself');
       for (const [k, v] of [['min', 1], ['max', all], ['now', place + 1], ['text', verdict.textContent]]) strip.setAttribute('aria-value' + k, v);
-      total.textContent = `${s.places.length} of ${all} places are possible. ` + (s.isExample ? 'This practice guess started out in the right place.' : "If you don't know the place, leave it at the first one. The Bombe tries the others afterwards.");
+      total.textContent = `${s.places.length} of ${all} places are possible. ` + (s.isExample ? 'This practice guess started out in the right place.' : "If you don't know the place, leave it at the first one. The Bombe tries the others afterwards, which can take many minutes.");
     }];
   },
 
@@ -333,25 +365,28 @@ const views = {
   bombe() {
     const bank = el('canvas', { id: 'bank', role: 'img', 'aria-label': 'The front of the Bombe' });
     const go = button('', () => { if (run.phase === 'running') { clearRun(); render(); } else start(); }, { class: 'main' });
-    const status = el('p', { role: 'status' }), counts = el('p'), assumed = el('p', { class: 'dim' }), bar = el('progress', { max: 1, 'aria-label': 'Progress' });
+    const status = el('p', { role: 'status' }), counts = el('p'), assumed = el('p', { class: 'dim' }), bar = el('progress', { max: 1, 'aria-label': 'Progress' }), time = el('p');
     const speed = !s.noGuess && segments('Speed', Object.keys(SPEEDS), () => s.speed, v => { s.speed = v; });
     const reflector = el('div', {}, el('div', { class: 'row' }, 'Reflector', segments('Reflector', ['A', 'B', 'C'], () => s.reflector, v => { if (v !== s.reflector) { s.reflector = v; clearRun(); save(); refresh(); } })),
       el('p', { class: 'dim' }, el('small', {}, 'Leave the reflector on B, unless the sender used another.')));
     const empty = el('p', { class: 'dim' }, s.noGuess ? 'The most promising settings are written here as they are read.' : 'When the drums stop, the position is written here. Most stops are chance. The right one turns the message into words.');
     const log = el('ul', { class: 'log', tabindex: 0, 'aria-label': 'Stops' });
     let shown = null;
-    return [[bank, el('div', { class: 'bombe' }, el('div', {}, el('div', { class: 'row' }, go, speed), status, bar, counts, assumed, reflector), paper('Stops', empty, log))], () => {
+    return [[bank, el('div', { class: 'bombe' }, el('div', {}, el('div', { class: 'row' }, go, speed), status, bar, time, counts, assumed, reflector), paper('Stops', empty, log))], () => {
       const { phase } = run, order = run.rotors.join(', ');
       go.textContent = phase === 'running' ? 'Stop' : phase !== 'ready' ? 'Run again' : s.noGuess ? 'Start the search' : 'Start the Bombe';
       status.className = 'status ' + phase;
       const links = s.noGuess || !guessIsReady() ? 0 : crib().menus.flat().length, room = columns();
       status.textContent = phase === 'solved' ? `Broken! The rotors are ${order}.`
-        : s.noGuess ? { ready: `Ready to search ${s.cipher.length.toLocaleString()} letters with no guess.`, running: run.stage, failed: 'No setting read as language. The message may be too short or have too many cables. A guess would help.' }[phase]
+        : s.noGuess ? { ready: `Ready to search ${s.cipher.length.toLocaleString()} letters with no guess.`, running: run.stage, failed: 'No setting read as language. The message may be too short or have too many cables. A guess would help. Messages from the M4 of the U-boats cannot be broken here.' }[phase]
         : { ready: `Ready. The drums are set for ${links} links.${links > room ? ` The front has room to show ${room} of them.` : ''}`,
           running: run.allAtOnce ? 'Trying all rotor orders at once' : `Trying rotors ${order}`,
-          failed: run.best ? 'Nothing certain turned up, but one stop looks promising. See Answer. A longer guess or message would settle it.' : 'No setting fits. Check the guess and the reflector, or try a longer guess.' }[phase];
+          failed: run.best ? 'Nothing certain turned up, but one stop looks promising. See Answer. A longer guess or message would settle it.' : 'No setting fits. Check the guess and the reflector, or try a longer guess. Messages from the M4 of the U-boats cannot be broken here.' }[phase];
       reflector.hidden = phase !== 'ready'; counts.hidden = phase === 'ready';
-      bar.hidden = !(s.noGuess && phase === 'running'); bar.value = run.progress;
+      bar.hidden = phase !== 'running'; bar.value = run.progress;
+      time.hidden = phase !== 'running' || !run.left && !(run.pass > 1);
+      time.textContent = s.noGuess ? `This step has ${about(run.left)} left.`
+        : `Pass ${run.pass.toLocaleString()} of ${run.passes.toLocaleString()}.` + (run.left ? ` Trying everything would take ${about(run.left)} more. The answer can turn up at any time.` : '');
       counts.textContent = s.noGuess ? `Rotor orders counted: ${run.orders} of 60. Settings read: ${run.stops}.` : `Settings tried: ${(run.orders * SETTINGS).toLocaleString()}. Stops: ${run.stops.toLocaleString()}.`;
       const t = run.turnover;
       assumed.hidden = phase !== 'running' || s.noGuess;
@@ -490,6 +525,7 @@ function refresh() {
 function open(step) {
   if (!canOpen(step) || step === s.step) return;
   s.step = step;
+  save();
   render();
   scrollTo(0, 0);
   $('heading').focus({ preventScroll: true });
@@ -508,6 +544,11 @@ if (typeof old.text === 'string' && old.text) {
   edited();
   if (Number.isInteger(old.place)) s.place = run.place = Math.min(Math.max(old.place, 0), lastPlace());
   s.isExample = !!old.isExample;
+  const a = old.answer, three = v => Array.isArray(v) && v.length === 3;
+  if (a && ['solved', 'failed'].includes(a.phase) && Enigma.valid(a.best?.machine) && Array.isArray(a.best.plain) && a.best.plain.length === s.cipher.length && three(a.rotors) && three(a.bestStop?.drums) && three(a.bestStop.rotors) && a.turnover) {
+    Object.assign(run, a, { lines: [{ stop: a.bestStop, solution: a.best }] });
+    if (old.step === 'answer') s.step = 'answer';
+  }
   save();
 } else loadExample(examples[0]);
 render();
