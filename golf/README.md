@@ -140,15 +140,24 @@ localStorage belongs to one web address, so rounds move with a backup file or a 
 
 ### Course scorecards (Scorecard tab)
 
-`ccSection()` and the other `cc…` functions in `golf.js`. They show every course in `listed()` plus courses added by hand, alone before the first round and under the round after that. Under 900 px the list and the card take turns. **Start a round** copies the course into `db.courses` like Find a course does, then opens the normal form. The picks live in `cc` until the page reloads. The blank card is its own screen (`cc.mode === 'print'`), so the browser's own Print command prints it too.
+`ccSection()` and the other `cc…` functions in `golf.js`. They show every course in `listed()` plus courses added by hand, alone before the first round and under the round after that. Under 900 px the list and the card take turns. **Start a round** copies the course into `db.courses` like Find a course does, then opens Start a round with the course and tees picked. The picks live in `cc` until the page reloads. The blank card is its own screen (`cc.mode === 'print'`), so the browser's own Print command prints it too.
 
 ### The list itself
 
-`courseList()` in `golf.js` draws the list on the Scorecard tab and in Find a course.
+`courseList()` in `golf.js` draws the list on the Scorecard tab, in Find a course and in Start a round.
 
 - **States** come from the courses, so a new state gets a button by itself. The one picked for A to Z is kept in `settings.courseState`. Near me and a search start from every state (`pick`), so a saved state never hides a match.
 - **Stars** are `settings.favs`, keys made from the name, city and state. Like the other settings they stay on the device: not in backups or sync. Recently played comes from the last rounds.
 - **27-hole clubs:** courses named `<club> (27 holes): <nine> + <nine>` in the same city become one row (`clubs()`), and the nines are picked after opening it. The courses themselves don't change. Counts on screen are rows, not cards.
+
+### Start a round
+
+`newRound()` and the `sr…` functions in `golf.js`. One sheet with two panes, the course (`.srl`) and the tees (`.srr`): under 900 px `data-step` shows one at a time, and Back goes from the tees to the courses.
+
+- **Courses** come from `srCourses()`: the list, plus courses only in `db.courses`, with their tees together. Picking one saves nothing; `srStart()` copies it into `db.courses` at Tee off.
+- **Big buttons** (`srBigs()`): courses within `AT_COURSE` (1 mile) of you, or your last course, then the ones you play most. It waits up to 4 seconds for the location.
+- **Tees:** the ones from your last round there (`srPlayed()`), or the closest to `usualYards()`, the middle of your last ten rounds scaled to 18 holes.
+- **Play again** (`againRound()`) repeats the last round's course, tees and nine, without its players.
 
 ### Two nines as one round
 

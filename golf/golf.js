@@ -19,7 +19,7 @@
   'use strict';
 
   const KEY = 'clsGolf.v1';
-  const VERSION = '1.34';
+  const VERSION = '1.35';
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => [...el.querySelectorAll(s)];
   const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -328,17 +328,17 @@
   function pinTop() { const t = $('.top'); if (t) document.documentElement.style.setProperty('--toph', t.offsetHeight + 'px'); }
   addEventListener('resize', pinTop);
   function startScreen() {
-    const fin = db.rounds.filter(r => r.finished).length;
-    return `${addHomeOffer() ? `<div class="addhome" role="note"><span>📲 <b>Put Golf Stats on your Home Screen.</b> One tap opens it full screen, like an app, even with no signal on the course.</span><button class="btn pri" data-act="addHome">${ah.ahCanPrompt() ? 'Install' : '📲 Add to Home Screen'}</button><button class="btn" data-act="addHomeLater">Not now</button></div>` : ''}<div class="grid3">
+    const fin = db.rounds.filter(r => r.finished).length, again = againRound();
+    return `${addHomeOffer() ? `<div class="addhome" role="note"><span>📲 <b>Put Golf Stats on your Home Screen.</b> One tap opens it full screen, like an app, even with no signal on the course.</span><button class="btn pri" data-act="addHome">${ah.ahCanPrompt() ? 'Install' : '📲 Add to Home Screen'}</button><button class="btn" data-act="addHomeLater">Not now</button></div>` : ''}<div class="grid3">${again ? againCard(again) : ''}
       <div class="card">
         <div class="eyebrow">Golf, made simple</div>
         <h1>Track every hole</h1>
         <p class="sub">Score, fairways, greens in regulation and putts, one tap at a time. Everything saves on this device.</p>
         ${startArt()}
-        <button class="btn pri wide" data-act="newRound">Start a round →</button>
-        ${db.courses.length ? '' : `<p class="note" style="margin-top:14px">First time? Starting a round walks you through adding your course. Or <a href="#" data-act="sample">load sample rounds</a> to look around.</p>`}
+        ${again ? '' : '<button class="btn pri wide" data-act="newRound">Start a round →</button>'}
+        ${db.courses.length ? '' : `<p class="note" style="margin-top:14px">First time? Pick your course and tees, and tee off. Or <a href="#" data-act="sample">load sample rounds</a> to look around.</p>`}
       </div>
-      <div class="card">
+      ${again ? '' : `<div class="card">
         <div class="eyebrow">What you get</div>
         <h2>Every stat that matters</h2>
         <ul style="padding-left:1.2em;margin:0;line-height:1.9">
@@ -349,7 +349,7 @@
           <li>Scoring on par 3s, 4s and 5s</li>
           <li>Trends over time and a handicap estimate</li>
         </ul>
-      </div>
+      </div>`}
       <div class="card">
         <div class="eyebrow">Your game</div>
         <h2>${fin ? fin + ' round' + (fin === 1 ? '' : 's') + ' saved' : 'No rounds yet'}</h2>
@@ -425,7 +425,7 @@
      names or anything typed. No cookies. Off for http/localhost, test browsers, Do Not Track,
      and Settings → "Count which features are used". */
   const STAT_CODE = '';
-  const STAT_ACTS = { newRound: 'round-start', finish: 'round-finish', findCourse: 'find-course', listNear: 'near-me', oglSearch: 'online-search', newCourse: 'new-course', share: 'share-card', print: 'print', markBall: 'gps-mark', bag: 'bag', editPlayers: 'playing-partners', settings: 'settings', syncOn: 'sync-on', sample: 'sample-rounds', ask: 'help-chat', howto: 'how-to', goAdmin: 'admin' };
+  const STAT_ACTS = { newRound: 'round-start', playAgain: 'round-start', finish: 'round-finish', findCourse: 'find-course', listNear: 'near-me', oglSearch: 'online-search', newCourse: 'new-course', share: 'share-card', print: 'print', markBall: 'gps-mark', bag: 'bag', editPlayers: 'playing-partners', settings: 'settings', syncOn: 'sync-on', sample: 'sample-rounds', ask: 'help-chat', howto: 'how-to', goAdmin: 'admin' };
   const statsOn = () => {
     return !!STAT_CODE && location.protocol === 'https:' && /(^|\.)apexfoundryworks\.com$/.test(location.hostname)
       && !navigator.webdriver && navigator.doNotTrack !== '1' && window.doNotTrack !== '1' && settings.stats !== false;
@@ -1102,7 +1102,7 @@
     }
     return out;
   }
-  // w: 'cc' or 'fc'. row(g) gives what differs: { act, c, on, badges, open }. none: the text when nothing matches.
+  // w: 'cc', 'fc' or 'sr' (Start a round, where big buttons above the list show the recent ones). row(g) gives what differs: { act, c, on, badges, open }. none: the text when nothing matches.
   function courseList(w, all, q, row, none) {
     const p = pick[w], words = fold(q).split(/\s+/).filter(Boolean), near = p.near && !!findPos && !findErr, mode = words.length ? 'q' : near ? 'near' : '';
     const every = clubs(all), states = [...new Set(every.map(g => stOf(g.all[0])).filter(Boolean))].sort();
@@ -1114,7 +1114,7 @@
     const ctl = `${states.length > 1 ? `<div class="clstates" role="group" aria-label="State">${['All', ...states].map(s => { const n = inState(s).length; return `<button data-act="listState" data-w="${w}" data-v="${esc(s)}" aria-pressed="${s === st}"${n ? '' : ' class="none"'}><b>${esc(s)}</b> ${n}</button>`; }).join('')}</div>` : ''}
       <div class="clsort" role="group" aria-label="Order"><button data-act="listNear" data-w="${w}" data-v="0" aria-pressed="${!p.near}">A to Z</button><button data-act="listNear" data-w="${w}" data-v="1" aria-pressed="${p.near}"><svg width="13" height="13" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 11 21 3l-8 18-2-8z"/></svg>Near me</button></div>
       ${p.near && (findWait || findErr) ? `<p class="note findhead clnote">${esc(findWait ? 'Finding where you are…' : findErr)}</p>` : ''}`;
-    const recent = recentKeys(every), starred = favs();
+    const recent = w === 'sr' ? [] : recentKeys(every), starred = favs();
     const one = g => {
       const c = g.hit[0], r = row(g, c), fav = starred.includes(g.key), holes = (/\((\d+) holes\)/.exec(c.name) || [])[1];
       const size = g.nines ? (holes ? holes + ' holes' : g.all.length + ' pairs of nines') : (c.par.length === 9 ? '9 holes, par ' : 'Par ') + sumOf(c.par);
@@ -1126,7 +1126,7 @@
     if (near) { const some = w === 'fc' && !p.all && rows.length > NEAR_FIRST + 5 ? rows.slice(0, NEAR_FIRST) : rows;
       return { ctl, body: box('Closest first', some) + (some === rows ? '' : `<button class="btn wide clmore" data-act="listMore">Show all ${rows.length}</button>`) }; }
     const pins = rows.filter(g => starred.includes(g.key)); recent.forEach(k => { const g = rows.find(x => x.key === k); if (g && !pins.includes(g)) pins.push(g); });
-    return { ctl, body: box('Favorites and recent', pins) + box(st === 'All' ? 'All courses' : STATES[st] || st, rows.filter(g => !pins.includes(g))) };
+    return { ctl, body: box(w === 'sr' ? 'Favorites' : 'Favorites and recent', pins) + box(st === 'All' ? 'All courses' : STATES[st] || st, rows.filter(g => !pins.includes(g))) };
   }
   function ccList(all) {
     const cur = ccCourse(all);
@@ -1135,9 +1135,9 @@
   function drawCcList(all = cardCourses()) { const l = ccList(all), top = $('#ccList').scrollTop; $('#ccCtl').innerHTML = l.ctl; $('#ccList').innerHTML = l.body; $('#ccList').scrollTop = top; }
   // Both lists again after a tap in them, with the keyboard focus where it was.
   function drawLists() {
-    const a = document.activeElement, d = a && a.dataset, at = d && d.act && a.closest('#ccCtl,#ccList,#fcList');
+    const a = document.activeElement, d = a && a.dataset, at = d && d.act && a.closest('#ccCtl,#ccList,#fcList,#srList');
     if ($('#ccList')) drawCcList();
-    drawFind();
+    drawOpen();
     const again = at && $$(`#${at.id} [data-act="${d.act}"]`).find(x => x.dataset.v === d.v && x.dataset.k === d.k && x.dataset.c === d.c); if (again) again.focus({ preventScroll: true });
   }
   function ccMain(c) {
@@ -1480,31 +1480,164 @@
     $$('[data-h]', f).forEach(i => { const v = parseInt(i.value, 10); draft.holes[+i.dataset.h][i.dataset.f] = isFinite(v) && v > 0 ? v : null; });
   }
 
-  /* ---------- New round ---------- */
-  function newRound(pick) {
-    if (activeRound()) { confirmSheet('You have a round in progress', 'Finish it first, or start a new one and keep the current round as unfinished?', 'Start new round', () => { db.active = null; save(); newRound(pick); }); return; }
-    if (!db.courses.length) {
-      findSheet(id => newRound(id)); toast('First, find the course you are playing.');
-      return;
+  /* ---------- New round ----------
+     Two steps: the course, then the tees. Phones show one at a time, a wide screen shows both side by side.
+     Any course works: one that isn't in db.courses yet is copied there at Tee off. sr is what's picked so far:
+     c = the course's id in srCourses(), tee = the id its copy in db.courses has (teeId), which = the holes, as startRound() takes them. */
+  let sr = null;
+  const AT_COURSE = 1;        // miles from the clubhouse that count as being at the course
+  const srWide = () => innerWidth >= 900;
+  const teeId = (c, t) => t.local || GC.toLocal(c, t.name).id;
+  const teeYards = t => sumOf(t.yards || []);
+  // The list, plus courses only in db.courses (added by hand or edited), with their sets of tees together.
+  function srCourses() {
+    const all = listed(), ids = new Set(all.map(c => c.id)), by = new Map();
+    for (const c of db.courses) {
+      if (c.src && ids.has(c.src.id)) continue;
+      const k = fold(c.name) + '|' + c.holes.length, t = { name: c.tees || '', rating: c.rating, slope: c.slope, yards: c.holes.map(h => h.yards), local: c.id };
+      if (by.has(k)) by.get(k).tees.push(t);
+      else by.set(k, { id: 'my-' + c.id, name: c.name, city: '', state: '', holes: c.holes.length, par: c.holes.map(h => h.par), hcp: c.holes.map(h => h.hcp), tees: [t] });
     }
-    const last = db.rounds.slice().sort((a, b) => b.updated - a.updated)[0];
-    const lastIds = last ? courseIdsOf(last) : [];
-    const pre = pick && course(pick) ? pick : course(lastIds[0]) ? lastIds[0] : db.courses[0].id;
-    sheet(`<h2>Start a round</h2>
-      <label class="field"><span>Course</span><select id="nrCourse">${db.courses.map(c => `<option value="${c.id}" ${c.id === pre ? 'selected' : ''}>${esc(c.name)}${c.tees ? ' · ' + esc(c.tees) : ''}</option>`).join('')}</select></label>
-      <div class="fields2">
-        <label class="field"><span>Date</span><input type="date" id="nrDate" value="${today()}"></label>
-        <label class="field"><span>Holes</span><select id="nrHoles"></select></label>
-      </div>
-      <div class="row" style="margin:-2px 0 4px;gap:8px"><button class="btn small" data-act="findFromRound">Find a course</button><button class="btn small" data-act="newCourseFromRound">+ Add by hand</button></div>
-      <details class="more" style="margin:8px 0 18px"><summary>Playing with others? Add players, skins and Nassau</summary>${playersForm(null)}</details>
-      <div class="row end"><button class="btn" data-act="close">Cancel</button><button class="btn pri" data-act="startRound" style="flex:1;max-width:260px">Tee off →</button></div>`);
-    const fill = () => { const c = course($('#nrCourse').value); $('#nrHoles').innerHTML = c.holes.length === 18 ? '<option value="all">18 holes</option><option value="front">Front 9</option><option value="back">Back 9</option>' : nineOptions(c); };
-    const redo = wirePlayersForm(() => course($('#nrCourse').value));
-    $('#nrCourse').addEventListener('change', () => { fill(); redo(); }); fill();
-    // Same pairing as last time, when the course wasn't just picked.
-    if (!pick && lastIds.length === 2 && pre === lastIds[0] && course(lastIds[1])) $('#nrHoles').value = 'with:' + lastIds[1];
+    by.forEach(c => c.tees.sort((a, b) => teeYards(b) - teeYards(a)));
+    return all.concat([...by.values()]);
   }
+  const roundsNewest = () => db.rounds.filter(r => !r.sample).sort((a, b) => String(b.date).localeCompare(String(a.date)) || (b.updated || 0) - (a.updated || 0));
+  // Your rounds, newest first, each with the course and tees it was played on: { r, g, c, tee }.
+  function srPlayed(gs) {
+    const at = new Map();
+    gs.forEach(g => g.all.forEach(c => c.tees.forEach(t => { const id = teeId(c, t); if (!at.has(id) || t.local) at.set(id, { g, c, tee: id }); })));
+    return roundsNewest().map(r => { const x = at.get(courseIdsOf(r)[0]); return x && { r, ...x }; }).filter(Boolean);
+  }
+  // The length you usually play, over 18 holes: the middle one of your last ten rounds that have yards.
+  function usualYards() {
+    const ys = roundsNewest().filter(r => r.holes.length && r.holes.every(h => h.yards)).slice(0, 10).map(r => sumOf(r.holes.map(h => h.yards)) / r.holes.length * 18).sort((a, b) => a - b);
+    return ys.length ? Math.round(ys[Math.floor(ys.length / 2)] / 100) * 100 : null;
+  }
+  // Which holes a round was, in the words startRound() takes.
+  function whichOf(r) {
+    const ids = courseIdsOf(r);
+    return ids.length === 2 ? 'with:' + ids[1] : r.course.size === 18 && r.holes.length === 9 ? (r.holes[0].n > 9 ? 'back' : 'front') : 'all';
+  }
+  // The round Play again repeats: your last one, while its courses are still in your list.
+  function againRound() { const r = roundsNewest()[0]; return r && courseIdsOf(r).every(course) ? r : null; }
+  function againCard(r) {
+    const n = nineOf(r.course), t = r.course.tees, which = whichOf(r), y = r.holes.every(h => h.yards) ? sumOf(r.holes.map(h => h.yards)) : 0;
+    return `<div class="card again"><div class="eyebrow">Play again</div><h2>${esc(n ? n.club : r.course.name)}</h2>
+      <p class="sub">${n ? `<b>${esc(n.nines)}</b><br>` : ''}${t ? `<i class="tdot" style="background:${teeFill(t)}" aria-hidden="true"></i>` : ''}${esc([t && t + ' tees', y && yd(y) + ' yds', { front: 'Front 9', back: 'Back 9' }[which] || r.holes.length + ' holes'].filter(Boolean).join(' · '))}</p>
+      <button class="btn pri wide" data-act="playAgain" data-r="${esc(r.id)}">Tee off →</button><button class="btn wide" data-act="newRound">Play another course or tees</button></div>`;
+  }
+
+  // pre: the id of a course in db.courses to start with, when it was just picked somewhere else.
+  function newRound(pre) {
+    if (activeRound()) { confirmSheet('You have a round in progress', 'Finish it first, or start a new one and keep the current round as unfinished?', 'Start new round', () => { db.active = null; save(); newRound(pre); }); return; }
+    if (!srCourses().length) { findSheet(id => newRound(id)); toast('First, find the course you are playing.'); return; }
+    sr = { c: null, tee: null, which: 'all', q: '', step: 'course', auto: !pre, wait: Date.now() + 4000 };
+    pick.sr = { near: false, st: { near: 'All', q: 'All' } };
+    sheet(`<div class="srl"><div class="srtop"><h2>Where are you playing?</h2><button class="btn small" data-act="close">Cancel</button></div>
+        <div id="srBig"></div>
+        <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="srQ" type="search" autocomplete="off" enterkeyhint="search" aria-label="Search courses"></label>
+        <div id="srList"></div>
+        <p class="sub sradd">Not listed?</p><div class="row sraddrow"><button class="btn small" data-act="findFromRound">Look online</button><button class="btn small" data-act="newCourseFromRound">+ Add by hand</button></div></div>
+      <div class="srr"><div class="srbody"><div id="srPick"></div>
+        <details class="more" id="srMore"><summary><span id="srSum"></span><u>Change date or add players</u></summary><label class="field"><span>Date</span><input type="date" id="nrDate" value="${today()}"></label>${playersForm(null)}</details></div>
+        <div class="srfoot" id="srFoot"></div></div>`);
+    $('#sheet .panel').classList.add('srpanel');
+    $('#srQ').addEventListener('input', e => { sr.q = e.target.value; pick.sr.st.q = 'All'; drawSrList(); });
+    sr.redo = wirePlayersForm(srLocal);
+    $('#srMore').addEventListener('input', srSummary); $('#srMore').addEventListener('change', srSummary); srSummary();
+    if (pre) { for (const c of srCourses()) { const t = c.tees.find(x => teeId(c, x) === pre); if (t) { srChoose(c.id, pre); break; } } }
+    drawStart(); locate(); setTimeout(drawStart, 4100);
+    if (mySheet && Date.now() - mySheet.fetched > 6e4) loadSheet().catch(() => {});
+    if (siteStale(36e5)) loadSite().catch(() => {});
+    if (Date.now() - shared.fetched > 36e5) loadList().then(drawOpen, () => {});
+  }
+  function srSummary() {
+    const d = $('#nrDate').value, names = $$('#srMore [data-pname]').map(x => x.value.trim()).filter(Boolean);
+    $('#srSum').textContent = `${!d || d === today() ? 'Today' : fmtDate(d)} · ${names.length ? 'With ' + names.join(', ') : 'Just me'} · `;
+  }
+  const srNow = () => { const c = sr && srCourses().find(x => x.id === sr.c), t = c && c.tees.find(x => teeId(c, x) === sr.tee); return { c, t }; };
+  // The picked course as it is, or will be, in db.courses.
+  function srLocal() { const { c, t } = srNow(); return t ? course(teeId(c, t)) || GC.toLocal(c, t.name) : null; }
+  // Picks a course, with the tees you played there last, or the ones closest to your usual length.
+  function srChoose(id, tee) {
+    const gs = clubs(srCourses()), g = gs.find(x => x.all.some(c => c.id === id)); if (!g) return;
+    const last = srPlayed(gs).find(x => x.g === g);
+    const c = !tee && last && g.nines ? last.c : g.all.find(x => x.id === id);
+    sr.c = c.id; sr.which = 'all'; sr.tee = tee || null; sr.step = 'tees';
+    if (!tee) srTees(c, last && last.c === c ? last.tee : null);
+    if (last && sr.tee === last.tee && /^with:/.test(whichOf(last.r)) && course(whichOf(last.r).slice(5))) sr.which = whichOf(last.r);
+  }
+  function srTees(c, want) {
+    const has = id => c.tees.some(t => teeId(c, t) === id), s = srSuggest(c);
+    sr.tee = want && has(want) ? want : s ? teeId(c, s) : c.tees.length === 1 ? teeId(c, c.tees[0]) : null;
+  }
+  function srSuggest(c) {
+    const u = usualYards(), far = t => Math.abs(teeYards(t) / c.par.length * 18 - u), ts = c.tees.filter(teeYards);
+    return u && ts.length > 1 ? ts.reduce((a, b) => far(b) < far(a) ? b : a) : null;
+  }
+  // The big buttons: where you are now (or your last course), then the courses you play most.
+  function srBigs(gs, played) {
+    const info = new Map(); played.forEach(x => { const i = info.get(x.g); if (i) i.n++; else info.set(x.g, { n: 1, x }); });
+    const mi = g => findPos && Date.now() - findPos.t < 15 * 6e4 ? GC.miles(findPos, g.all[0]) : null;
+    const here = gs.filter(g => { const d = mi(g); return d != null && d <= AT_COURSE; }).sort((a, b) => (info.has(b) - info.has(a)) || mi(a) - mi(b)).slice(0, 3);
+    const mine = [...info.keys()], usual = mine.slice(0, 1).concat(mine.slice(1).sort((a, b) => info.get(b).n - info.get(a).n)).filter(g => !here.includes(g));
+    const wait = !here.length && findWait && !findPos && Date.now() < sr.wait;
+    const out = here.map(g => ({ g, top: here.length > 1 ? 'You\'re near' : 'You\'re at', here: true }));
+    if (!out.length && !wait && usual.length) out.push({ g: usual.shift(), top: 'Your last course' }); else if (wait) usual.shift();
+    usual.slice(0, 3 - Math.max(out.length, wait ? 1 : 0)).forEach(g => out.push({ g }));
+    return { wait, rows: out.map(o => { const i = info.get(o.g), c = i ? i.x.c : o.g.all[0], t = i && c.tees.find(t => teeId(c, t) === i.x.tee);
+      return { ...o, c, sub: [placeOf(c), !i ? '' : o.top && t && t.name ? 'you play ' + t.name : i.n === 1 ? 'played once' : `played ${i.n} times`].filter(Boolean).join(' · ') }; }) };
+  }
+  const srGroups = () => clubs(srCourses());
+  function drawSrList() {
+    if (!sr || !$('#srList')) return;
+    const gs = srGroups(), q = sr.q.trim(), box = $('.srl'), y = box.scrollTop, big = q ? { rows: [] } : srBigs(gs, srPlayed(gs));
+    // On a wide screen the first course is opened right away, until you pick one yourself.
+    if (sr.auto && srWide() && !q && big.rows[0] && big.rows[0].top) { const was = sr.c; srChoose(big.rows[0].c.id); sr.step = 'course'; if (was !== sr.c) drawSrPick(); }
+    const pin = '<svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M3 11 21 3l-8 18-2-8z"/></svg>', clock = '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg>';
+    $('#srBig').innerHTML = (big.wait ? `<div class="srbig first wait" role="status"><i class="sric" aria-hidden="true">${pin}</i><span class="srt"><b>Checking where you are…</b></span></div>` : '')
+      + big.rows.map((o, i) => `<button class="srbig${o.top && (!i || !o.here) ? ' first' : ''}" data-act="srPick" data-c="${esc(o.c.id)}"><i class="sric" aria-hidden="true">${o.here ? pin : clock}</i><span class="srt">${o.top ? `<em>${o.top}</em>` : ''}<b>${esc(o.g.name)}</b><span>${esc(o.sub)}</span></span><span class="chev" aria-hidden="true">›</span></button>`).join('');
+    $('#srQ').placeholder = 'Search ' + nCourses(gs.length);
+    const l = courseList('sr', srCourses(), sr.q, (g, c) => { const on = g.all.some(x => x.id === sr.c); return { act: 'srPick', c: c.id, on, attr: '' }; }, `<p class="sub">No course matches “${esc(q)}”. Try fewer letters, or look online.</p>`);
+    $('#srList').innerHTML = l.ctl + l.body; box.scrollTop = y;
+  }
+  function drawSrPick() {
+    if (!sr || !$('#srPick')) return;
+    const p = $('#sheet .panel'); p.dataset.step = sr.step;
+    const { c, t } = srNow();
+    $('.srr').classList.toggle('none', !c);
+    if (!c) { $('#srPick').innerHTML = '<p class="sub srempty">Pick a course to see its tees.</p>'; $('#srFoot').innerHTML = ''; return; }
+    const gs = srGroups(), g = gs.find(x => x.all.some(y => y.id === c.id)), last = srPlayed(gs).find(x => x.c.id === c.id), sug = last ? null : srSuggest(c), u = usualYards();
+    const tees = c.tees.map(x => { const id = teeId(c, x), on = x === t, tag = last ? id === last.tee && 'Last time' : x === sug && 'Suggested', y = teeYards(x);
+      return `<button class="srtee" data-act="srTee" data-t="${esc(id)}" aria-pressed="${on}"><i style="background:${teeFill(x.name)}" aria-hidden="true"></i><span class="srt"><b>${esc(teeName(x))}${tag ? ` <em>${tag}</em>` : ''}</b><span>${esc([x.rating && 'Rating ' + x.rating.toFixed(1), x.slope && 'Slope ' + x.slope].filter(Boolean).join(' · '))}</span></span>${y ? `<span class="sry"><b>${yd(y)}</b> yds</span>` : ''}</button>`; }).join('');
+    const lc = srLocal(), nine = c.par.length === 9;
+    const holes = !nine ? `<div class="clsort srholes" role="group" aria-label="Holes">${[['all', '18 holes'], ['front', 'Front 9'], ['back', 'Back 9']].map(([v, n]) => `<button data-act="srHoles" data-v="${v}" aria-pressed="${sr.which === v}">${n}</button>`).join('')}</div>`
+      : lc ? `<label class="field srnine"><span>Holes</span><select id="nrHoles">${nineOptions(lc)}</select></label>` : '';
+    $('#srPick').innerHTML = `<div class="srhead"><button class="btn small srback" data-act="srBack" aria-label="Back to courses">‹</button><h2>${esc(g.name)}</h2></div><p class="sub">${esc([placeOf(c), 'Par ' + sumOf(c.par), nine ? '9 holes' : (/\((\d+ holes)\)/.exec(c.name) || [])[1]].filter(Boolean).join(' · '))}</p>
+      ${g.nines ? `<span class="label">Which nines?</span><div class="chips srnines" role="group" aria-label="Which nines">${g.all.map(x => `<button data-act="srNines" data-c="${esc(x.id)}" aria-pressed="${x.id === c.id}">${esc(nineOf(x).nines)}</button>`).join('')}</div>` : ''}
+      <span class="label">Which tees?</span>${sug ? `<p class="note srhint">You usually play about ${yd(u)} yards${nine ? ' over 18 holes' : ''}.</p>` : ''}<div class="srtees" role="group" aria-label="Which tees">${tees}</div>${holes}`;
+    const s = $('#nrHoles'); if (s) { s.value = sr.which; if (s.selectedIndex < 0) { sr.which = 'all'; s.value = 'all'; } s.addEventListener('change', () => { sr.which = s.value; }); }
+    $('#srFoot').innerHTML = `<button class="btn pri wide" data-act="startRound" ${t ? '' : 'disabled'}>${t ? `Tee off${t.name ? ' from ' + esc(t.name) : ''} →` : 'Pick your tees'}</button>`;
+    sr.redo();
+  }
+  function drawStart() { if (!sr || !$('#srList')) return; drawSrPick(); drawSrList(); }
+  // After a tap in the tee step: redraw it, with the keyboard focus where it was.
+  function srTapped(b) {
+    const d = { ...b.dataset }; drawSrPick();
+    const again = $$(`#srPick [data-act="${d.act}"]`).find(x => x.dataset.t === d.t && x.dataset.c === d.c && x.dataset.v === d.v); if (again) again.focus({ preventScroll: true });
+  }
+  function srStep(step) {
+    sr.step = step; drawStart();
+    if (step === 'tees') { $('.srbody').scrollTop = 0; if (!srWide()) $('.srback').focus({ preventScroll: true }); }
+  }
+  function srStart() {
+    const { c, t } = srNow(); if (!t) return;
+    const id = teeId(c, t);
+    if (!course(id)) db.courses.push({ ...GC.toLocal(c, t.name), updated: Date.now() });
+    startRound(id, $('#nrDate').value, sr.which); sr = null;
+  }
+  // Everything on screen that shows the course list, after a new list came in.
+  function drawOpen() { drawFind(); drawStart(); }
   // A 9-hole course can be played alone or as an 18 with any other nine (nines at the same club and tees first), or twice.
   function nineOptions(c) {
     const club = x => x.name.split(': ')[0], near = x => (club(x) === club(c) ? 0 : 2) + (x.tees === c.tees ? 0 : 1);
@@ -1586,8 +1719,8 @@
       site = { id: SITE_SHEET, courses: d.courses, fetched: Date.now() }; siteFailed = false;
       try { localStorage.setItem(SKEYL, JSON.stringify(site)); } catch (e) {}
       followLists(); return changed;
-    }, e => { siteFailed = true; throw e; }).finally(() => { siteBusy = null; if ($('#fcList')) drawFind(); });
-    if ($('#fcList')) drawFind();
+    }, e => { siteFailed = true; throw e; }).finally(() => { siteBusy = null; drawOpen(); });
+    drawOpen();
     return siteBusy;
   }
   const listCount = () => clubs([...new Map(shared.courses.concat(site.courses).map(c => [c.id, c])).values()]).length;
@@ -1597,7 +1730,7 @@
     toast('Checking for a new course list…');
     if (mySheet) loadSheet().catch(e => { const m = sheetFail(e); toast(m.length > 120 ? 'Couldn\'t read your Google Sheet. To see why, tap Courses, Add or update, then Read it again.' : m); });
     return Promise.allSettled([loadList(), loadSite()]).then(all => {
-      if ($('#fcList')) drawFind();
+      drawOpen();
       if (all.some(x => x.status === 'rejected')) { toast(listCount() ? 'Couldn\'t reach the course list. Using the copy saved on this device.' : 'Couldn\'t reach the course list. Try again in a few minutes.'); return; }
       const ch = all.some(x => x.value); toast(ch ? `Course list updated: ${listLabel()}.` : `Course list is up to date (${listLabel()}).`);
     });
@@ -1620,7 +1753,7 @@
     sheetBusy = GC.fetchSheet(id).then(d => {
       const before = mySheet && mySheet.id === id ? JSON.stringify(mySheet.courses) : '';
       mySheet = { id, title: d.title, courses: d.courses, skipped: d.skipped, fetched: Date.now() }; saveMySheet();
-      followLists(); if ($('#fcList')) drawFind();
+      followLists(); drawOpen();
       return JSON.stringify(d.courses) !== before;
     }).finally(() => { sheetBusy = null; });
     return sheetBusy;
@@ -1708,7 +1841,7 @@
     if (pick.fc.near) locate();
     if (mySheet && Date.now() - mySheet.fetched > 6e4) loadSheet().catch(() => {});   // no signal: the saved copy is used
     if (siteStale(36e5)) loadSite().catch(() => {});
-    if (Date.now() - shared.fetched > 36e5) loadList().then(() => { if ($('#fcList')) drawFind(); }, () => {});
+    if (Date.now() - shared.fetched > 36e5) loadList().then(drawOpen, () => {});
   }
   function locate() {
     if (findPos && Date.now() - findPos.t < 5 * 6e4) return;
@@ -2190,7 +2323,10 @@
   addEventListener('popstate', () => {
     if (backSkip) { backSkip--; queueMicrotask(backSync); return; }
     if (!backGuard) return;
-    backGuard = false; closeSheet(); queueMicrotask(backSync);
+    backGuard = false;
+    // In Start a round on a phone, Back goes from the tees to the courses first.
+    if ($('#srList') && sr.step === 'tees' && !srWide()) srStep('course'); else closeSheet();
+    queueMicrotask(backSync);
   });
   new MutationObserver(() => queueMicrotask(backSync)).observe(document.body, { childList: true });
   // 💬 Ask a question: the help chat. It answers from
@@ -2352,9 +2488,16 @@
         r.updated = Date.now(); save(); closeSheet(); renderPlay(); }
         break;
       case 'newRound': newRound(); break;
-      case 'startRound': startRound($('#nrCourse').value, $('#nrDate').value, $('#nrHoles').value); break;
+      case 'startRound': srStart(); break;
+      case 'playAgain': { const x = againRound(); if (x && x.id === b.dataset.r) startRound(courseIdsOf(x)[0], today(), whichOf(x)); else renderPlay(); break; }
+      case 'srPick': sr.auto = false; if (!srGroups().some(g => g.all.some(x => x.id === sr.c) && g.all.some(x => x.id === b.dataset.c))) srChoose(b.dataset.c); srStep('tees'); break;
+      case 'srBack': sr.auto = false; srStep('course'); break;
+      case 'srNines': { const was = srNow().t, x = srCourses().find(y => y.id === b.dataset.c), same = was && x.tees.find(t => t.name === was.name);
+        sr.auto = false; sr.c = x.id; srTees(x, same && teeId(x, same)); srTapped(b); break; }
+      case 'srTee': sr.auto = false; sr.tee = b.dataset.t; srTapped(b); break;
+      case 'srHoles': sr.auto = false; sr.which = b.dataset.v; srTapped(b); break;
       case 'newCourseFromRound': courseEditor(null, c => newRound(c.id)); break;
-      case 'findFromRound': findSheet(id => newRound(id)); break;
+      case 'findFromRound': findQ = sr ? sr.q : ''; findSheet(id => newRound(id)); break;
       case 'findCourse': findSheet(); break;
       case 'ccPick': if (cc.id !== b.dataset.c) cc.tee = null; cc.id = b.dataset.c; cc.open = true; drawCc(); ccTop(); break;
       case 'ccNines': cc.id = b.dataset.c; drawCc(); break;
@@ -2371,7 +2514,7 @@
         if (!id) { const lc = GC.toLocal(c, t.name); id = lc.id; if (!course(id)) { db.courses.push({ ...lc, updated: Date.now() }); save(); } }
         newRound(id); break; }
 case 'listNear': { const p = pick[b.dataset.w]; p.near = b.dataset.v === '1'; p.st.near = 'All'; p.all = false; if (p.near) locate(); drawLists(); break; }
-      case 'listState': { const w = b.dataset.w, p = pick[w], v = b.dataset.v, q = (w === 'cc' ? cc.q : findQ).trim();
+      case 'listState': { const w = b.dataset.w, p = pick[w], v = b.dataset.v, q = (w === 'cc' ? cc.q : w === 'sr' ? sr.q : findQ).trim();
         if (q) p.st.q = v; else if (p.near && findPos && !findErr) p.st.near = v; else { settings.courseState = v; saveSettings(); }
         if (w === 'cc') $('#ccList').scrollTop = 0; drawLists(); break; }
       case 'listMore': pick.fc.all = true; drawFind(); break;

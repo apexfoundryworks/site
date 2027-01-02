@@ -37,7 +37,9 @@ Golf Stats keeps score and tracks the stats that matter on every hole: fairways,
 
 Golf Stats has a shared **course list** with par, handicap, yardage, rating and slope for each set of tees, so you don't have to type the scorecard.
 
-1. Tap **Courses → Find a course** (or **Start a round → Find a course**; the first time you start a round it opens by itself).
+Just playing? **Start a round** has the same list, and adds the course for you (section 3). To add one ahead of time:
+
+1. Tap **Courses → Find a course**.
 2. **Near me** shows the courses close to you, nearest first, with the distance. The first time, your iPhone or iPad asks to share your location: tap **Allow**. It lists the closest 20; tap **Show all** for the rest. Tap **A to Z** for every course by name.
 3. Tap a state, like **CO**, to see only its courses. Or type in the **search** box: part of the name, the city or the state (for example "pine" or "golden co"). Search looks at every course, near or far. The line above the list says how many courses it found.
 4. Tap the course, then the **tees** you play. At a club with 27 holes, pick the nines first. It's added to your courses (marked **From the course list**) and, if you were starting a round, it's picked for you.
@@ -98,9 +100,20 @@ Courses **from the course list** are locked, so the list stays right for everyon
 
 ## 3. Play a round
 
-Tap **Play → Start a round**, pick the course, the date and **18 holes**, **Front 9** or **Back 9**, then **Tee off**.
+Tap **Play → Start a round**. It takes two steps. A wide screen, like a Mac, shows both side by side.
 
-**Clubs with three nines (27 holes):** save each nine as its own 9-hole course. In **Start a round** pick the nine you play first, then under **Holes** pick the second one (for example **+ Ranch**). The round is scored as one 18. The same works for going around a 9-hole course twice: **+ this nine again**. Ratings are added together and slopes averaged for the handicap estimate, and hole handicaps become 1 to 18 (odd on the first nine, even on the second). Each pairing shows as its own course in **Stats**.
+1. **Pick the course.** If you allow location and you're at a course, it's the big green button at the top. Otherwise that's the last course you played. The courses you play most come next. Below them is every course, with search, state buttons, **Near me** and your stars. You don't have to add a course first.
+2. **Pick the tees.** Each one shows its color, total yards, rating and slope. The tees you played there last time are already picked. At a course you haven't played, the app suggests the ones closest to the length you usually play. In your first rounds, pick them yourself.
+
+Then tap **Tee off**. Above it you can choose **18 holes**, **Front 9** or **Back 9**, and **Change date or add players**. The course is added to **Courses** when you tee off.
+
+**Play again:** after your first round, the Play screen has your last course and tees on one button. Tap **Tee off** there to play them again today.
+
+**Clubs with 27 holes in the course list** show once. Tap the club, then pick the **nines** above the tees.
+
+**Course not listed?** Tap **Look online** or **+ Add by hand** under the list.
+
+**A 27-hole club you add by hand:** save each nine as its own 9-hole course. In **Start a round** pick the nine you play first, then under **Holes** pick the second one (for example **+ Ranch**). The round is scored as one 18. The same works for going around a 9-hole course twice: **+ this nine again**. Ratings are added together and slopes averaged for the handicap estimate, and hole handicaps become 1 to 18 (odd on the first nine, even on the second). Each pairing shows as its own course in **Stats**.
 
 Each hole takes two quick steps (on an iPad or Mac both show side by side, with your round summary next to them):
 
@@ -134,7 +147,7 @@ Everything saves as you tap, so you can close the app between holes.
 
 ### Playing with others: skins and Nassau
 
-In **Start a round**, tap **Playing with others?** and type up to 3 names (names you've used before are suggested). Tick **Skins** and/or **Nassau** and, if you're playing for money, type the $ amount (leave it empty to play for fun).
+In **Start a round**, pick your course, tap **Change date or add players** and type up to 3 names (names you've used before are suggested). Tick **Skins** and/or **Nassau** and, if you're playing for money, type the $ amount (leave it empty to play for fun).
 
 - On each hole, **Your group** shows a − / + score for each player under your score. They start at par, like yours.
 - The scorecard gets a row for each player, and a **Your group** card shows the leaderboard, the skins won on each hole, the Nassau, and who owes what.

@@ -329,6 +329,41 @@ table.sc.scmini .sv{min-width:21px;height:21px;font-size:12px}
 .empty svg{width:90px;height:90px}
 .empty .holepic{width:260px;max-width:100%;height:auto!important;margin:0 auto 18px}
 
+/* Start a round: the course, then the tees (side by side on a wide screen) */
+.sheet .panel.srpanel{padding:0;overflow:hidden;display:flex;height:88vh}
+.srl,.srr{flex:1 1 0;min-width:0;min-height:0}
+.srl{overflow:auto;padding:20px 20px calc(20px + var(--safe-b))}
+.srr{display:flex;flex-direction:column}
+.srbody{flex:1 1 auto;min-height:0;overflow:auto;padding:16px 20px 14px}
+.srtop,.srhead{display:flex;align-items:center;gap:12px}.srtop{justify-content:space-between}.srtop h2,.srhead h2{margin:0;min-width:0;overflow-wrap:anywhere}
+.btn.small.srback{width:44px;min-height:44px;padding:0;font-size:22px;flex:none}
+#srPick>.sub{margin:6px 0 0}#srPick>.label{margin-top:12px}
+.srbig{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:16px;padding:8px 14px;min-height:62px;margin-top:8px;color:var(--ink);line-height:1.25}
+.srbig.first{background:var(--green);border-color:var(--green);color:#fff;min-height:86px;margin-top:12px}
+#srBig:not(:empty){margin-bottom:14px}#srBig:empty{height:12px}
+.sric{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--soft);color:var(--green);flex:none}.first .sric{background:rgba(255,255,255,.18);color:#fff}
+.srt{flex:1;min-width:0}.srt b{display:block;font-size:17px;overflow-wrap:anywhere}.srt>span{display:block;font-size:13.5px;color:var(--muted)}
+.srbig em{display:block;font-style:normal;font-size:13px}.srbig.first b{font-size:20px}.srbig.first .srt>span{color:#dcebe1}
+.srbig .chev{font-size:24px;color:var(--muted)}.srbig.first .chev{color:#fff}
+.srbig.wait{background:var(--soft);border-color:var(--soft);color:var(--muted)}.srbig.wait b{font-size:16px}.wait .sric{color:var(--green)}
+.sradd{text-align:center;margin:18px 0 8px}.sraddrow{justify-content:center}
+.srnines button{padding:6px 11px;font-size:13.5px}
+.srhint{margin:0 0 8px}
+.srtees{display:grid;gap:7px}
+.srtee{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:2px solid var(--line);background:#fff;border-radius:15px;padding:6px 14px 6px 11px;min-height:58px;line-height:1.25;color:var(--ink)}
+.srtee[aria-pressed=true]{border-color:var(--green);background:var(--soft);box-shadow:0 0 0 1px var(--green)}
+.srtee>i{width:32px;height:32px;border-radius:50%;flex:none;box-shadow:inset 0 0 0 1.5px rgba(24,61,43,.3)}
+.srtee em{font-style:normal;font-size:12px;font-weight:700;background:var(--green);color:#fff;border-radius:99px;padding:2px 8px;white-space:nowrap;vertical-align:2px}
+.sry{white-space:nowrap;color:var(--muted);font-size:14px}.sry b{font-size:20px;color:var(--ink);font-variant-numeric:tabular-nums}
+.srholes,.srnine{margin-top:14px}
+#srMore{border:0;margin-top:6px;padding:0}#srMore summary{color:var(--muted);font-weight:400;font-size:14px}#srMore summary u{color:var(--green)}#srMore summary::before{content:none}
+.srr.none #srMore{display:none}#srPick>.srempty{text-align:center;margin-top:60px}
+.srfoot:not(:empty){flex:none;padding:12px 20px calc(14px + var(--safe-b));border-top:1px solid var(--line)}.srfoot .btn{min-height:56px;font-size:18px}.srfoot .btn:disabled{opacity:.55}
+.card.again{border:2px solid var(--green)}.again .btn.pri{min-height:58px;font-size:18px;margin-bottom:10px}.again h2{margin-bottom:4px}
+@media (max-width:899px){.srpanel:not([data-step=tees]) .srr,.srpanel[data-step=tees] .srl{display:none}.sheet .panel.srpanel[data-step=tees]{height:auto}}
+@media (min-width:900px){.sheet .panel.srpanel{width:min(1040px,94vw);height:min(820px,86vh)}.srl{background:var(--soft2);border-right:1px solid var(--line);padding:24px}.srbody{padding:24px}.btn.small.srback{display:none}.srl .clrow.on{background:var(--soft)}}
+@media (max-width:359px){.sry b{font-size:17px}.srtee{gap:9px;padding-right:10px}}
+
 /* Course scorecards (Scorecard tab): list and card side by side, one at a time on phones */
 .cc.under{margin-top:34px;border-top:2px solid var(--line);padding-top:24px}
 .tdot{display:inline-block;width:12px;height:12px;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.3);margin-right:7px;flex:none}
