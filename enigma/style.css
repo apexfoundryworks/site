@@ -30,6 +30,8 @@ main { position: relative; flex: 1; min-height: 0; display: flex; align-items: c
 #settings .wide { grid-column: 2 / -1; }
 #settings b { font-size: .92rem; }
 #settings select { padding: 6px; }
+#share-box { margin: 14px 0; padding: 14px 16px; border-radius: 4px; background: linear-gradient(150deg, #e3d6b5, #d7caa6); color: var(--ink); font: 700 1rem/1.5 var(--type); white-space: pre-wrap; user-select: text; -webkit-user-select: text; }
+#share .row { display: flex; flex-wrap: wrap; gap: 10px; }
 #help details { border-top: 1px solid var(--line); }
 #help summary { padding: 12px 0; font-weight: 650; cursor: pointer; }
 #help li { margin: 5px 0; }

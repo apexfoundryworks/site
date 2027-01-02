@@ -1,7 +1,7 @@
 // The Enigma page: the machine in the picture, the paper, and the panels.
 // engine.js does the enciphering. The pictures come from the Mac app's renders.
 
-import { ARMY, Enigma, FOURTH, ROTORS, groups, isSheet, letter, letters, readSheet, text, typed } from './engine.js';
+import { ARMY, Enigma, FOURTH, ROTORS, groups, isSheet, letter, letters, readSheet, text, typed, unlink, writeLink, writeSheet } from './engine.js';
 import help from './help.js';
 import { closable, copy, el, showReading, toast } from './ui.js';
 
@@ -111,14 +111,17 @@ function reset() {
   }
   play('wheel'); changed();
 }
-/** Settings copied from the Bombe page set up the machine and run their message through it.
- *  Anything else is enciphered as a message. Returns whether anything happened. */
+/** Settings, from the Bombe page or from someone who shared theirs, set up the machine and run any
+ *  message that came with them. Anything else is enciphered. Returns whether anything happened. */
 function enter(s) {
+  s = unlink(s);
   if (isSheet(s)) {
     const sheet = readSheet(s);
     if (!sheet) { toast('Those settings are incomplete or damaged, so nothing was changed.'); return false; }
     remember();
+    path = [];
     state = enciphered(sheet.message.slice(0, LONGEST), fresh(sheet.machine));
+    if (!sheet.message.length) toast('Enigma is set up with the shared settings. Now enter the message.');
   } else {
     const all = typed(s), message = all.slice(0, LONGEST);
     if (!message.length) { toast('There are no letters in that text.'); return false; }
@@ -135,6 +138,29 @@ function spin(slot, n) {
   (n > 0 ? [2, 1, 0] : [1, 2, 0]).forEach((f, i) => setTimeout(() => { wheelPhase[slot] = f; draw(); }, i * 35));
 }
 const copyOutput = () => state.output.length ? copy(groups(state.output).join(' '), 'Output copied') : toast('Nothing on the paper yet.');
+
+// MARK: Sharing
+
+/** The machine as it stood before the first letter, which is what the other person needs. */
+function shared() { const m = state.machine.copy(); m.windows = state.start; return m; }
+const sharedText = () => writeSheet(shared(), []).replace(/\nMessage: $/, '');
+async function shareLink() {
+  const url = location.href.split('#')[0] + writeLink(shared());
+  // Phones and tablets have a good share sheet. On a computer, a copied link is easier to place.
+  if (navigator.share && matchMedia('(pointer: coarse)').matches) {
+    try { await navigator.share({ title: 'Enigma settings', url }); return; } catch (e) { if (e.name === 'AbortError') return; }
+  }
+  copy(url, 'Link copied');
+}
+/** Uses settings from the page's own address, then takes them out, so that a reload keeps what was typed since. */
+function openLink() {
+  if (!/^#key=/i.test(location.hash)) return;
+  const link = location.hash;
+  history.replaceState(null, '', location.pathname + location.search);
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  enter(link);
+}
+addEventListener('hashchange', () => { if (layout) openLink(); });
 
 // MARK: Sounds, made here so that the page needs no recordings
 
@@ -454,7 +480,7 @@ function perspective(w, h, [a, b, c, d]) {
 }
 function drawPaper() {
   const m = state.machine, cables = m.pairs.map(text), lines = lineCount(), first = Math.max(0, lines - LINES - paperOffset);
-  const rotors = [...(m.fourth ? [m.fourth.kind] : []), ...m.rotors].join(' ') + (m.isM4 ? ' ' : '  ') + `(${m.reflector})`, start = state.start.map(p => m.show(p)).join(' ');
+  const rotors = [...(m.fourth ? [m.fourth.kind] : []), ...m.rotors].join(' ') + (m.isM4 ? ' ' : '  ') + `(${m.reflector})`, start = state.start.map(p => m.show(p)).join(' '), rings = m.allRings.map(p => m.show(p)).join(' ');
   const at = (y, s, name = '') => el('span', { class: name, style: `top:${y}px` }, s);
   const block = (all, y) => [0, 1, 2].map(i => at(y + i * 70, groups(all.slice((first + i) * LINE, (first + i + 1) * LINE)).join(' '), 'text'));
   const thumb = Math.max(26, 206 * LINES / lines), bar = y => [
@@ -462,11 +488,11 @@ function drawPaper() {
     el('i', { style: `top:${y + (206 - thumb) * first / Math.max(1, lines - LINES)}px;height:${thumb}px` })];
   const paper = $('paper');
   if (layout) paper.style.transform = perspective(680, 960, here().paper);
-  paper.replaceChildren(at(152, 'Rotors  ' + rotors), at(204, 'Start   ' + start), at(256, 'Plugs   ' + (cables.slice(0, 7).join(' ') || 'none')),
-    at(300, '        ' + cables.slice(7).join(' ')), ...block(state.typed, 436), ...block(state.output, 720),
+  paper.replaceChildren(at(146, 'Rotors  ' + rotors), at(188, 'Rings   ' + rings), at(230, 'Start   ' + start), at(272, 'Plugs   ' + (cables.slice(0, 7).join(' ') || 'none')),
+    at(308, '        ' + cables.slice(7).join(' ')), ...block(state.typed, 436), ...block(state.output, 720),
     ...(lines > LINES ? [at(372, `Lines ${first + 1} to ${first + LINES} of ${lines}`, 'where'), el('div', {}, bar(402)), el('div', {}, bar(686))] : []));
 
-  $('setup').replaceChildren(...[['Rotors', rotors], ['Start', start], ['Plugs', cables.join(' ') || 'none']].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
+  $('setup').replaceChildren(...[['Rotors', rotors], ['Rings', rings], ['Start', start], ['Plugs', cables.join(' ') || 'none']].flatMap(([k, v]) => [el('dt', {}, k), el('dd', {}, v)]));
   $('typed').textContent = groups(state.typed).join(' ');
   $('output').textContent = groups(state.output).join(' ');
 }
@@ -643,6 +669,7 @@ function drawSettings() {
     el('button', { type: 'button', class: 'wide', style: 'justify-self:start', disabled: !m.pairs.length, onclick: () => { change(x => x.unplugAll()); play('plug'); } }, 'Remove all cables'));
   if (focus) box.querySelector(`[aria-label="${focus}"]`)?.focus();
 }
+function openShare() { $('rotors').close(); $('share-box').textContent = sharedText(); $('share').showModal(); }
 function openRotors() { drawnFor = null; drawSettings(); $('rotors').showModal(); }
 $('army').onclick = () => change(m => m.useM4(false));
 $('navy').onclick = () => change(m => m.useM4(true));
@@ -660,6 +687,7 @@ const clicks = {
   copy: copyOutput, reset, undo, 'open-help': openHelp,
   signal: () => { toggle('signal', signalOn = !signalOn); drawNow(); if (signalOn && tall) $('path').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
   sound: () => { toggle('sound', soundOn = !soundOn); store.set('sound', soundOn); ignoreSilentSwitch(); wake(); play('up'); },
+  'open-share': openShare, 'rotors-share': openShare, 'share-link': shareLink, 'share-copy': () => copy(sharedText(), 'Settings copied'),
   'open-words': () => {
     $('words').showModal();
     $('words-box').replaceChildren();
@@ -689,6 +717,7 @@ try {
   // "Open in Enigma" on the Bombe page leaves its settings and message here.
   const sheet = store.get('sheet');
   if (sheet) { store.set('sheet', null); enter(String(sheet)); }
+  openLink();
   await load(view);
   // The other angles follow, so that tilting the machine is smooth.
   for (const n of [0, lastView, 1, 2, 3, 4, 5]) await load(n).catch(() => {});

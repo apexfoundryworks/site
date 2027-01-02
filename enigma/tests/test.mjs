@@ -2,7 +2,7 @@
 // (mac-results.json, written by their Swift code), and messages broken from scratch.
 //   node enigma/tests/test.mjs
 import { readFileSync } from 'node:fs';
-import { ARMY, Enigma, isSheet, letters, readSheet, text, typed, writeSheet } from '../engine.js';
+import { ARMY, Enigma, isSheet, letters, readSheet, text, typed, unlink, writeLink, writeSheet } from '../engine.js';
 import { Lexicon, readWith } from '../words.js';
 import * as B from '../../bombe/solver.js';
 
@@ -35,6 +35,14 @@ check('a message is not settings', isSheet('START THE ROTORS: NOW'), false);
 for (const [from, to] of [['V I III', 'V V III'], ['V I III', 'VI I III'], ['01 01 03', '01 01 27'], ['AZ BN', 'AZ AN'], ['26 18 06', '26 18'], ['Reflector: B', 'Reflector: D']]) {
   check(`refuses ${to}`, [isSheet(sheet.replace(from, to)), readSheet(sheet.replace(from, to))], [true, null]);
 }
+
+// Settings as a link, which both the page and the Mac app read.
+for (const m of [machine(), machine({ rotors: ['V', 'I', 'III'], rings: [0, 9, 2], positions: [25, 17, 5] }, 'AZ BN'), machine({ rotors: ['VIII', 'IV', 'I'], rings: [0, 0, 21], reflector: 'C', fourth: { kind: 'Gamma', ring: 3, position: 21 } }, 'AT BL')]) {
+  const link = 'Here: https://apexfoundryworks.com/enigma/' + writeLink(m);
+  for (const l of [link, link.replaceAll(',', '%2C')]) check('a link keeps the settings', readSheet(unlink(l))?.machine, m);
+}
+for (const bad of ['#key=', '#key=I.II.II,1.1.1,1.1.1,B,None', '#key=I.II.III,1.1.1,1.1.27,B,None']) check(`refuses ${bad}`, [isSheet(unlink(bad)), readSheet(unlink(bad))], [true, null]);
+check('a message is not a link', unlink('HELLO WORLD'), 'HELLO WORLD');
 
 // The Mac apps' results.
 const mac = JSON.parse(file('mac-results.json'));
